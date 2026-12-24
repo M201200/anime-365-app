@@ -5,9 +5,9 @@
       resolved="androidx.room:room-common-jvm:2.8.5"/>
   <library
       name="androidx.room:room-runtime-android:2.8.5@aar"
-      jars="D:\Android\.gradle\caches\9.6.0\transforms\6c2106c423cca9d18f81c70a15f68fcb\transformed\room-runtime\jars\classes.jar"
+      jars="D:\Android\.gradle\caches\9.6.0\transforms\747641fa94aa7b8d508061e1f821b867\transformed\room-runtime\jars\classes.jar"
       resolved="androidx.room:room-runtime-android:2.8.5"
-      folder="D:\Android\.gradle\caches\9.6.0\transforms\6c2106c423cca9d18f81c70a15f68fcb\transformed\room-runtime"
+      folder="D:\Android\.gradle\caches\9.6.0\transforms\747641fa94aa7b8d508061e1f821b867\transformed\room-runtime"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -42,9 +42,9 @@
       resolved="org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.13.0"/>
   <library
       name="com.squareup.okhttp3:okhttp-android:5.5.1@aar"
-      jars="D:\Android\.gradle\caches\9.6.0\transforms\2b281f380aeb0f467c9d293b9bb141d1\transformed\okhttp\jars\classes.jar"
+      jars="D:\Android\.gradle\caches\9.6.0\transforms\8e7fc1865aa77e24910df853113ad0f9\transformed\okhttp\jars\classes.jar"
       resolved="com.squareup.okhttp3:okhttp-android:5.5.1"
-      folder="D:\Android\.gradle\caches\9.6.0\transforms\2b281f380aeb0f467c9d293b9bb141d1\transformed\okhttp"
+      folder="D:\Android\.gradle\caches\9.6.0\transforms\8e7fc1865aa77e24910df853113ad0f9\transformed\okhttp"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -63,9 +63,9 @@
       resolved="androidx.collection:collection-jvm:1.5.0"/>
   <library
       name="androidx.sqlite:sqlite-framework-android:2.6.2@aar"
-      jars="D:\Android\.gradle\caches\9.6.0\transforms\fd5e159f494cf0a1b5534b5b473c43e7\transformed\sqlite-framework\jars\classes.jar"
+      jars="D:\Android\.gradle\caches\9.6.0\transforms\b8f6a19fe8f2056df5d3778afd967b8d\transformed\sqlite-framework\jars\classes.jar"
       resolved="androidx.sqlite:sqlite-framework-android:2.6.2"
-      folder="D:\Android\.gradle\caches\9.6.0\transforms\fd5e159f494cf0a1b5534b5b473c43e7\transformed\sqlite-framework"
+      folder="D:\Android\.gradle\caches\9.6.0\transforms\b8f6a19fe8f2056df5d3778afd967b8d\transformed\sqlite-framework"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -76,9 +76,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.sqlite:sqlite-android:2.6.2@aar"
-      jars="D:\Android\.gradle\caches\9.6.0\transforms\4536c5f42ff5f1bed9c2eac51cc491d2\transformed\sqlite\jars\classes.jar"
+      jars="D:\Android\.gradle\caches\9.6.0\transforms\34cc4110388d8e50d2d831ef050d0adb\transformed\sqlite\jars\classes.jar"
       resolved="androidx.sqlite:sqlite-android:2.6.2"
-      folder="D:\Android\.gradle\caches\9.6.0\transforms\4536c5f42ff5f1bed9c2eac51cc491d2\transformed\sqlite"
+      folder="D:\Android\.gradle\caches\9.6.0\transforms\34cc4110388d8e50d2d831ef050d0adb\transformed\sqlite"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -93,9 +93,9 @@
       resolved="androidx.annotation:annotation-jvm:1.9.1"
       provided="true"/>
   <library
-      name="org.jetbrains.kotlin:kotlin-stdlib:2.4.21@jar"
-      jars="D:\Android\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-stdlib\2.4.21\c343e135bd1e7dd94b7ed76b4159068d888d09db\kotlin-stdlib-2.4.21.jar"
-      resolved="org.jetbrains.kotlin:kotlin-stdlib:2.4.21"/>
+      name="org.jetbrains.kotlin:kotlin-stdlib:2.5.0@jar"
+      jars="D:\Android\.gradle\caches\modules-2\files-2.1\org.jetbrains.kotlin\kotlin-stdlib\2.5.0\79dede92923d18faac0c7e49539cdbde2691f6c8\kotlin-stdlib-2.5.0.jar"
+      resolved="org.jetbrains.kotlin:kotlin-stdlib:2.5.0"/>
   <library
       name="org.jetbrains:annotations:23.0.0@jar"
       jars="D:\Android\.gradle\caches\modules-2\files-2.1\org.jetbrains\annotations\23.0.0\8cc20c07506ec18e0834947b84a864bfc094484e\annotations-23.0.0.jar"
@@ -106,9 +106,9 @@
       resolved="org.jspecify:jspecify:1.0.0"/>
   <library
       name="androidx.annotation:annotation-experimental:1.5.0@aar"
-      jars="D:\Android\.gradle\caches\9.6.0\transforms\9217f5c13afd546a57a5fa997f22a136\transformed\annotation-experimental-1.5.0\jars\classes.jar"
+      jars="D:\Android\.gradle\caches\9.6.0\transforms\be764faa4c885029c4226d97a15336d1\transformed\annotation-experimental-1.5.0\jars\classes.jar"
       resolved="androidx.annotation:annotation-experimental:1.5.0"
-      folder="D:\Android\.gradle\caches\9.6.0\transforms\9217f5c13afd546a57a5fa997f22a136\transformed\annotation-experimental-1.5.0"
+      folder="D:\Android\.gradle\caches\9.6.0\transforms\be764faa4c885029c4226d97a15336d1\transformed\annotation-experimental-1.5.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -119,9 +119,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.startup:startup-runtime:1.2.0@aar"
-      jars="D:\Android\.gradle\caches\9.6.0\transforms\2d9d8f2c27e9f2b29d3550e4cd8290cb\transformed\startup-runtime-1.2.0\jars\classes.jar"
+      jars="D:\Android\.gradle\caches\9.6.0\transforms\524a681043d492e27c4a1b754d6d33eb\transformed\startup-runtime-1.2.0\jars\classes.jar"
       resolved="androidx.startup:startup-runtime:1.2.0"
-      folder="D:\Android\.gradle\caches\9.6.0\transforms\2d9d8f2c27e9f2b29d3550e4cd8290cb\transformed\startup-runtime-1.2.0"
+      folder="D:\Android\.gradle\caches\9.6.0\transforms\524a681043d492e27c4a1b754d6d33eb\transformed\startup-runtime-1.2.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -132,9 +132,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.arch.core:core-runtime:2.2.0@aar"
-      jars="D:\Android\.gradle\caches\9.6.0\transforms\6b7e8977043223b9f6269cd7ad56c0b8\transformed\core-runtime-2.2.0\jars\classes.jar"
+      jars="D:\Android\.gradle\caches\9.6.0\transforms\83586f57122d8f362359f03b4e58b675\transformed\core-runtime-2.2.0\jars\classes.jar"
       resolved="androidx.arch.core:core-runtime:2.2.0"
-      folder="D:\Android\.gradle\caches\9.6.0\transforms\6b7e8977043223b9f6269cd7ad56c0b8\transformed\core-runtime-2.2.0"
+      folder="D:\Android\.gradle\caches\9.6.0\transforms\83586f57122d8f362359f03b4e58b675\transformed\core-runtime-2.2.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"
@@ -145,9 +145,9 @@
       proguardRules="proguard.txt"/>
   <library
       name="androidx.tracing:tracing:1.0.0@aar"
-      jars="D:\Android\.gradle\caches\9.6.0\transforms\c3867edfa559bde188fbfdc1b8e59c9d\transformed\tracing-1.0.0\jars\classes.jar"
+      jars="D:\Android\.gradle\caches\9.6.0\transforms\6c5226ca7102bd8b7144b2e1a27bd0d4\transformed\tracing-1.0.0\jars\classes.jar"
       resolved="androidx.tracing:tracing:1.0.0"
-      folder="D:\Android\.gradle\caches\9.6.0\transforms\c3867edfa559bde188fbfdc1b8e59c9d\transformed\tracing-1.0.0"
+      folder="D:\Android\.gradle\caches\9.6.0\transforms\6c5226ca7102bd8b7144b2e1a27bd0d4\transformed\tracing-1.0.0"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"

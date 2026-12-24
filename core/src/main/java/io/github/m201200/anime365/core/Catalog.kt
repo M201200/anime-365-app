@@ -14,7 +14,7 @@ data class Video(val qualities: List<VideoQuality>, val assUrl: String?, val vtt
 
 class Catalog(private val api: AnimeApi, private val account: Account) {
     suspend fun search(query: String, offset: Int = 0): List<Series> =
-        apiCall { api.seriesList(query = query, offset = offset) }
+        apiCall { api.seriesList(query = query.trim().ifEmpty { null }, offset = offset) }
 
     suspend fun byGenres(genreIds: List<Int>, offset: Int = 0): List<Series> =
         apiCall { api.seriesList(chips = "genre@=${genreIds.joinToString(",")};genre_op=and", offset = offset) }

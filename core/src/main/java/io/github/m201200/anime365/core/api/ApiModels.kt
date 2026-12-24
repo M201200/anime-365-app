@@ -101,12 +101,23 @@ data class Embed(
 
 @Serializable
 enum class ListStatus(val value: String) {
-    @SerialName("planned") PLANNED("planned"),
-    @SerialName("watching") WATCHING("watching"),
-    @SerialName("completed") COMPLETED("completed"),
-    @SerialName("on_hold") ON_HOLD("on_hold"),
-    @SerialName("dropped") DROPPED("dropped"),
-    @SerialName("rewatching") REWATCHING("rewatching"),
+    @SerialName("planned")
+    PLANNED("planned"),
+
+    @SerialName("watching")
+    WATCHING("watching"),
+
+    @SerialName("completed")
+    COMPLETED("completed"),
+
+    @SerialName("on_hold")
+    ON_HOLD("on_hold"),
+
+    @SerialName("dropped")
+    DROPPED("dropped"),
+
+    @SerialName("rewatching")
+    REWATCHING("rewatching"),
 }
 
 @Serializable

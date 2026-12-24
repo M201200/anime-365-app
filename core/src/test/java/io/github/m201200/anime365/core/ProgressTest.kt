@@ -20,10 +20,16 @@ class ProgressTest {
         val queue = mutableMapOf<Int, PendingWatch>()
 
         override suspend fun position(episodeId: Int) = positions[episodeId]
-        override suspend fun save(position: SavedPosition) { positions[position.episodeId] = position }
+        override suspend fun save(position: SavedPosition) {
+            positions[position.episodeId] = position
+        }
         override suspend fun pending() = queue.values.sortedBy { it.createdAt }
-        override suspend fun enqueue(watch: PendingWatch) { queue[watch.translationId] = watch }
-        override suspend fun dequeue(translationId: Int) { queue.remove(translationId) }
+        override suspend fun enqueue(watch: PendingWatch) {
+            queue[watch.translationId] = watch
+        }
+        override suspend fun dequeue(translationId: Int) {
+            queue.remove(translationId)
+        }
         override suspend fun clearPositions() = positions.clear()
         override suspend fun clearPending() = queue.clear()
     }

@@ -3,45 +3,45 @@
 3    package="io.github.m201200.anime365.core.test" >
 4
 5    <uses-sdk
-5-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest4472395332926924405.xml:5:5-74
+5-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest13227450854199728295.xml:5:5-74
 6        android:minSdkVersion="26"
-6-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest4472395332926924405.xml:5:15-41
+6-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest13227450854199728295.xml:5:15-41
 7        android:targetSdkVersion="37" />
-7-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest4472395332926924405.xml:5:42-71
+7-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest13227450854199728295.xml:5:42-71
 8
 9    <instrumentation
-9-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest4472395332926924405.xml:7:5-11:86
+9-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest13227450854199728295.xml:7:5-11:86
 10        android:name="androidx.test.runner.AndroidJUnitRunner"
-10-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest4472395332926924405.xml:7:22-76
+10-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest13227450854199728295.xml:7:22-76
 11        android:functionalTest="false"
-11-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest4472395332926924405.xml:10:22-52
+11-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest13227450854199728295.xml:10:22-52
 12        android:handleProfiling="false"
-12-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest4472395332926924405.xml:9:22-53
+12-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest13227450854199728295.xml:9:22-53
 13        android:label="Tests for io.github.m201200.anime365.core.test"
-13-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest4472395332926924405.xml:11:22-84
+13-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest13227450854199728295.xml:11:22-84
 14        android:targetPackage="io.github.m201200.anime365.core.test" />
-14-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest4472395332926924405.xml:8:22-82
+14-->D:\Programs\_Projects\anime-365-app\core\build\intermediates\tmp\manifest\androidTest\debug\tempFile1ProcessTestManifest13227450854199728295.xml:8:22-82
 15
 16    <uses-permission android:name="android.permission.INTERNET" />
 16-->[:core] D:\Programs\_Projects\anime-365-app\core\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:7:5-67
 16-->[:core] D:\Programs\_Projects\anime-365-app\core\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:7:22-64
 17
 18    <queries>
-18-->[androidx.test:runner:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\baed2da277bcf547256b21c0072c02d9\transformed\runner-1.7.0\AndroidManifest.xml:24:5-28:15
+18-->[androidx.test:runner:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\48f10489748618182b3aa06bf073f9bb\transformed\runner-1.7.0\AndroidManifest.xml:24:5-28:15
 19        <package android:name="androidx.test.orchestrator" />
-19-->[androidx.test:runner:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\baed2da277bcf547256b21c0072c02d9\transformed\runner-1.7.0\AndroidManifest.xml:25:9-62
-19-->[androidx.test:runner:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\baed2da277bcf547256b21c0072c02d9\transformed\runner-1.7.0\AndroidManifest.xml:25:18-59
+19-->[androidx.test:runner:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\48f10489748618182b3aa06bf073f9bb\transformed\runner-1.7.0\AndroidManifest.xml:25:9-62
+19-->[androidx.test:runner:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\48f10489748618182b3aa06bf073f9bb\transformed\runner-1.7.0\AndroidManifest.xml:25:18-59
 20        <package android:name="androidx.test.services" />
-20-->[androidx.test:runner:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\baed2da277bcf547256b21c0072c02d9\transformed\runner-1.7.0\AndroidManifest.xml:26:9-58
-20-->[androidx.test:runner:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\baed2da277bcf547256b21c0072c02d9\transformed\runner-1.7.0\AndroidManifest.xml:26:18-55
+20-->[androidx.test:runner:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\48f10489748618182b3aa06bf073f9bb\transformed\runner-1.7.0\AndroidManifest.xml:26:9-58
+20-->[androidx.test:runner:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\48f10489748618182b3aa06bf073f9bb\transformed\runner-1.7.0\AndroidManifest.xml:26:18-55
 21        <package android:name="com.google.android.apps.common.testing.services" />
-21-->[androidx.test:runner:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\baed2da277bcf547256b21c0072c02d9\transformed\runner-1.7.0\AndroidManifest.xml:27:9-83
-21-->[androidx.test:runner:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\baed2da277bcf547256b21c0072c02d9\transformed\runner-1.7.0\AndroidManifest.xml:27:18-80
+21-->[androidx.test:runner:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\48f10489748618182b3aa06bf073f9bb\transformed\runner-1.7.0\AndroidManifest.xml:27:9-83
+21-->[androidx.test:runner:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\48f10489748618182b3aa06bf073f9bb\transformed\runner-1.7.0\AndroidManifest.xml:27:18-80
 22    </queries>
 23
 24    <uses-permission android:name="android.permission.REORDER_TASKS" />
-24-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:24:5-72
-24-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:24:22-69
+24-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:24:5-72
+24-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:24:22-69
 25
 26    <application
 26-->INJECTED
@@ -49,78 +49,78 @@
 28        android:extractNativeLibs="false" >
 28-->INJECTED
 29        <activity
-29-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:27:9-34:20
+29-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:27:9-34:20
 30            android:name="androidx.test.core.app.InstrumentationActivityInvoker$BootstrapActivity"
-30-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:28:13-99
+30-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:28:13-99
 31            android:exported="true"
-31-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:29:13-36
+31-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:29:13-36
 32            android:theme="@style/WhiteBackgroundTheme" >
-32-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:30:13-56
+32-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:30:13-56
 33            <intent-filter android:priority="-100" >
-33-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:31:13-33:29
-33-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:31:28-51
+33-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:31:13-33:29
+33-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:31:28-51
 34                <category android:name="android.intent.category.LAUNCHER" />
-34-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:32:17-77
-34-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:32:27-74
+34-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:32:17-77
+34-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:32:27-74
 35            </intent-filter>
 36        </activity>
 37        <activity
-37-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:35:9-42:20
+37-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:35:9-42:20
 38            android:name="androidx.test.core.app.InstrumentationActivityInvoker$EmptyActivity"
-38-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:36:13-95
+38-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:36:13-95
 39            android:exported="true"
-39-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:37:13-36
+39-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:37:13-36
 40            android:theme="@style/WhiteBackgroundTheme" >
-40-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:38:13-56
+40-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:38:13-56
 41            <intent-filter android:priority="-100" >
-41-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:31:13-33:29
-41-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:31:28-51
+41-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:31:13-33:29
+41-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:31:28-51
 42                <category android:name="android.intent.category.LAUNCHER" />
-42-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:32:17-77
-42-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:32:27-74
+42-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:32:17-77
+42-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:32:27-74
 43            </intent-filter>
 44        </activity>
 45        <activity
-45-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:43:9-50:20
+45-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:43:9-50:20
 46            android:name="androidx.test.core.app.InstrumentationActivityInvoker$EmptyFloatingActivity"
-46-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:44:13-103
+46-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:44:13-103
 47            android:exported="true"
-47-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:45:13-36
+47-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:45:13-36
 48            android:theme="@style/WhiteBackgroundDialogTheme" >
-48-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:46:13-62
+48-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:46:13-62
 49            <intent-filter android:priority="-100" >
-49-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:31:13-33:29
-49-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:31:28-51
+49-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:31:13-33:29
+49-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:31:28-51
 50                <category android:name="android.intent.category.LAUNCHER" />
-50-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:32:17-77
-50-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\29e1f01b818d70bf829b9d69842affe5\transformed\core-1.7.0\AndroidManifest.xml:32:27-74
+50-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:32:17-77
+50-->[androidx.test:core:1.7.0] D:\Android\.gradle\caches\9.6.0\transforms\13ce8fb63c52396b4b12d383fcbddd74\transformed\core-1.7.0\AndroidManifest.xml:32:27-74
 51            </intent-filter>
 52        </activity>
 53
 54        <provider
-54-->[com.squareup.okhttp3:okhttp-android:5.5.1] D:\Android\.gradle\caches\9.6.0\transforms\2b281f380aeb0f467c9d293b9bb141d1\transformed\okhttp\AndroidManifest.xml:11:9-19:20
+54-->[com.squareup.okhttp3:okhttp-android:5.5.1] D:\Android\.gradle\caches\9.6.0\transforms\3971a0778163ddfdd598af0da3d60c07\transformed\okhttp\AndroidManifest.xml:11:9-19:20
 55            android:name="androidx.startup.InitializationProvider"
-55-->[com.squareup.okhttp3:okhttp-android:5.5.1] D:\Android\.gradle\caches\9.6.0\transforms\2b281f380aeb0f467c9d293b9bb141d1\transformed\okhttp\AndroidManifest.xml:12:13-67
+55-->[com.squareup.okhttp3:okhttp-android:5.5.1] D:\Android\.gradle\caches\9.6.0\transforms\3971a0778163ddfdd598af0da3d60c07\transformed\okhttp\AndroidManifest.xml:12:13-67
 56            android:authorities="io.github.m201200.anime365.core.test.androidx-startup"
-56-->[com.squareup.okhttp3:okhttp-android:5.5.1] D:\Android\.gradle\caches\9.6.0\transforms\2b281f380aeb0f467c9d293b9bb141d1\transformed\okhttp\AndroidManifest.xml:13:13-68
+56-->[com.squareup.okhttp3:okhttp-android:5.5.1] D:\Android\.gradle\caches\9.6.0\transforms\3971a0778163ddfdd598af0da3d60c07\transformed\okhttp\AndroidManifest.xml:13:13-68
 57            android:exported="false" >
-57-->[com.squareup.okhttp3:okhttp-android:5.5.1] D:\Android\.gradle\caches\9.6.0\transforms\2b281f380aeb0f467c9d293b9bb141d1\transformed\okhttp\AndroidManifest.xml:14:13-37
+57-->[com.squareup.okhttp3:okhttp-android:5.5.1] D:\Android\.gradle\caches\9.6.0\transforms\3971a0778163ddfdd598af0da3d60c07\transformed\okhttp\AndroidManifest.xml:14:13-37
 58            <meta-data
-58-->[com.squareup.okhttp3:okhttp-android:5.5.1] D:\Android\.gradle\caches\9.6.0\transforms\2b281f380aeb0f467c9d293b9bb141d1\transformed\okhttp\AndroidManifest.xml:16:13-18:52
+58-->[com.squareup.okhttp3:okhttp-android:5.5.1] D:\Android\.gradle\caches\9.6.0\transforms\3971a0778163ddfdd598af0da3d60c07\transformed\okhttp\AndroidManifest.xml:16:13-18:52
 59                android:name="okhttp3.internal.platform.PlatformInitializer"
-59-->[com.squareup.okhttp3:okhttp-android:5.5.1] D:\Android\.gradle\caches\9.6.0\transforms\2b281f380aeb0f467c9d293b9bb141d1\transformed\okhttp\AndroidManifest.xml:17:17-77
+59-->[com.squareup.okhttp3:okhttp-android:5.5.1] D:\Android\.gradle\caches\9.6.0\transforms\3971a0778163ddfdd598af0da3d60c07\transformed\okhttp\AndroidManifest.xml:17:17-77
 60                android:value="androidx.startup" />
-60-->[com.squareup.okhttp3:okhttp-android:5.5.1] D:\Android\.gradle\caches\9.6.0\transforms\2b281f380aeb0f467c9d293b9bb141d1\transformed\okhttp\AndroidManifest.xml:18:17-49
+60-->[com.squareup.okhttp3:okhttp-android:5.5.1] D:\Android\.gradle\caches\9.6.0\transforms\3971a0778163ddfdd598af0da3d60c07\transformed\okhttp\AndroidManifest.xml:18:17-49
 61        </provider>
 62
 63        <service
-63-->[androidx.room:room-runtime-android:2.8.5] D:\Android\.gradle\caches\9.6.0\transforms\6c2106c423cca9d18f81c70a15f68fcb\transformed\room-runtime\AndroidManifest.xml:24:9-28:63
+63-->[androidx.room:room-runtime-android:2.8.5] D:\Android\.gradle\caches\9.6.0\transforms\7485189ce6c42c5016523697c9871c92\transformed\room-runtime\AndroidManifest.xml:24:9-28:63
 64            android:name="androidx.room.MultiInstanceInvalidationService"
-64-->[androidx.room:room-runtime-android:2.8.5] D:\Android\.gradle\caches\9.6.0\transforms\6c2106c423cca9d18f81c70a15f68fcb\transformed\room-runtime\AndroidManifest.xml:25:13-74
+64-->[androidx.room:room-runtime-android:2.8.5] D:\Android\.gradle\caches\9.6.0\transforms\7485189ce6c42c5016523697c9871c92\transformed\room-runtime\AndroidManifest.xml:25:13-74
 65            android:directBootAware="true"
-65-->[androidx.room:room-runtime-android:2.8.5] D:\Android\.gradle\caches\9.6.0\transforms\6c2106c423cca9d18f81c70a15f68fcb\transformed\room-runtime\AndroidManifest.xml:26:13-43
+65-->[androidx.room:room-runtime-android:2.8.5] D:\Android\.gradle\caches\9.6.0\transforms\7485189ce6c42c5016523697c9871c92\transformed\room-runtime\AndroidManifest.xml:26:13-43
 66            android:exported="false" />
-66-->[androidx.room:room-runtime-android:2.8.5] D:\Android\.gradle\caches\9.6.0\transforms\6c2106c423cca9d18f81c70a15f68fcb\transformed\room-runtime\AndroidManifest.xml:27:13-37
+66-->[androidx.room:room-runtime-android:2.8.5] D:\Android\.gradle\caches\9.6.0\transforms\7485189ce6c42c5016523697c9871c92\transformed\room-runtime\AndroidManifest.xml:27:13-37
 67    </application>
 68
 69</manifest>

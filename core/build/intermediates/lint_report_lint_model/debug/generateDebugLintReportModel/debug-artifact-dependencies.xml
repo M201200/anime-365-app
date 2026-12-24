@@ -1,6 +1,6 @@
 <dependencies>
   <compile
-      roots="androidx.room:room-common-jvm:2.8.5@jar,androidx.room:room-runtime-android:2.8.5@aar,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0@jar,org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0@jar,com.squareup.retrofit2:converter-kotlinx-serialization:3.0.0@jar,com.squareup.retrofit2:retrofit:3.0.0@jar,org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.13.0@jar,org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.13.0@jar,com.squareup.okhttp3:okhttp-android:5.5.1@aar,com.squareup.okio:okio-jvm:3.18.1@jar,androidx.collection:collection-jvm:1.5.0@jar,androidx.sqlite:sqlite-framework-android:2.6.2@aar,androidx.sqlite:sqlite-android:2.6.2@aar,androidx.annotation:annotation-jvm:1.9.1@jar,org.jetbrains.kotlin:kotlin-stdlib:2.4.21@jar,org.jetbrains:annotations:23.0.0@jar,org.jspecify:jspecify:1.0.0@jar">
+      roots="androidx.room:room-common-jvm:2.8.5@jar,androidx.room:room-runtime-android:2.8.5@aar,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0@jar,org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0@jar,com.squareup.retrofit2:converter-kotlinx-serialization:3.0.0@jar,com.squareup.retrofit2:retrofit:3.0.0@jar,org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.13.0@jar,org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.13.0@jar,com.squareup.okhttp3:okhttp-android:5.5.1@aar,com.squareup.okio:okio-jvm:3.18.1@jar,androidx.collection:collection-jvm:1.5.0@jar,androidx.sqlite:sqlite-framework-android:2.6.2@aar,androidx.sqlite:sqlite-android:2.6.2@aar,androidx.annotation:annotation-jvm:1.9.1@jar,org.jetbrains.kotlin:kotlin-stdlib:2.5.0@jar,org.jetbrains:annotations:23.0.0@jar,org.jspecify:jspecify:1.0.0@jar">
     <dependency
         name="androidx.room:room-common-jvm:2.8.5@jar"
         simpleName="androidx.room:room-common-jvm"/>
@@ -44,7 +44,7 @@
         name="androidx.annotation:annotation-jvm:1.9.1@jar"
         simpleName="androidx.annotation:annotation-jvm"/>
     <dependency
-        name="org.jetbrains.kotlin:kotlin-stdlib:2.4.21@jar"
+        name="org.jetbrains.kotlin:kotlin-stdlib:2.5.0@jar"
         simpleName="org.jetbrains.kotlin:kotlin-stdlib"/>
     <dependency
         name="org.jetbrains:annotations:23.0.0@jar"
@@ -54,7 +54,7 @@
         simpleName="org.jspecify:jspecify"/>
   </compile>
   <package
-      roots="androidx.room:room-common-jvm:2.8.5@jar,androidx.room:room-runtime-android:2.8.5@aar,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0@jar,org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0@jar,com.squareup.retrofit2:converter-kotlinx-serialization:3.0.0@jar,com.squareup.retrofit2:retrofit:3.0.0@jar,org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.13.0@jar,org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.13.0@jar,com.squareup.okhttp3:okhttp-android:5.5.1@aar,androidx.annotation:annotation-experimental:1.5.0@aar,com.squareup.okio:okio-jvm:3.18.1@jar,androidx.startup:startup-runtime:1.2.0@aar,androidx.arch.core:core-runtime:2.2.0@aar,androidx.tracing:tracing:1.0.0@aar,androidx.arch.core:core-common:2.2.0@jar,androidx.collection:collection-jvm:1.5.0@jar,androidx.sqlite:sqlite-framework-android:2.6.2@aar,androidx.sqlite:sqlite-android:2.6.2@aar,androidx.annotation:annotation-jvm:1.10.0@jar,org.jetbrains.kotlin:kotlin-stdlib:2.4.21@jar,org.jetbrains:annotations:23.0.0@jar,org.jspecify:jspecify:1.0.0@jar">
+      roots="androidx.room:room-common-jvm:2.8.5@jar,androidx.room:room-runtime-android:2.8.5@aar,org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0@jar,org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0@jar,com.squareup.retrofit2:converter-kotlinx-serialization:3.0.0@jar,com.squareup.retrofit2:retrofit:3.0.0@jar,org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.13.0@jar,org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.13.0@jar,com.squareup.okhttp3:okhttp-android:5.5.1@aar,androidx.annotation:annotation-experimental:1.5.0@aar,com.squareup.okio:okio-jvm:3.18.1@jar,androidx.startup:startup-runtime:1.2.0@aar,androidx.arch.core:core-runtime:2.2.0@aar,androidx.tracing:tracing:1.0.0@aar,androidx.arch.core:core-common:2.2.0@jar,androidx.collection:collection-jvm:1.5.0@jar,androidx.sqlite:sqlite-framework-android:2.6.2@aar,androidx.sqlite:sqlite-android:2.6.2@aar,androidx.annotation:annotation-jvm:1.10.0@jar,org.jetbrains.kotlin:kotlin-stdlib:2.5.0@jar,org.jetbrains:annotations:23.0.0@jar,org.jspecify:jspecify:1.0.0@jar">
     <dependency
         name="androidx.room:room-common-jvm:2.8.5@jar"
         simpleName="androidx.room:room-common-jvm"/>
@@ -113,7 +113,7 @@
         name="androidx.annotation:annotation-jvm:1.10.0@jar"
         simpleName="androidx.annotation:annotation-jvm"/>
     <dependency
-        name="org.jetbrains.kotlin:kotlin-stdlib:2.4.21@jar"
+        name="org.jetbrains.kotlin:kotlin-stdlib:2.5.0@jar"
         simpleName="org.jetbrains.kotlin:kotlin-stdlib"/>
     <dependency
         name="org.jetbrains:annotations:23.0.0@jar"

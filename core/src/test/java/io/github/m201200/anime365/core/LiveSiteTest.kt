@@ -32,21 +32,22 @@ class LiveSiteTest {
     private val token = System.getenv("ANIME365_TOKEN").orEmpty()
     private val api = createAnimeApi()
     private val key = KeyGenerator.getInstance("AES").generateKey()
-    private val account by lazy { Account(api, TokenStore(File(folder.root, "token")) { key }) }
+    private val tokens by lazy { TokenStore(File(folder.root, "token")) { key } }
+    private val account by lazy { Account(api, tokens) }
     private val catalog by lazy { Catalog(api, account) }
     private val userList by lazy { UserList(api, account) }
 
     @Before
     fun signIn() {
         assumeTrue(token.isNotEmpty())
-        runBlocking { account.useToken(token) }
+        tokens.write(token)
     }
 
     @Test
     fun readsAccount() = runBlocking {
         assertTrue(checkNotNull(account.user()).isPremium)
-        val error = assertThrows(ApiException::class.java) { runBlocking { account.useToken("wrong") } }
-        assertEquals(ApiErrorKind.ACCESS_DENIED, error.kind)
+        tokens.write("wrong")
+        assertNull(account.user())
     }
 
     @Test
@@ -60,7 +61,11 @@ class LiveSiteTest {
     @Test
     fun readsCatalog() = runBlocking {
         assertTrue(catalog.search("Фрирен").any { "Фрирен" in it.title })
-        assertTrue(catalog.byGenres(listOf(8, 35)).all { series -> series.genres.map { it.id }.containsAll(listOf(8, 35)) })
+        assertTrue(
+            catalog.byGenres(listOf(8, 35)).all { series ->
+                series.genres.map { it.id }.containsAll(listOf(8, 35))
+            },
+        )
         assertTrue(catalog.ongoing().all { it.isAiring == 1 })
         assertTrue(catalog.recentTranslations().all { it.series != null && it.episode != null })
         assertEquals(12, catalog.series(TEST_SERIES).numberOfEpisodes)

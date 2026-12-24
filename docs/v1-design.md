@@ -30,27 +30,41 @@ A native Android client for [Anime 365](https://smotret-anime.com) with a Russia
 |---|---|
 | Package | `io.github.m201200.anime365` |
 | Minimum SDK | 26 (Android 8.0) |
-| Compile and target SDK | 37 |
+| Compile SDK | 37.1 |
+| Target SDK | 37 |
+| Licence | MIT |
 | API client ID (`app`) | `app-16b8a00577ad03aa1f0a9f1a`, public by design |
 
 ### Modules
 
 | Module | Contents |
 |---|---|
-| `mobile` | Phone UI, renamed from `app` |
-| `core` | API client, login, token storage, playback, progress |
+| `core` | API client, login, token storage, list, progress |
+| `shared` | View models, player logic, Russian texts |
+| `mobile` | Phone UI |
 | `tv` | TV UI, added after the phone app works |
+
+How they fit together is described in [architecture.md](architecture.md).
 
 ### Libraries
 
 | Purpose | Library |
 |---|---|
-| UI | Jetpack Compose, Material 3, Navigation Compose |
+| Phone UI | Jetpack Compose, Material 3 |
+| TV UI | Compose with `androidx.tv:tv-material` |
+| Navigation | Navigation 3 |
 | Network | Retrofit, OkHttp, kotlinx.serialization |
 | Images | Coil |
-| Video | Media3 ExoPlayer |
+| Video | Media3 ExoPlayer, own controls on its Compose modules |
 | ASS subtitles | `io.github.peerless2012:ass-media` (libass for Media3, MIT) |
 | Local data | Room |
+| Formatting | Spotless with ktlint |
+
+Objects are passed by hand through `AppServices`, without a dependency injection library.
+
+### Appearance
+
+The phone app uses the stock dark Material 3 theme, with all colours in `Theme.kt`. The final style will be decided later.
 
 Kotlin, the Compose compiler plugin and KSP are updated together when these libraries are added. The Media3 version follows the one `ass-media` is built against: its 0.6.0-rc01 release uses Media3 1.11.1.
 
@@ -99,7 +113,7 @@ The API has no genre list. The app ships with the genre IDs and names taken from
 
 | Screen | Contents |
 |---|---|
-| Вход | Email and password, or a pasted token for accounts that sign in through social networks |
+| Вход | Email and password |
 | Главная | Rows: "Серии к просмотру", new ongoing translations, top ongoing anime |
 | Поиск | Title search and genre filters |
 | Аниме | Poster, titles, rating, genres, description, episodes, list status, score, progress and note |
@@ -129,7 +143,7 @@ The API has no genre list. The app ships with the genre IDs and names taken from
 - The token is encrypted with a key held in Android Keystore and excluded from backups.
 - The password is sent only to the login endpoint and is never stored.
 - Tokens, passwords and signed video links are removed from logs. This matters because the API carries the password and token in the URL.
-- The development token lives in `local.properties` under `anime365.token`. Git ignores that file, and only debug builds read it.
+- The development token lives in `local.properties` under `anime365.token`. Git ignores that file, and no build reads it.
 
 ## Errors
 
@@ -158,7 +172,7 @@ A brief 502 was seen while testing the API, so `GET` requests are retried once a
 | Galaxy A25 (Android 17) | 0 | 318 MB | 0.6 s |
 
 - `EFFECTS_ATLAS` keeps subtitles in sync with each video frame. `OVERLAY_OPEN_GL` was also smooth, but its masks were visibly out of step with fading video.
-- On the Homatics box, video started 6 to 7 seconds after the subtitles were downloaded. This is investigated in stage 2 with the player.
+- On the Homatics box, video started 6 to 7 seconds after the subtitles were downloaded. This is investigated together with the player.
 
 **Stage 1: API layer (`core`).** Done on 2026-12-24, see [stage-1-plan.md](stage-1-plan.md). No screens.
 
@@ -171,7 +185,7 @@ A brief 502 was seen while testing the API, so `GET` requests are retried once a
 
 Stage 1 is finished when every request in the API table works, its unit tests pass against saved responses, and the read requests have been checked against the live site. Requests that change the list are checked live only on an anime chosen for testing.
 
-**Stage 2: phone UI (`mobile`).**
+**Stage 2: phone UI (`shared` and `mobile`).** In progress, see [stage-2-plan.md](stage-2-plan.md).
 
 1. Login
 2. Home

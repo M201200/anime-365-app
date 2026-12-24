@@ -24,6 +24,6 @@
   <artifact
       type="INSTRUMENTATION_TEST"
       applicationId="io.github.m201200.anime365.core.test"
-      desugaredMethodsFiles="D:\Android\.gradle\caches\9.6.0\transforms\8921a3b9e27850b10e2ad72f88dca7ab\transformed\D8BackportedDesugaredMethods.txt">
+      desugaredMethodsFiles="D:\Android\.gradle\caches\9.6.0\transforms\e929addb23ec18ad132b29953f537519\transformed\D8BackportedDesugaredMethods.txt">
   </artifact>
 </variant>

@@ -7,7 +7,9 @@ plugins {
 android {
     namespace = "io.github.m201200.anime365.core"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {

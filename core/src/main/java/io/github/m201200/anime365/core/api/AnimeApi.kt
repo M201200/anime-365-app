@@ -56,7 +56,10 @@ interface AnimeApi {
     suspend fun embed(@Path("id") translationId: Int, @Query("access_token") token: String): ApiResponse<Embed>
 
     @POST("translations/{id}/watched")
-    suspend fun markWatched(@Path("id") translationId: Int, @Query("access_token") token: String): ApiResponse<WatchedMark>
+    suspend fun markWatched(
+        @Path("id") translationId: Int,
+        @Query("access_token") token: String,
+    ): ApiResponse<WatchedMark>
 
     @GET("me/watch-next")
     suspend fun watchNext(
@@ -87,5 +90,8 @@ interface AnimeApi {
     ): ApiResponse<ListEntry>
 
     @DELETE("me/anime-list/{seriesId}")
-    suspend fun removeListEntry(@Path("seriesId") seriesId: Int, @Query("access_token") token: String): ApiResponse<RemovedEntry>
+    suspend fun removeListEntry(
+        @Path("seriesId") seriesId: Int,
+        @Query("access_token") token: String,
+    ): ApiResponse<RemovedEntry>
 }

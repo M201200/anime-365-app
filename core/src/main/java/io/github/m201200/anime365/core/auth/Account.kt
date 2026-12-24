@@ -13,14 +13,6 @@ class Account(private val api: AnimeApi, private val tokens: TokenStore) {
         tokens.write(apiCall { api.login(APP_ID, email, password) }.value)
     }
 
-    suspend fun useToken(pasted: String): User {
-        val token = pasted.trim()
-        val user = apiCall { api.user(token) }
-        if (!user.isSignedIn) throw ApiException(ApiErrorKind.ACCESS_DENIED)
-        tokens.write(token)
-        return user
-    }
-
     suspend fun user(): User? {
         val token = tokens.read() ?: return null
         val user = apiCall { api.user(token) }
@@ -28,6 +20,8 @@ class Account(private val api: AnimeApi, private val tokens: TokenStore) {
         tokens.clear()
         return null
     }
+
+    fun hasToken(): Boolean = tokens.read() != null
 
     fun token(): String = tokens.read() ?: throw ApiException(ApiErrorKind.ACCESS_DENIED)
 

@@ -1,4 +1,4 @@
-#Thu Dec 24 09:51:08 EET 2026
+#Thu Dec 24 10:20:22 EET 2026
 base.0=D\:\\Programs\\_Projects\\anime-365-app\\core\\build\\intermediates\\dex\\debugAndroidTest\\mergeExtDexDebugAndroidTest\\classes.dex
 base.1=D\:\\Programs\\_Projects\\anime-365-app\\core\\build\\intermediates\\dex\\debugAndroidTest\\mergeLibDexDebugAndroidTest\\10\\classes.dex
 base.2=D\:\\Programs\\_Projects\\anime-365-app\\core\\build\\intermediates\\dex\\debugAndroidTest\\mergeLibDexDebugAndroidTest\\11\\classes.dex

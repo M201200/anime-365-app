@@ -7,7 +7,7 @@
     mergedManifest="build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml"
     proguardFiles="build\intermediates\default_proguard_files\global\proguard-android-optimize.txt-9.5.3"
     partialResultsDir="build\intermediates\lint_partial_results\debug\lintAnalyzeDebug\out"
-    desugaredMethodsFiles="D:\Android\.gradle\caches\9.6.0\transforms\8921a3b9e27850b10e2ad72f88dca7ab\transformed\D8BackportedDesugaredMethods.txt">
+    desugaredMethodsFiles="D:\Android\.gradle\caches\9.6.0\transforms\e929addb23ec18ad132b29953f537519\transformed\D8BackportedDesugaredMethods.txt">
   <buildFeatures/>
   <sourceProviders>
     <sourceProvider
@@ -27,6 +27,6 @@
       type="MAIN"
       applicationId="io.github.m201200.anime365.core"
       generatedSourceFolders="build\generated\ksp\debug\java;build\generated\ksp\debug\kotlin;build\generated\ap_generated_sources\debug\out"
-      desugaredMethodsFiles="D:\Android\.gradle\caches\9.6.0\transforms\8921a3b9e27850b10e2ad72f88dca7ab\transformed\D8BackportedDesugaredMethods.txt">
+      desugaredMethodsFiles="D:\Android\.gradle\caches\9.6.0\transforms\e929addb23ec18ad132b29953f537519\transformed\D8BackportedDesugaredMethods.txt">
   </artifact>
 </variant>

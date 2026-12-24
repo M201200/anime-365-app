@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "anime-365-app"
 include(":mobile")
 include(":core")
+include(":shared")
