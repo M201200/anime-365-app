@@ -1,104 +1,229 @@
 package io.github.m201200.anime365.tv.navigation
 
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.NavKey
+import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.NavigationDrawerItem
-import androidx.tv.material3.NavigationDrawerItemDefaults
 import androidx.tv.material3.NavigationDrawerScope
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.github.m201200.anime365.shared.Palette
-import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.R as SharedR
+import io.github.m201200.anime365.tv.components.icon
 
 private val menuPadding = 12.dp
-internal val closedMenuWidth = NavigationDrawerItemDefaults.CollapsedDrawerItemWidth + menuPadding * 2
+private val closedItemWidth = 56.dp
+private val openItemWidth = 224.dp
+internal val closedMenuWidth = closedItemWidth + menuPadding * 2
 
-enum class Tab : NavKey {
-    HOME,
-    CATALOG,
-    LIST,
-    ACCOUNT,
-}
+private val scrolledPages = Page.entries.filter { it.parent == null && it != Page.ACCOUNT }
 
-private val Tab.icon: ImageVector
+private val Page.icon: ImageVector
     get() = when (this) {
-        Tab.HOME -> Icons.Default.Home
-        Tab.CATALOG -> Icons.Default.Search
-        Tab.LIST -> Icons.AutoMirrored.Filled.List
-        Tab.ACCOUNT -> Icons.Default.Person
+        Page.HOME -> Icons.Default.Home
+        Page.CATALOG -> Icons.Default.Search
+        Page.LIST -> Icons.AutoMirrored.Filled.List
+        else -> Icons.Default.Person
     }
-
-private fun Tab.title(isSignedIn: Boolean): Int = when (this) {
-    Tab.HOME -> R.string.tab_home
-    Tab.CATALOG -> R.string.tab_catalog
-    Tab.LIST -> R.string.tab_list
-    Tab.ACCOUNT -> if (isSignedIn) R.string.profile else R.string.login_action
-}
 
 @Composable
 internal fun NavigationDrawerScope.Menu(
-    selected: Tab,
+    selected: Page,
+    expanded: Page,
     isSignedIn: Boolean,
-    focusRequesters: Map<Tab, FocusRequester>,
-    onFocus: (Tab) -> Unit,
+    isRequested: () -> Boolean,
+    onFocus: (Page) -> Unit,
     onEnter: () -> Unit,
-    onClick: (Tab) -> Unit,
+    onClose: () -> Unit,
+    onClick: (Page) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(
+    val focusRequesters = remember { Page.entries.associateWith { FocusRequester() } }
+    val itemModifier = { page: Page ->
         Modifier
+            .focusRequester(focusRequesters.getValue(page))
+            .onFocusChanged { if (it.isFocused) onFocus(page) }
+    }
+    val width by animateDpAsState(if (hasFocus) openItemWidth else closedItemWidth)
+    Column(
+        modifier
             .fillMaxHeight()
             .background(Palette.card)
             .padding(horizontal = menuPadding, vertical = 24.dp)
             .onPreviewKeyEvent { event ->
-                if (event.key != Key.DirectionRight) return@onPreviewKeyEvent false
-                if (event.type == KeyEventType.KeyDown) onEnter()
+                val action = when (event.key) {
+                    Key.DirectionRight -> onEnter
+                    Key.DirectionLeft -> onClose
+                    else -> return@onPreviewKeyEvent false
+                }
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) action()
                 true
             }
-            .focusProperties { this.onEnter = { focusRequesters.getValue(selected).requestFocus() } }
+            .focusProperties {
+                this.onEnter = {
+                    if (requestedFocusDirection == FocusDirection.Left || isRequested()) {
+                        focusRequesters.getValue(selected).requestFocus()
+                    } else {
+                        cancelFocusChange()
+                    }
+                }
+            }
             .focusGroup(),
         Arrangement.spacedBy(8.dp),
     ) {
-        Tab.entries.forEach { tab ->
-            if (tab == Tab.ACCOUNT) Spacer(Modifier.weight(1f))
-            NavigationDrawerItem(
-                selected = tab == selected,
-                onClick = { onClick(tab) },
-                leadingContent = { Icon(tab.icon, contentDescription = null) },
-                modifier = Modifier
-                    .focusRequester(focusRequesters.getValue(tab))
-                    .onFocusChanged { if (it.isFocused) onFocus(tab) },
-                shape = NavigationDrawerItemDefaults.shape(MaterialTheme.shapes.small),
-                colors = NavigationDrawerItemDefaults.colors(
-                    inactiveContentColor = Palette.secondaryText,
-                    selectedContainerColor = Palette.brand,
-                ),
-            ) { Text(stringResource(tab.title(isSignedIn))) }
+        Image(
+            painterResource(SharedR.drawable.logo),
+            contentDescription = null,
+            Modifier.padding(bottom = 8.dp).width(closedItemWidth),
+        )
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+            scrolledPages.forEach { page ->
+                if (page != scrolledPages.first()) Separator(width)
+                TopItem(page, width, page == selected.top, isSignedIn, onClick, itemModifier(page))
+                if (page == expanded) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Page.entries.filter {
+                            it.parent == page && (isSignedIn || !it.needsAccount)
+                        }.forEach { subPage ->
+                            SubItem(
+                                icon = checkNotNull(subPage.section?.icon ?: subPage.status?.icon),
+                                title = stringResource(subPage.title(isSignedIn)),
+                                width = width,
+                                isSelected = subPage == selected,
+                                onClick = { onClick(subPage) },
+                                modifier = itemModifier(subPage),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Separator(width)
+        TopItem(Page.ACCOUNT, width, selected == Page.ACCOUNT, isSignedIn, onClick, itemModifier(Page.ACCOUNT))
+    }
+}
+
+@Composable
+private fun Separator(width: Dp) = Box(Modifier.width(width).height(1.dp).background(Palette.raised))
+
+@Composable
+private fun NavigationDrawerScope.TopItem(
+    page: Page,
+    width: Dp,
+    isSelected: Boolean,
+    isSignedIn: Boolean,
+    onClick: (Page) -> Unit,
+    modifier: Modifier,
+) = MenuItem(
+    icon = rememberVectorPainter(page.icon),
+    iconSize = 20.dp,
+    title = stringResource(page.title(isSignedIn)),
+    textStyle = MaterialTheme.typography.titleSmall,
+    isSelected = isSelected,
+    containerColor = if (isSelected) Palette.brand else Color.Transparent,
+    contentColor = if (isSelected || hasFocus) MaterialTheme.colorScheme.onSurface else Palette.secondaryText,
+    onClick = { onClick(page) },
+    modifier = modifier.width(width).height(40.dp),
+)
+
+@Composable
+private fun NavigationDrawerScope.SubItem(
+    @DrawableRes icon: Int,
+    title: String,
+    width: Dp,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) = MenuItem(
+    icon = painterResource(icon),
+    iconSize = 16.dp,
+    title = title,
+    textStyle = MaterialTheme.typography.bodyMedium,
+    isSelected = isSelected,
+    containerColor = Color.Transparent,
+    contentColor = with(MaterialTheme.colorScheme) { if (isSelected) primary else onSurfaceVariant },
+    onClick = onClick,
+    modifier = modifier.width(width).height(32.dp),
+)
+
+@Composable
+private fun NavigationDrawerScope.MenuItem(
+    icon: Painter,
+    iconSize: Dp,
+    title: String,
+    textStyle: TextStyle,
+    isSelected: Boolean,
+    containerColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = modifier.semantics { selected = isSelected },
+        shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.small),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+            focusedContainerColor = colors.inverseSurface,
+            focusedContentColor = colors.inverseOnSurface,
+            pressedContainerColor = colors.inverseSurface,
+            pressedContentColor = colors.inverseOnSurface,
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+    ) {
+        Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(closedItemWidth), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, Modifier.size(iconSize))
+            }
+            if (hasFocus) Text(title, softWrap = false, maxLines = 1, style = textStyle)
         }
     }
 }

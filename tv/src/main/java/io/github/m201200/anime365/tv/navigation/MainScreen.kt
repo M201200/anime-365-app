@@ -1,6 +1,7 @@
 package io.github.m201200.anime365.tv.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -33,82 +35,125 @@ import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.tv.components.Message
 import io.github.m201200.anime365.tv.components.MessageWithButton
 import io.github.m201200.anime365.tv.home.HomeScreen
-import kotlinx.coroutines.delay
+import io.github.m201200.anime365.tv.list.ListScreen
 import kotlinx.coroutines.launch
-
-private const val TAB_SWITCH_DELAY_MS = 300L
 
 @Composable
 fun MainScreen(services: AppServices, onLogin: () -> Unit) {
     val isSignedIn = services.session.isSignedIn
-    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
-    var focusedTab by remember { mutableStateOf(tab) }
+    var page by rememberSaveable { mutableStateOf(Page.HOME) }
+    var focusedPage by remember { mutableStateOf(page) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val isMenuOpen = drawerState.currentValue == DrawerValue.Open
-    val tabFocus = remember { Tab.entries.associateWith { FocusRequester() } }
+    var isMenuRequested by remember { mutableStateOf(false) }
+    var isOpenedFromHome by rememberSaveable { mutableStateOf(false) }
+    val menuFocus = remember { FocusRequester() }
     val screenFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
-    val tabEntries = Tab.entries.associateWith { entryTab ->
-        rememberDecoratedNavEntries(
-            listOf<NavKey>(entryTab),
-            listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-        ) { key ->
-            NavEntry(key) { TabScreen(entryTab, services, onLogin) }
-        }
+    var isEntering by remember { mutableStateOf(false) }
+    var isExiting by rememberSaveable { mutableStateOf(false) }
+    val activity = LocalActivity.current
+
+    fun open(chosen: Page) {
+        page = chosen
+        focusedPage = chosen
     }
 
-    fun enter(chosen: Tab) {
-        tab = chosen
+    fun enter(chosen: Page) {
+        open(chosen)
+        isEntering = true
         scope.launch {
             repeat(2) { withFrameNanos {} }
             screenFocus.requestFocus()
+            isEntering = false
+        }
+    }
+
+    fun openFromHome(chosen: Page) {
+        isOpenedFromHome = true
+        enter(chosen)
+    }
+
+    fun openMenu() {
+        isMenuRequested = true
+        menuFocus.requestFocus()
+        isMenuRequested = false
+    }
+
+    fun choose(chosen: Page) {
+        isOpenedFromHome = false
+        if (chosen == Page.ACCOUNT && !isSignedIn) onLogin() else enter(chosen)
+    }
+
+    val pageEntries = Page.entries.filter { it.parent == null }.associateWith { topPage ->
+        rememberDecoratedNavEntries(
+            listOf<NavKey>(topPage),
+            listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+        ) { key ->
+            NavEntry(key) { PageScreen(page, services, onPage = ::openFromHome, onLogin) }
         }
     }
 
     LaunchedEffect(Unit) { screenFocus.requestFocus() }
-    LaunchedEffect(focusedTab) {
-        delay(TAB_SWITCH_DELAY_MS)
-        tab = focusedTab
+    LaunchedEffect(isSignedIn) {
+        if (!isSignedIn && page.needsAccount) open(page.top)
     }
-    BackHandler(enabled = !isMenuOpen || tab != Tab.HOME) {
-        if (isMenuOpen) tab = Tab.HOME
-        tabFocus.getValue(tab).requestFocus()
+    BackHandler {
+        when {
+            isMenuOpen -> isExiting = true
+            page.section != null && isOpenedFromHome -> enter(Page.HOME)
+            else -> openMenu()
+        }
     }
+    if (isExiting) ExitDialog(onExit = { activity?.finish() }, onDismiss = { isExiting = false })
 
     ModalNavigationDrawer(
+        modifier = Modifier.onPreviewKeyEvent { isEntering },
         drawerState = drawerState,
         drawerContent = {
             Menu(
-                selected = tab,
+                selected = page,
+                expanded = focusedPage.top,
                 isSignedIn = isSignedIn,
-                focusRequesters = tabFocus,
-                onFocus = { focusedTab = it },
-                onEnter = { enter(focusedTab) },
-                onClick = { if (it == Tab.ACCOUNT && !isSignedIn) onLogin() else enter(it) },
+                isRequested = { isMenuRequested },
+                modifier = Modifier.focusRequester(menuFocus),
+                onFocus = { focusedPage = it },
+                onEnter = { choose(focusedPage) },
+                onClose = { enter(page) },
+                onClick = ::choose,
             )
         },
     ) {
         Box(Modifier.fillMaxSize().padding(start = closedMenuWidth).focusRequester(screenFocus).focusGroup()) {
-            tabEntries.getValue(tab).last().Content()
+            pageEntries.getValue(page.top).last().Content()
         }
     }
 }
 
 @Composable
-private fun TabScreen(tab: Tab, services: AppServices, onLogin: () -> Unit) {
-    if (tab == Tab.HOME) {
-        HomeScreen(services, onSeries = {}, onEpisode = {})
-        return
-    }
-    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        if (tab == Tab.CATALOG || services.session.isSignedIn) {
-            Message(stringResource(R.string.screen_in_progress))
-        } else {
-            MessageWithButton(
-                stringResource(if (tab == Tab.LIST) R.string.list_guest else R.string.player_guest),
-                stringResource(R.string.login_action),
-                onLogin,
-            )
+private fun PageScreen(page: Page, services: AppServices, onPage: (Page) -> Unit, onLogin: () -> Unit) {
+    val isSignedIn = services.session.isSignedIn
+    when {
+        page.top == Page.HOME -> HomeScreen(
+            services = services,
+            section = page.section,
+            onSection = { section -> onPage(Page.entries.first { it.section == section }) },
+            onSeries = {},
+            onEpisode = {},
+        )
+
+        page.top == Page.LIST && isSignedIn -> ListScreen(services, page.status, onSeries = {})
+
+        else -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            if (page == Page.CATALOG || isSignedIn) {
+                Message(stringResource(R.string.screen_in_progress))
+            } else {
+                MessageWithButton(
+                    stringResource(if (page == Page.LIST) R.string.list_guest else R.string.player_guest),
+                    stringResource(R.string.login_action),
+                    onLogin,
+                )
+            }
         }
     }
 }

@@ -12,12 +12,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -34,15 +34,81 @@ import io.github.m201200.anime365.shared.rating
 import io.github.m201200.anime365.shared.uploadDate
 import io.github.m201200.anime365.shared.uploadTime
 import io.github.m201200.anime365.tv.components.PosterCard
+import io.github.m201200.anime365.tv.components.PosterGrid
+import io.github.m201200.anime365.tv.components.icon
+
+private const val WATCH_NEXT_DETAIL_LINES = 2
+private const val ONGOING_DETAIL_LINES = 2
+private const val RECENT_DETAIL_LINES = 2
 
 @Composable
-fun HomeScreen(services: AppServices, onSeries: (Int) -> Unit, onEpisode: (Int) -> Unit) {
+fun HomeScreen(
+    services: AppServices,
+    section: HomeSection?,
+    onSection: (HomeSection) -> Unit,
+    onSeries: (Int) -> Unit,
+    onEpisode: (Int) -> Unit,
+) {
     val model = viewModel { HomeViewModel(services) }
     LifecycleResumeEffect(Unit) {
         model.onShown()
         onPauseOrDispose {}
     }
-    HomeContent(model.watchNext?.state, model.ongoing.state, model.recent.state, model::refresh, onSeries, onEpisode)
+    rememberSaveableStateHolder().SaveableStateProvider(section ?: "all") {
+        if (section == null) {
+            HomeContent(
+                watchNext = model.watchNext?.state,
+                ongoing = model.ongoing.state,
+                recent = model.recent.state,
+                onRetry = model::refresh,
+                onSection = onSection,
+                onSeries = onSeries,
+                onEpisode = onEpisode,
+            )
+        } else {
+            SectionContent(section, model, onSeries, onEpisode)
+        }
+    }
+}
+
+@Composable
+private fun SectionContent(
+    section: HomeSection,
+    model: HomeViewModel,
+    onSeries: (Int) -> Unit,
+    onEpisode: (Int) -> Unit,
+) {
+    when (section) {
+        HomeSection.WATCH_NEXT -> PosterGrid(
+            icon = painterResource(section.icon),
+            title = stringResource(R.string.home_watch_next),
+            state = model.watchNext?.state ?: LoadState.Ready(emptyList()),
+            emptyText = R.string.home_watch_next_empty,
+            detailLines = WATCH_NEXT_DETAIL_LINES,
+            onRetry = model::refresh,
+        ) { item, modifier -> WatchNextCard(item, onEpisode, modifier) }
+
+        HomeSection.ONGOING -> PosterGrid(
+            icon = painterResource(section.icon),
+            title = stringResource(R.string.home_ongoing),
+            state = model.ongoing.state,
+            emptyText = R.string.nothing_found,
+            detailLines = ONGOING_DETAIL_LINES,
+            onRetry = model::refresh,
+        ) { series, modifier -> OngoingCard(series, onSeries, modifier) }
+
+        HomeSection.RECENT -> PosterGrid(
+            icon = painterResource(section.icon),
+            title = stringResource(R.string.home_recent),
+            state = model.recent.state,
+            emptyText = R.string.nothing_found,
+            detailLines = RECENT_DETAIL_LINES,
+            onRetry = model::refresh,
+            groupTitle = { it.episode?.uploadDate.orEmpty() },
+        ) { translation, modifier ->
+            RecentCard(translation, translation.episode?.uploadTime.orEmpty(), onEpisode, modifier)
+        }
+    }
 }
 
 @Composable
@@ -51,79 +117,112 @@ internal fun HomeContent(
     ongoing: LoadState<List<Series>>,
     recent: LoadState<List<Translation>>,
     onRetry: () -> Unit,
+    onSection: (HomeSection) -> Unit,
     onSeries: (Int) -> Unit,
     onEpisode: (Int) -> Unit,
 ) {
-    var lastRow by rememberSaveable { mutableStateOf<HomeSection?>(null) }
-    val lastRowFocus = remember { FocusRequester() }
-    val rowModifier = { row: HomeSection ->
-        val modifier = Modifier.onFocusChanged { if (it.hasFocus) lastRow = row }
-        if (row == lastRow) modifier.focusRequester(lastRowFocus) else modifier
+    val watchNextFocus = remember { RowFocus() }
+    val ongoingFocus = remember { RowFocus() }
+    val recentFocus = remember { RowFocus() }
+    var lastRow by rememberSaveable {
+        mutableStateOf(if (watchNext == null) HomeSection.ONGOING else HomeSection.WATCH_NEXT)
+    }
+    var wasButtonLast by rememberSaveable { mutableStateOf(false) }
+    val lastFocus = when (lastRow) {
+        HomeSection.WATCH_NEXT -> watchNextFocus
+        HomeSection.ONGOING -> ongoingFocus
+        HomeSection.RECENT -> recentFocus
+    }
+    val rememberFocus = { row: HomeSection, isButton: Boolean ->
+        lastRow = row
+        wasButtonLast = isButton
     }
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .focusRestorer(if (lastRow == null) FocusRequester.Default else lastRowFocus)
+            .focusRestorer(if (wasButtonLast) lastFocus.button else lastFocus.cards)
             .focusGroup()
             .padding(vertical = 24.dp),
-        Arrangement.spacedBy(28.dp),
+        Arrangement.spacedBy(24.dp),
     ) {
         if (watchNext != null) {
             HomeRow(
+                icon = HomeSection.WATCH_NEXT.icon,
                 title = R.string.home_watch_next,
                 state = watchNext,
                 emptyText = R.string.home_watch_next_empty,
-                detailLines = 2,
+                detailLines = WATCH_NEXT_DETAIL_LINES,
+                focus = watchNextFocus,
+                focusAbove = null,
+                focusBelow = ongoingFocus,
+                onFocus = { rememberFocus(HomeSection.WATCH_NEXT, it) },
                 onRetry = onRetry,
-                modifier = rowModifier(HomeSection.WATCH_NEXT),
-            ) { item, modifier ->
-                PosterCard(
-                    posterUrl = item.series.posterUrl,
-                    title = item.series.displayTitle,
-                    details = listOf(item.episode.episodeFull, item.displayDate.text),
-                    onClick = { onEpisode(item.episode.id) },
-                    modifier = modifier,
-                )
-            }
+                onOpenList = { onSection(HomeSection.WATCH_NEXT) },
+            ) { item, modifier -> WatchNextCard(item, onEpisode, modifier) }
         }
         HomeRow(
+            icon = HomeSection.ONGOING.icon,
             title = R.string.home_ongoing,
             state = ongoing,
             emptyText = R.string.nothing_found,
-            detailLines = 1,
+            detailLines = ONGOING_DETAIL_LINES,
+            focus = ongoingFocus,
+            focusAbove = if (watchNext == null) null else watchNextFocus,
+            focusBelow = recentFocus,
+            onFocus = { rememberFocus(HomeSection.ONGOING, it) },
             onRetry = onRetry,
-            modifier = rowModifier(HomeSection.ONGOING),
-        ) { series, modifier ->
-            PosterCard(
-                posterUrl = series.posterUrlSmall,
-                title = series.displayTitle,
-                details = listOf(listOfNotNull(series.rating?.let { "★ $it" }, series.season).joinToString(" · ")),
-                onClick = { onSeries(series.id) },
-                modifier = modifier,
-                fullPosterUrl = series.posterUrl,
-            )
-        }
+            onOpenList = { onSection(HomeSection.ONGOING) },
+        ) { series, modifier -> OngoingCard(series, onSeries, modifier) }
         HomeRow(
+            icon = HomeSection.RECENT.icon,
             title = R.string.home_recent,
             state = recent,
             emptyText = R.string.nothing_found,
-            detailLines = 2,
+            detailLines = RECENT_DETAIL_LINES,
+            focus = recentFocus,
+            focusAbove = ongoingFocus,
+            focusBelow = null,
+            onFocus = { rememberFocus(HomeSection.RECENT, it) },
             onRetry = onRetry,
-            modifier = rowModifier(HomeSection.RECENT),
+            onOpenList = { onSection(HomeSection.RECENT) },
         ) { translation, modifier ->
-            val episode = translation.episode
-            PosterCard(
-                posterUrl = translation.series?.posterUrlSmall.orEmpty(),
-                title = translation.series?.displayTitle.orEmpty(),
-                details = listOf(
-                    episode?.episodeFull.orEmpty(),
-                    "${episode?.uploadDate.orEmpty()} ${episode?.uploadTime.orEmpty()}",
-                ),
-                onClick = { onEpisode(translation.episodeId) },
-                modifier = modifier,
-                fullPosterUrl = translation.series?.posterUrl.orEmpty(),
-            )
+            val uploaded = translation.episode?.let { "${it.uploadDate} ${it.uploadTime}" }.orEmpty()
+            RecentCard(translation, uploaded, onEpisode, modifier)
         }
     }
+}
+
+@Composable
+private fun WatchNextCard(item: WatchNextItem, onEpisode: (Int) -> Unit, modifier: Modifier) {
+    PosterCard(
+        posterUrl = item.series.posterUrl,
+        title = item.series.displayTitle,
+        details = listOf(item.episode.episodeFull, item.displayDate.text),
+        onClick = { onEpisode(item.episode.id) },
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun OngoingCard(series: Series, onSeries: (Int) -> Unit, modifier: Modifier) {
+    PosterCard(
+        posterUrl = series.posterUrl,
+        title = series.displayTitle,
+        details = listOf(listOfNotNull(series.rating?.let { "★ $it" }, series.season).joinToString(" · ")),
+        onClick = { onSeries(series.id) },
+        modifier = modifier,
+        genres = series.genres,
+    )
+}
+
+@Composable
+private fun RecentCard(translation: Translation, uploaded: String, onEpisode: (Int) -> Unit, modifier: Modifier) {
+    PosterCard(
+        posterUrl = translation.series?.posterUrl.orEmpty(),
+        title = translation.series?.displayTitle.orEmpty(),
+        details = listOf(translation.episode?.episodeFull.orEmpty(), uploaded),
+        onClick = { onEpisode(translation.episodeId) },
+        modifier = modifier,
+    )
 }

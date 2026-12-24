@@ -45,6 +45,7 @@ import io.github.m201200.anime365.shared.Session
 import io.github.m201200.anime365.shared.login.LoginViewModel
 import io.github.m201200.anime365.tv.components.MainButton
 import io.github.m201200.anime365.tv.components.PlainButton
+import io.github.m201200.anime365.tv.components.ghostButtonColors
 
 private enum class Typing { NONE, EMAIL, PASSWORD }
 
@@ -145,7 +146,7 @@ internal fun LoginContent(
         MainButton(submit, buttonModifier, enabled = isFilled && !isBusy) {
             Text(stringResource(R.string.login_action), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
-        PlainButton(onGuest, buttonModifier, enabled = !isBusy) {
+        PlainButton(onGuest, buttonModifier, enabled = !isBusy, colors = ghostButtonColors()) {
             Text(stringResource(R.string.login_guest), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
     }

@@ -72,6 +72,7 @@ A screen file has two parts: `HomeScreen` connects the view model, and `HomeCont
 
 - **Change a colour or the corners:** colours for both apps are in `shared/Palette.kt`, corners in `mobile/Theme.kt` and `tv/Theme.kt`. Buttons are in `components/Buttons.kt` of each app, because Material does not take their corners from the theme. The launch screen background is in `shared/src/main/res/values/colors.xml`
 - **Change a text:** `shared/src/main/res/values/strings.xml`
+- **Change the icon of a TV section or list status:** `tv/components/SectionTitle.kt`; the menu and the headings both use it
 - **Change or add a genre icon:** `shared/GenreIcons.kt` and the `genre_*.xml` files in `shared/src/main/res/drawable`
 - **Add an API request:** `core/api/AnimeApi.kt`, then a function in `Catalog` or `UserList`, then a test with a saved response
 - **Add a screen:** a route in `navigation/Navigator.kt`, a branch in `RouteScreen` (or `TabScreen` for a tab) in `navigation/MainScreen.kt`, a view model in `shared` and a screen in `mobile`
@@ -96,7 +97,9 @@ Layouts depend on the window size, never on the device type. The limits are in `
 
 The screens in `tv` use the same view models as the phone, drawn with `androidx.tv:tv-material`.
 
-- `navigation/MainScreen.kt` holds the menu and the selected screen. Focusing a menu item opens its screen after 0.3 seconds, so screens that are only passed over send no requests. Back goes from a screen to the menu, then to Главная, then out of the app.
+- `navigation/Page.kt` lists the menu items. Nested items (sections of Главная, statuses of Мой список) share the view model of their parent, so switching between them sends no requests.
+- `navigation/MainScreen.kt` holds the menu and the selected page. The items above the profile scroll when they do not fit. Up and down only move the focus and unfold nested items; OK or right opens the page, so pages that are only passed over send no requests. Only left on the leftmost item and Back open the menu, so it never takes the focus while content is being replaced; left closes it without changing the page. Back in the open menu asks before leaving the app. A section opened with its button on Главная goes back to Главная.
+- `components/PosterGrid.kt` draws every full list of posters; `home/HomeRow.kt` draws the sideways rows and sets where ↑ and ↓ go between the cards and the header buttons.
 - Something must always be focused. `Loaded` in `components/Loading.kt` moves the focus to the new content when the focused skeleton, error or button disappears. The home screen remembers the last focused row and the last card of each row, because Compose loses them when another screen is opened from the menu.
 - A text field opens the keyboard only on OK: it gets `showKeyboardOnFocus` at that moment, since Compose starts no input without it.
 

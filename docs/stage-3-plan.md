@@ -10,7 +10,7 @@ Implements stage 3 of [v1-design.md](v1-design.md): the `tv` module. Main device
 - Something is always focused, and the focused item is obvious
 - Content keeps 48 dp from the sides and 24 dp from the top and bottom
 - No requests for screens the user only passes over in the menu
-- No back button or exit confirmation on the screen
+- No back button on the screen
 - No comments in code, no speculative abstractions
 - Tokens and signed links never appear in logs
 
@@ -18,11 +18,13 @@ Implements stage 3 of [v1-design.md](v1-design.md): the `tv` module. Main device
 
 | Where | Button | Action |
 |---|---|---|
-| Menu | ↑ ↓ | Choose a screen; it opens after a short pause |
-| Menu | → or OK | Enter the screen, on the item focused last |
-| Menu | Back | Go to Главная; on Главная close the app |
+| Menu | ↑ ↓ | Move between items; nested items unfold under the focused one |
+| Menu | OK or → | Open the chosen page |
+| Menu | ← | Close the menu and stay on the same page |
+| Menu | Back | Ask before leaving the app; Back again cancels |
 | Main screen | ← on the leftmost item | Menu |
-| Main screen | Back | Menu |
+| Section opened with "Перейти к списку" | Back | Главная |
+| Any other page | Back | Menu |
 | Anime page | Back | Previous screen, on the same card |
 | Player, controls hidden | OK | Pause or play, and show the controls |
 | Player, controls hidden | ↑ ↓ | Show the controls without pausing |
@@ -50,7 +52,8 @@ The timings are tuned on the box.
 - [ ] `tv` module: manifest for TV launchers without a touchscreen requirement, banner, icon, theme
 - [ ] Вход: email and password with the on-screen keyboard, guest mode
 - [x] Menu: Главная, Каталог, Мой список, and Профиль or Вход at the bottom; icons only until focused
-- [x] Главная: "Серии к просмотру", "Новые онгоинги" and "Новые серии" as rows that scroll sideways
+- [x] Главная: "Серии к просмотру", "Новые онгоинги" and "Новые серии" as rows that scroll sideways, each with a "Перейти к списку" button that opens it as a grid
+- [x] Nested menu items: the three sections under Главная, the statuses under Мой список
 - [ ] Skeletons, errors with "Повторить", empty states
 - [x] Previews of the screens
 
@@ -72,7 +75,7 @@ The timings are tuned on the box.
 - [ ] Каталог: grid of posters, title search, loading further pages
 - [ ] Filters in a panel on the right: genres and types with include and exclude, seasons, years, rating, list status, airing, available
 - [ ] Genre and season from the anime page open the catalog with that filter
-- [ ] Мой список: statuses on top, grid of posters without an edit button
+- [x] Мой список: statuses in the menu, grid of posters without an edit button
 - [ ] List editor in a panel on the right of the anime page: status, episodes, score, comment, removal
 - [ ] Профиль: name, ID, subscription, app version, logout
 

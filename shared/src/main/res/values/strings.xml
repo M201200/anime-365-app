@@ -40,6 +40,9 @@
     <string name="period_years">%1$d г.</string>
     <string name="period_months">%1$d мес.</string>
     <string name="period_days">%1$d дн.</string>
+    <string name="exit_question">Выйти из приложения?</string>
+    <string name="exit">Выйти</string>
+    <string name="exit_cancel">Отмена</string>
     <string name="logout">Выйти</string>
 
     <string name="tab_home">Главная</string>
@@ -53,6 +56,7 @@
     <string name="home_ongoing">Новые онгоинги</string>
     <string name="home_recent">Новые серии</string>
     <string name="home_recent_episode">%1$s в %2$s</string>
+    <string name="home_open_list">Перейти к списку</string>
     <string name="view_list">Показать списком</string>
     <string name="view_cards">Показать карточками</string>
 
