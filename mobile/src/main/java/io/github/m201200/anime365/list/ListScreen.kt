@@ -31,10 +31,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.m201200.anime365.components.EpisodeCardSkeleton
 import io.github.m201200.anime365.components.PagerStatus
 import io.github.m201200.anime365.components.Poster
+import io.github.m201200.anime365.components.episodePosterWidth
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListStatus
+import io.github.m201200.anime365.core.api.PAGE_SIZE
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
@@ -53,7 +56,14 @@ fun ListScreen(services: AppServices, onSeries: (Int) -> Unit) {
         onPauseOrDispose {}
     }
 
-    ListContent(model.status, model.entries.items, model::select, onSeries, model::edit) {
+    ListContent(
+        selected = model.status,
+        entries = model.entries.items,
+        isLoading = model.entries.isLoadingItems,
+        onSelect = model::select,
+        onSeries = onSeries,
+        onEdit = model::edit,
+    ) {
         LaunchedEffect(model.entries.items.size, model.entries.isLoading) { model.entries.loadMore() }
         PagerStatus(model.entries, model.entries.items.isEmpty(), stringResource(R.string.list_empty))
     }
@@ -85,6 +95,7 @@ fun GuestListScreen(onLogin: () -> Unit) {
 internal fun ListContent(
     selected: ListStatus,
     entries: List<ListEntry>,
+    isLoading: Boolean,
     onSelect: (ListStatus) -> Unit,
     onSeries: (Int) -> Unit,
     onEdit: (ListEntry) -> Unit,
@@ -108,6 +119,9 @@ internal fun ListContent(
             items(entries, key = { it.seriesId }) { entry ->
                 ListRow(entry, { onSeries(entry.seriesId) }, { onEdit(entry) })
             }
+            if (isLoading) {
+                items(PAGE_SIZE) { EpisodeCardSkeleton(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+            }
             item { footer() }
         }
     }
@@ -120,7 +134,7 @@ private fun ListRow(entry: ListEntry, onClick: () -> Unit, onEdit: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Poster(entry.series.posterUrl, Modifier.width(56.dp))
+        Poster(entry.series.posterUrl, Modifier.width(episodePosterWidth))
         Column(Modifier.weight(1f)) {
             Text(entry.series.displayTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(

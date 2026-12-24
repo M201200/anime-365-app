@@ -38,8 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.PagerStatus
 import io.github.m201200.anime365.components.PosterCard
+import io.github.m201200.anime365.components.PosterCardSkeleton
 import io.github.m201200.anime365.components.SeriesCard
+import io.github.m201200.anime365.components.SeriesCardSkeleton
 import io.github.m201200.anime365.components.ViewToggle
+import io.github.m201200.anime365.core.api.PAGE_SIZE
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
@@ -61,7 +64,7 @@ fun CatalogScreen(services: AppServices, onSeries: (Int) -> Unit) {
             onGenres = { isGenreSheetOpen = true },
             onToggleView = model::toggleView,
         )
-        SeriesGrid(model.series, model.isShownAsCards, onSeries) {
+        SeriesGrid(model.series, model.isShownAsCards, model.pages.isLoadingItems, onSeries) {
             LaunchedEffect(model.pages.items.size, model.pages.isLoading) { model.loadMore() }
             if (model.isPaused) {
                 OutlinedButton(model::searchFurther, Modifier.fillMaxWidth()) {
@@ -129,6 +132,7 @@ internal fun CatalogHeader(
 internal fun SeriesGrid(
     series: List<Series>,
     isCards: Boolean,
+    isLoading: Boolean,
     onSeries: (Int) -> Unit,
     footer: @Composable () -> Unit,
 ) {
@@ -152,6 +156,7 @@ internal fun SeriesGrid(
                 SeriesCard(item, onClick = { onSeries(item.id) })
             }
         }
+        if (isLoading) items(PAGE_SIZE) { if (isCards) PosterCardSkeleton() else SeriesCardSkeleton() }
         item(span = { GridItemSpan(maxLineSpan) }) { footer() }
     }
 }

@@ -21,8 +21,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.EpisodeCard
+import io.github.m201200.anime365.components.EpisodeCardSkeleton
 import io.github.m201200.anime365.components.PosterCard
+import io.github.m201200.anime365.components.PosterCardSkeleton
 import io.github.m201200.anime365.components.SeriesCard
+import io.github.m201200.anime365.components.SeriesCardSkeleton
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.WatchNextItem
@@ -118,6 +121,9 @@ internal fun HomeContent(
                     rows = 3,
                     isCards = isCards,
                     onToggleView = { onToggleView(HomeSection.WATCH_NEXT) },
+                    cardSkeleton = {
+                        if (isCards) PosterCardSkeleton(it, detailLines = 2) else EpisodeCardSkeleton(it)
+                    },
                 ) { item, modifier ->
                     if (isCards) {
                         PosterCard(
@@ -155,6 +161,9 @@ internal fun HomeContent(
                 rows = 5,
                 isCards = isOngoingCards,
                 onToggleView = { onToggleView(HomeSection.ONGOING) },
+                cardSkeleton = {
+                    if (isOngoingCards) PosterCardSkeleton(it, detailLines = 2) else SeriesCardSkeleton(it)
+                },
                 hasTopPageBar = true,
             ) { series, modifier ->
                 if (isOngoingCards) {
@@ -181,6 +190,9 @@ internal fun HomeContent(
                 rows = 5,
                 isCards = isRecentCards,
                 onToggleView = { onToggleView(HomeSection.RECENT) },
+                cardSkeleton = {
+                    if (isRecentCards) PosterCardSkeleton(it, detailLines = 2) else EpisodeCardSkeleton(it)
+                },
                 hasTopPageBar = true,
                 groupTitle = { it.episode?.uploadDate.orEmpty() },
             ) { translation, modifier ->

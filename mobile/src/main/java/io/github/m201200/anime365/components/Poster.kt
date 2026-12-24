@@ -25,10 +25,14 @@ import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.rating
 
+internal const val POSTER_RATIO = 2f / 3f
+internal val episodePosterWidth = 56.dp
+internal val seriesPosterWidth = 72.dp
+
 @Composable
 fun Poster(url: String, modifier: Modifier = Modifier) {
     Surface(
-        modifier.aspectRatio(2f / 3f),
+        modifier.aspectRatio(POSTER_RATIO),
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
@@ -92,7 +96,7 @@ fun EpisodeCard(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Poster(posterUrl, Modifier.width(56.dp))
+        Poster(posterUrl, Modifier.width(episodePosterWidth))
         Column {
             Text(
                 title,
@@ -127,7 +131,7 @@ fun SeriesCard(series: Series, onClick: () -> Unit, modifier: Modifier = Modifie
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Poster(series.posterUrlSmall, Modifier.width(72.dp))
+        Poster(series.posterUrlSmall, Modifier.width(seriesPosterWidth))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 series.displayTitle,

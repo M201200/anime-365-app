@@ -74,6 +74,25 @@ private fun HomeProblemsPreview() = PreviewTheme {
     )
 }
 
+@Preview(locale = "ru", heightDp = 2600)
+@Composable
+private fun HomeLoadingPreview() = PreviewTheme {
+    HomeContent(
+        isGuest = false,
+        watchNext = LoadState.Loading,
+        ongoing = LoadState.Loading,
+        recent = LoadState.Loading,
+        collapsed = emptySet(),
+        onToggle = {},
+        shownAsCards = setOf(HomeSection.ONGOING),
+        onToggleView = {},
+        onRetry = {},
+        onAccount = {},
+        onSeries = {},
+        onEpisode = {},
+    )
+}
+
 @Preview(locale = "ru")
 @Composable
 private fun CatalogCardsPreview() = PreviewTheme { CatalogSample(isCards = true) }
@@ -86,7 +105,7 @@ private fun CatalogListPreview() = PreviewTheme { CatalogSample(isCards = false)
 private fun CatalogSample(isCards: Boolean) {
     Column {
         CatalogHeader("название", genreCount = 2, isCards = isCards, onType = {}, onGenres = {}, onToggleView = {})
-        SeriesGrid(sampleSeries, isCards, onSeries = {}, footer = {})
+        SeriesGrid(sampleSeries.take(4), isCards, isLoading = true, onSeries = {}, footer = {})
     }
 }
 
@@ -109,7 +128,15 @@ private fun EpisodePreview() = PreviewTheme {
 @Preview(locale = "ru")
 @Composable
 private fun ListPreview() = PreviewTheme {
-    ListContent(ListStatus.WATCHING, sampleEntries, onSelect = {}, onSeries = {}, onEdit = {}, footer = {})
+    ListContent(
+        ListStatus.WATCHING,
+        sampleEntries,
+        isLoading = true,
+        onSelect = {},
+        onSeries = {},
+        onEdit = {},
+        footer = {},
+    )
 }
 
 @Preview(locale = "ru")

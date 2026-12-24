@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -36,9 +38,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.m201200.anime365.components.Loaded
 import io.github.m201200.anime365.components.MessageBox
+import io.github.m201200.anime365.components.Skeleton
 import io.github.m201200.anime365.components.ViewToggle
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.loading.LoadState
@@ -61,6 +65,7 @@ internal fun <T> PagedSection(
     rows: Int,
     isCards: Boolean,
     onToggleView: () -> Unit,
+    cardSkeleton: @Composable (Modifier) -> Unit,
     hasTopPageBar: Boolean = false,
     groupTitle: (T) -> String = { "" },
     card: @Composable (T, Modifier) -> Unit,
@@ -81,15 +86,18 @@ internal fun <T> PagedSection(
             }
             if (isCollapsed) return@Column
             val statusModifier = Modifier.fillMaxWidth().heightIn(min = 160.dp)
-            Loaded(state, onRetry, statusModifier) { items ->
+            Loaded(
+                state,
+                onRetry,
+                statusModifier,
+                loading = { SectionSkeleton(rows, isCards, hasTopPageBar, cardSkeleton) },
+            ) { items ->
                 if (items.isEmpty()) {
                     MessageBox(stringResource(emptyText), Modifier.fillMaxWidth())
                     return@Loaded
                 }
                 BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = sectionPadding)) {
-                    val gridWidth = maxWidth - sectionPadding * 2
-                    val minCardWidth = if (isCards) posterCardWidth else episodeCardWidth
-                    val columns = ((gridWidth + cardSpacing) / (minCardWidth + cardSpacing)).toInt().coerceAtLeast(1)
+                    val columns = columnCount(maxWidth, isCards)
                     val pages = gridPages(items, columns, rows, groupTitle)
                     key(isCards) {
                         val pagerState = rememberPagerState(selectedPage.coerceAtMost(pages.lastIndex)) { pages.size }
@@ -115,6 +123,36 @@ internal fun <T> PagedSection(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SectionSkeleton(
+    rows: Int,
+    isCards: Boolean,
+    hasTopPageBar: Boolean,
+    cardSkeleton: @Composable (Modifier) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = sectionPadding)) {
+        val columns = columnCount(maxWidth, isCards)
+        Column {
+            if (hasTopPageBar) PageBarSkeleton()
+            Column(Modifier.padding(horizontal = sectionPadding), Arrangement.spacedBy(cardSpacing)) {
+                repeat(rows) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(cardSpacing)) {
+                        repeat(columns) { cardSkeleton(Modifier.weight(1f)) }
+                    }
+                }
+            }
+            PageBarSkeleton()
+        }
+    }
+}
+
+@Composable
+private fun PageBarSkeleton() {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.Center) {
+        repeat(VISIBLE_PAGE_NUMBERS + 2) { Skeleton(Modifier.padding(4.dp).size(40.dp), CircleShape) }
     }
 }
 
@@ -178,6 +216,12 @@ private fun PageBar(page: Int, pageCount: Int, onPage: (Int) -> Unit) {
             Icon(Icons.AutoMirrored.Default.KeyboardArrowRight, stringResource(R.string.page_next))
         }
     }
+}
+
+private fun columnCount(sectionWidth: Dp, isCards: Boolean): Int {
+    val gridWidth = sectionWidth - sectionPadding * 2
+    val minCardWidth = if (isCards) posterCardWidth else episodeCardWidth
+    return ((gridWidth + cardSpacing) / (minCardWidth + cardSpacing)).toInt().coerceAtLeast(1)
 }
 
 internal fun <T> gridPages(

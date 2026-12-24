@@ -42,10 +42,11 @@ fun <T> Loaded(
     state: LoadState<T>,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    loading: @Composable () -> Unit = { LoadingBox(modifier) },
     content: @Composable (T) -> Unit,
 ) {
     when (state) {
-        LoadState.Loading -> LoadingBox(modifier)
+        LoadState.Loading -> loading()
         is LoadState.Failed -> MessageBox(stringResource(errorText(state.error)), modifier, onRetry)
         is LoadState.Ready -> content(state.value)
     }
@@ -56,7 +57,7 @@ fun PagerStatus(pager: Pager<*>, isEmpty: Boolean, emptyText: String) {
     val modifier = Modifier.fillMaxWidth()
     val error = pager.error
     when {
-        pager.isLoading -> if (isEmpty || !pager.isComplete) LoadingBox(modifier)
+        pager.isLoading -> Unit
         error != null -> MessageBox(stringResource(errorText(error)), modifier, pager::retry)
         isEmpty -> MessageBox(emptyText, modifier)
     }

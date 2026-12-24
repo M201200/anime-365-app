@@ -24,6 +24,8 @@ class Pager<T>(
         private set
     var isComplete by mutableStateOf(false)
         private set
+    val isLoadingItems: Boolean
+        get() = isLoading && (items.isEmpty() || !isComplete)
     private var offset = 0
     private var job: Job? = null
 
