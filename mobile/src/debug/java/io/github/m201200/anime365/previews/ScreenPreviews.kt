@@ -23,6 +23,8 @@ import io.github.m201200.anime365.login.LoginContent
 import io.github.m201200.anime365.profile.ProfileContent
 import io.github.m201200.anime365.series.ListEntryCard
 import io.github.m201200.anime365.series.SeriesContent
+import io.github.m201200.anime365.series.SeriesSkeleton
+import io.github.m201200.anime365.series.WatchButton
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.home.HomeSection
@@ -135,10 +137,17 @@ private fun TypesPreview() = PreviewTheme { TypeList(sampleFilters, onChange = {
 @Preview(locale = "ru")
 @Composable
 private fun SeriesPreview() = PreviewTheme {
-    SeriesContent(sampleSeries[0], sampleEntries[1], onEpisode = {}) {
-        ListEntryCard(sampleEntries[1], episodeTotal = 12) {}
+    SeriesContent(sampleSeries[0], sampleEntries[1], onEpisode = {}, onGenre = {}, onSeason = {}) {
+        Column {
+            WatchButton(sampleSeries[0], sampleEntries[1], onEpisode = {})
+            ListEntryCard(sampleEntries[1], episodeTotal = 12) {}
+        }
     }
 }
+
+@Preview(locale = "ru")
+@Composable
+private fun SeriesLoadingPreview() = PreviewTheme { SeriesSkeleton(hasActions = true) }
 
 @Preview(locale = "ru")
 @Composable
@@ -178,13 +187,16 @@ private fun ListSample(entries: LoadState<List<ListEntry>>) {
 @Preview(locale = "ru")
 @Composable
 private fun ProfilePreview() = PreviewTheme {
-    ProfileContent(
-        user = LoadState.Ready(User(12345, "Имя", isPremium = true, premiumUntil = "2030-03-02 12:15:00")),
-        version = "1.0",
-        onRetry = {},
-        onLink = {},
-        onLogout = {},
-    )
+    ProfileSample(LoadState.Ready(User(12345, "Имя", isPremium = true, premiumUntil = "2030-03-02 12:15:00")))
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun ProfileLoadingPreview() = PreviewTheme { ProfileSample(LoadState.Loading) }
+
+@Composable
+private fun ProfileSample(user: LoadState<User>) {
+    ProfileContent(user, version = "1.0", onRetry = {}, onLink = {}, onLogout = {})
 }
 
 @Preview(locale = "ru")

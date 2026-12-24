@@ -106,6 +106,12 @@
     <string name="series_no_episodes">Серий пока нет</string>
     <string name="series_more">Показать полностью</string>
     <string name="series_less">Свернуть</string>
+    <string name="series_start">Начать просмотр</string>
+    <string name="series_continue">Продолжить просмотр</string>
+    <string name="series_description_source">Источник: %1$s</string>
+    <string name="series_other_titles">Другие названия</string>
+    <string name="series_links">Ссылки</string>
+    <string name="series_open_site">Открыть на сайте</string>
     <string name="series_watched">Просмотрено</string>
 
     <string name="episode_previous">Предыдущая</string>

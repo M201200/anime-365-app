@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.Loaded
+import io.github.m201200.anime365.components.Skeleton
 import io.github.m201200.anime365.core.api.SITE_URL
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.shared.AppServices
@@ -80,7 +82,9 @@ internal fun ProfileContent(
     onLogout: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-        Loaded(user, onRetry, Modifier.fillMaxWidth()) { AccountSections(it, onLink) }
+        Loaded(user, onRetry, Modifier.fillMaxWidth(), loading = { AccountSkeleton() }) {
+            AccountSections(it, onLink)
+        }
         SectionTitle(R.string.profile_manage)
         Text(
             stringResource(R.string.profile_manage_details),
@@ -129,6 +133,17 @@ private fun AccountSections(user: User, onLink: (String) -> Unit) {
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun AccountSkeleton() {
+    val row = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(56.dp)
+    Column {
+        SectionTitle(R.string.profile_account)
+        Skeleton(row)
+        SectionTitle(R.string.profile_subscription)
+        Skeleton(row)
     }
 }
 

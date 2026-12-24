@@ -5,8 +5,10 @@ import io.github.m201200.anime365.core.SeriesType
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.api.Episode
+import io.github.m201200.anime365.core.api.Link
 import io.github.m201200.anime365.core.api.ListSeries
 import io.github.m201200.anime365.core.api.ListStatus
+import io.github.m201200.anime365.core.api.SITE_URL
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.User
 import java.time.LocalDate
@@ -25,6 +27,18 @@ val Series.originalTitle: String
 
 val ListSeries.originalTitle: String
     get() = title.substringAfter(" / ", "")
+
+val Series.otherTitles: List<String>
+    get() = listOfNotNull(titles["en"], titles["ja"])
+        .filter { it.isNotBlank() }
+        .distinct() - setOf(displayTitle, originalTitle)
+
+val Series.webLinks: List<Link>
+    get() = links.map { Link(it.title.trim(), it.url.trim()) }
+        .filter { it.title.isNotEmpty() && it.url.startsWith("http") }
+
+val Series.pageUrl: String?
+    get() = url.substringAfter("/catalog/", "").takeIf { it.isNotEmpty() }?.let { "${SITE_URL}catalog/$it" }
 
 val Series.rating: String?
     get() = myAnimeListScore.takeIf { it > 0 }?.let { String.format(Locale.ROOT, "%.1f", it) }

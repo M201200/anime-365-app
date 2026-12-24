@@ -65,6 +65,11 @@ class SeriesViewModel(private val services: AppServices, private val id: Int) : 
     }
 }
 
+fun nextEpisode(series: Series, entry: ListEntry?): Episode? = series.episodes
+    .filter { it.isActive == 1 && it.episodeType == series.type && it.episodeInt > 0 }
+    .filterNot { isWatched(it, series, entry) }
+    .minByOrNull { it.episodeInt }
+
 fun isWatched(episode: Episode, series: Series, entry: ListEntry?): Boolean =
     entry != null &&
         episode.episodeType == series.type &&

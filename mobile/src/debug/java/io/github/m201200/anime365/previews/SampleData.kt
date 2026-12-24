@@ -7,6 +7,7 @@ import io.github.m201200.anime365.core.api.Description
 import io.github.m201200.anime365.core.api.DisplayDate
 import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.Genre
+import io.github.m201200.anime365.core.api.Link
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListSeries
 import io.github.m201200.anime365.core.api.ListStatus
@@ -36,7 +37,7 @@ internal val sampleEpisodes = (1..6).map {
 internal val sampleSeries = (1..6).map {
     Series(
         id = it,
-        titles = mapOf("ru" to "Название аниме $it", "romaji" to "Anime no Namae $it"),
+        titles = mapOf("ru" to "Название аниме $it", "romaji" to "Anime no Namae $it", "en" to "Anime Name $it"),
         myAnimeListScore = 8.4 - it * 0.3,
         numberOfEpisodes = 12,
         season = "Осень 2026",
@@ -44,7 +45,9 @@ internal val sampleSeries = (1..6).map {
         type = "tv",
         typeTitle = "ТВ сериал",
         isAiring = 1,
-        descriptions = listOf(Description(value = "Описание сюжета в несколько предложений. ".repeat(12))),
+        url = "https://example.com/catalog/anime-$it",
+        links = listOf("World Art", "Шикимори", "MyAnimeList", "AniList").map { Link(it, "https://example.com") },
+        descriptions = listOf(Description("example.com", "Описание сюжета в несколько предложений. ".repeat(12))),
         genres = listOf(Genre(2, "Приключения"), Genre(10, "Фэнтези")),
         episodes = sampleEpisodes,
     )

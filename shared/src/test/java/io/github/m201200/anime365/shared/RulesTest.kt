@@ -2,6 +2,7 @@ package io.github.m201200.anime365.shared
 
 import io.github.m201200.anime365.core.api.DisplayDate
 import io.github.m201200.anime365.core.api.Episode
+import io.github.m201200.anime365.core.api.Link
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListSeries
 import io.github.m201200.anime365.core.api.Series
@@ -14,6 +15,7 @@ import io.github.m201200.anime365.shared.home.newEpisodes
 import io.github.m201200.anime365.shared.home.newestFirst
 import io.github.m201200.anime365.shared.list.sortedByTitle
 import io.github.m201200.anime365.shared.series.isWatched
+import io.github.m201200.anime365.shared.series.nextEpisode
 import java.time.LocalDate
 import java.time.Period
 import org.junit.Assert.assertEquals
@@ -114,6 +116,44 @@ class RulesTest {
         assertFalse(isWatched(episode(3), series, entry))
         assertFalse(isWatched(episode(1, type = "preview"), series, entry))
         assertFalse(isWatched(episode(1), series, null))
+    }
+
+    @Test
+    fun watchingContinuesFromFirstUnwatchedEpisode() {
+        val episodes = listOf(
+            episode(9, number = 1.0, type = "preview"),
+            episode(3),
+            episode(2, active = 0),
+            episode(1),
+            episode(8, number = 0.0),
+        )
+        val series = Series(1, type = "tv", episodes = episodes)
+        fun entry(watched: Int) = ListEntry(1, 1, episodes = watched, series = ListSeries(1))
+        assertEquals(1, nextEpisode(series, null)?.id)
+        assertEquals(1, nextEpisode(series, entry(0))?.id)
+        assertEquals(3, nextEpisode(series, entry(1))?.id)
+        assertNull(nextEpisode(series, entry(3)))
+        assertNull(nextEpisode(Series(1), null))
+    }
+
+    @Test
+    fun otherTitlesSkipShownAndServiceOnes() {
+        val titles = mapOf("ru" to "Имя", "romaji" to "Namae", "en" to "Name", "ja" to "名前", "short" to "N")
+        assertEquals(listOf("Name", "名前"), Series(1, titles = titles).otherTitles)
+        assertTrue(Series(1, titles = mapOf("romaji" to "Name", "en" to "Name")).otherTitles.isEmpty())
+    }
+
+    @Test
+    fun onlyWorkingLinksAreShown() {
+        val links = listOf(Link("AniDb ", "https://example.com"), Link("a", ""), Link("", "https://example.com"))
+        assertEquals(listOf(Link("AniDb", "https://example.com")), Series(1, links = links).webLinks)
+    }
+
+    @Test
+    fun pageOpensOnTheMainDomain() {
+        val series = Series(1, url = "https://smotret-anime.co/catalog/name-1")
+        assertEquals("https://smotret-anime.com/catalog/name-1", series.pageUrl)
+        assertNull(Series(1).pageUrl)
     }
 
     @Test

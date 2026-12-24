@@ -17,14 +17,14 @@ private const val TYPING_PAUSE_MS = 1000L
 private const val SEARCH_STEP = 200
 private const val CATALOG_VIEW = "catalog"
 
-class CatalogViewModel(services: AppServices) : ViewModel() {
+class CatalogViewModel(services: AppServices, initialFilters: CatalogFilters) : ViewModel() {
     private val core = services.core
     private val settings = services.settings
     private var listStatuses = emptyMap<Int, ListStatus?>()
 
     var query by mutableStateOf("")
         private set
-    var filters by mutableStateOf(CatalogFilters())
+    var filters by mutableStateOf(initialFilters)
         private set
     var isShownAsCards by mutableStateOf(settings.isShownAsCards(CATALOG_VIEW, default = true))
         private set

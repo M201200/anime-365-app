@@ -34,7 +34,7 @@ The home sections are loaded whole with `Loader`, because the API does not repor
 
 `CatalogFilters` in `core` holds the catalog filters. `chips` turns them into the filter text the API understands. The API ignores that text in a title search, so then `matches` filters the results in the app; for "В моём списке" it also loads the user's list. The API accepts a season only together with a year, so a season alone is sent as that season of every year. In a rating range the API reads a whole maximum as the whole point (`8` lets 8.99 through), so the maximum is sent with hundredths (`8.04`), which covers everything shown as 8.0. The studio filter of the site is left out: the API returns neither the list of studios nor the studio of an anime.
 
-While anime cards load, the home sections, the catalog and the list show the skeletons from `components/Skeletons.kt`, sized like the real cards. Other pages show a spinner.
+While anime cards load, the home sections, the catalog and the list show the skeletons from `components/Skeletons.kt`, sized like the real cards. The anime page (`series/SeriesSkeleton.kt`) and the account part of Профиль have skeletons of their own. The episode page shows a spinner.
 
 The phone app shows them with `Loaded` and `PagerStatus` from `components/Loading.kt`, including the "Повторить" button.
 
@@ -60,13 +60,15 @@ A screen file has two parts: `HomeScreen` connects the view model, and `HomeCont
 - **Change a text:** `shared/src/main/res/values/strings.xml`
 - **Change or add a genre icon:** `shared/GenreIcons.kt` and the `genre_*.xml` files in `shared/src/main/res/drawable`
 - **Add an API request:** `core/api/AnimeApi.kt`, then a function in `Catalog` or `UserList`, then a test with a saved response
-- **Add a screen:** a route in `navigation/Navigator.kt`, a branch in `RouteScreen` in `navigation/MainScreen.kt`, a view model in `shared` and a screen in `mobile`
+- **Add a screen:** a route in `navigation/Navigator.kt`, a branch in `RouteScreen` (or `TabScreen` for a tab) in `navigation/MainScreen.kt`, a view model in `shared` and a screen in `mobile`
 
 ## Navigation
 
-Each bottom tab keeps its own stack of screens in `Navigator`. Back at the start of a tab returns to Главная. Opening a screen that is already in the stack goes back to it.
+`Navigator` holds the selected bottom tab and one stack of screens over `TabsRoute`. Everything opened from a tab (an anime, an episode, a genre, a season, Профиль) covers the bottom bar, so the only way out is Back, which returns to the same tab. Back on a tab returns to Главная. Opening a screen that is already in the stack goes back to it.
 
-Профиль opens full screen above the tabs, so it does not belong to any tab's stack. `MainScreen` keeps it in a separate stack over `TabsRoute`.
+A genre or season tapped on an anime page opens a separate catalog screen (`GenreRoute`, `SeasonRoute`), so Back returns to the anime and the filters in the Каталог tab stay as they were.
+
+Screens above the tabs leave room for the system navigation bar themselves.
 
 ## Conventions
 

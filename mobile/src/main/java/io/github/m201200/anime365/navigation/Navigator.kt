@@ -16,50 +16,44 @@ import kotlinx.serialization.Serializable
 data object TabsRoute : NavKey
 
 @Serializable
-data object HomeRoute : NavKey
-
-@Serializable
-data object CatalogRoute : NavKey
-
-@Serializable
-data object ListRoute : NavKey
-
-@Serializable
 data object ProfileRoute : NavKey
 
 @Serializable
 data class SeriesRoute(val id: Int) : NavKey
 
 @Serializable
+data class GenreRoute(val id: Int) : NavKey
+
+@Serializable
+data class SeasonRoute(val title: String) : NavKey
+
+@Serializable
 data class EpisodeRoute(val id: Int) : NavKey
 
-enum class Tab(val root: NavKey) {
-    HOME(HomeRoute),
-    CATALOG(CatalogRoute),
-    LIST(ListRoute),
+enum class Tab : NavKey {
+    HOME,
+    CATALOG,
+    LIST,
 }
 
 @Composable
 fun rememberNavigator(): Navigator {
-    val stacks = Tab.entries.associateWith { rememberNavBackStack(it.root) }
+    val screens = rememberNavBackStack(TabsRoute)
     val tab = rememberSaveable { mutableStateOf(Tab.HOME) }
-    return remember { Navigator(stacks, tab) }
+    return remember { Navigator(screens, tab) }
 }
 
-class Navigator(val stacks: Map<Tab, NavBackStack<NavKey>>, selectedTab: MutableState<Tab>) {
+class Navigator(val screens: NavBackStack<NavKey>, selectedTab: MutableState<Tab>) {
     var tab by selectedTab
         private set
-    private val stack
-        get() = stacks.getValue(tab)
 
     fun select(newTab: Tab) {
-        if (newTab == tab) returnTo(0)
         tab = newTab
     }
 
     fun open(route: NavKey) {
-        val index = stack.indexOf(route)
-        if (index < 0) stack.add(route) else returnTo(index)
+        val index = screens.indexOf(route)
+        if (index < 0) screens.add(route) else returnTo(index)
     }
 
     fun openInstead(route: NavKey) {
@@ -68,10 +62,10 @@ class Navigator(val stacks: Map<Tab, NavBackStack<NavKey>>, selectedTab: Mutable
     }
 
     fun back() {
-        if (stack.size > 1) returnTo(stack.lastIndex - 1) else tab = Tab.HOME
+        if (screens.size > 1) returnTo(screens.lastIndex - 1)
     }
 
     private fun returnTo(index: Int) {
-        while (stack.lastIndex > index) stack.removeAt(stack.lastIndex)
+        while (screens.lastIndex > index) screens.removeAt(screens.lastIndex)
     }
 }

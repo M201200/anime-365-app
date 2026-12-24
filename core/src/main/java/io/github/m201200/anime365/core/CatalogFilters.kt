@@ -116,4 +116,10 @@ data class CatalogFilters(
     }.joinToString(";").ifEmpty { null }
 }
 
+fun seasonFilters(title: String): CatalogFilters? {
+    val season = Season.entries.find { it.title == title.substringBefore(" ") } ?: return null
+    val year = title.substringAfter(" ").toIntOrNull() ?: return null
+    return CatalogFilters(seasons = setOf(season), firstYear = year, lastYear = year)
+}
+
 fun catalogYears(): IntRange = FIRST_CATALOG_YEAR..LocalDate.now().year + 1

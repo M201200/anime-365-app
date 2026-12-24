@@ -23,11 +23,12 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
-import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.ui.defaultPopTransitionSpec
 import io.github.m201200.anime365.catalog.CatalogScreen
+import io.github.m201200.anime365.core.CatalogFilters
+import io.github.m201200.anime365.core.seasonFilters
 import io.github.m201200.anime365.episode.EpisodeScreen
 import io.github.m201200.anime365.home.HomeScreen
 import io.github.m201200.anime365.list.GuestListScreen
@@ -57,24 +58,19 @@ private val Tab.title: Int
 @Composable
 fun MainScreen(services: AppServices, onLogin: () -> Unit) {
     val navigator = rememberNavigator()
-    val screens = rememberNavBackStack(TabsRoute)
-    val openProfile: () -> Unit = { if (ProfileRoute !in screens) screens.add(ProfileRoute) }
-    val closeProfile: () -> Unit = { screens.remove(ProfileRoute) }
     val tabEntries by rememberUpdatedState(
-        navigator.stacks.mapValues { (tab, stack) ->
+        Tab.entries.associateWith { tab ->
             rememberDecoratedNavEntries(
-                stack,
+                listOf<NavKey>(tab),
                 listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-            ) { route ->
-                NavEntry(route, contentKey = "$tab $route") {
-                    RouteScreen(it, services, navigator, openProfile, onLogin)
-                }
+            ) { key ->
+                NavEntry(key) { TabScreen(tab, services, navigator, onLogin) }
             }
         },
     )
     NavDisplay(
-        backStack = screens,
-        onBack = closeProfile,
+        backStack = navigator.screens,
+        onBack = navigator::back,
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
@@ -82,7 +78,7 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
         predictivePopTransitionSpec = { fadeBack() },
     ) { route ->
         NavEntry(route) {
-            if (it == ProfileRoute) ProfileScreen(services, closeProfile) else TabsScreen(navigator, tabEntries)
+            if (it == TabsRoute) TabsScreen(navigator, tabEntries) else RouteScreen(it, services, navigator)
         }
     }
 }
@@ -109,36 +105,50 @@ private fun TabsScreen(navigator: Navigator, entries: Map<Tab, List<NavEntry<Nav
             entries = if (navigator.tab == Tab.HOME) home else home + entries.getValue(navigator.tab),
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
             predictivePopTransitionSpec = { fadeBack() },
-            onBack = navigator::back,
+            onBack = { navigator.select(Tab.HOME) },
         )
     }
 }
 
 @Composable
-private fun RouteScreen(
-    route: NavKey,
-    services: AppServices,
-    navigator: Navigator,
-    onProfile: () -> Unit,
-    onLogin: () -> Unit,
-) {
+private fun TabScreen(tab: Tab, services: AppServices, navigator: Navigator, onLogin: () -> Unit) {
     val openSeries = { id: Int -> navigator.open(SeriesRoute(id)) }
-    val openEpisode = { id: Int -> navigator.open(EpisodeRoute(id)) }
-    when (route) {
-        HomeRoute -> HomeScreen(
+    when (tab) {
+        Tab.HOME -> HomeScreen(
             services = services,
             onSeries = openSeries,
-            onEpisode = openEpisode,
-            onProfile = onProfile,
+            onEpisode = { navigator.open(EpisodeRoute(it)) },
+            onProfile = { navigator.open(ProfileRoute) },
             onLogin = onLogin,
         )
 
-        CatalogRoute -> CatalogScreen(services, openSeries)
+        Tab.CATALOG -> CatalogScreen(services, openSeries)
 
-        ListRoute ->
+        Tab.LIST ->
             if (services.session.isSignedIn) ListScreen(services, openSeries) else GuestListScreen(onLogin)
+    }
+}
 
-        is SeriesRoute -> SeriesScreen(services, route.id, openEpisode, navigator::back)
+@Composable
+private fun RouteScreen(route: NavKey, services: AppServices, navigator: Navigator) {
+    val openSeries = { id: Int -> navigator.open(SeriesRoute(id)) }
+    when (route) {
+        ProfileRoute -> ProfileScreen(services, navigator::back)
+
+        is GenreRoute ->
+            CatalogScreen(services, openSeries, CatalogFilters(genres = setOf(route.id)), navigator::back)
+
+        is SeasonRoute ->
+            CatalogScreen(services, openSeries, seasonFilters(route.title) ?: CatalogFilters(), navigator::back)
+
+        is SeriesRoute -> SeriesScreen(
+            services = services,
+            id = route.id,
+            onEpisode = { navigator.open(EpisodeRoute(it)) },
+            onGenre = { navigator.open(GenreRoute(it)) },
+            onSeason = { navigator.open(SeasonRoute(it)) },
+            onBack = navigator::back,
+        )
 
         is EpisodeRoute -> EpisodeScreen(
             services = services,

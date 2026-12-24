@@ -32,6 +32,14 @@ class CatalogFiltersTest {
     }
 
     @Test
+    fun seasonTitleBecomesFilters() {
+        val filters = CatalogFilters(seasons = setOf(Season.AUTUMN), firstYear = 2026, lastYear = 2026)
+        assertEquals(filters, seasonFilters("Осень 2026"))
+        assertNull(seasonFilters("2026"))
+        assertNull(seasonFilters(""))
+    }
+
+    @Test
     fun everyFilterIsSent() {
         val filters = CatalogFilters(
             genres = setOf(8, 35),

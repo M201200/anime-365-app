@@ -1,10 +1,12 @@
 package io.github.m201200.anime365.catalog
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -14,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
@@ -48,8 +51,13 @@ import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.rating
 
 @Composable
-fun CatalogScreen(services: AppServices, onSeries: (Int) -> Unit) {
-    val model = viewModel { CatalogViewModel(services) }
+fun CatalogScreen(
+    services: AppServices,
+    onSeries: (Int) -> Unit,
+    initialFilters: CatalogFilters = CatalogFilters(),
+    onBack: (() -> Unit)? = null,
+) {
+    val model = viewModel { CatalogViewModel(services, initialFilters) }
     var isFilterSheetOpen by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -61,6 +69,7 @@ fun CatalogScreen(services: AppServices, onSeries: (Int) -> Unit) {
             onOpenFilters = { isFilterSheetOpen = true },
             onFilter = model::filter,
             onToggleView = model::toggleView,
+            onBack = onBack,
         )
         SeriesGrid(model.series, model.isShownAsCards, model.pages.isLoading, onSeries) {
             LaunchedEffect(model.pages.items.size, model.pages.isLoading) { model.loadMore() }
@@ -87,6 +96,7 @@ internal fun CatalogHeader(
     onOpenFilters: () -> Unit,
     onFilter: (CatalogFilters) -> Unit,
     onToggleView: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     val focus = LocalFocusManager.current
     OutlinedTextField(
@@ -94,7 +104,13 @@ internal fun CatalogHeader(
         onType,
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         placeholder = { Text(stringResource(R.string.search_hint)) },
-        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+        leadingIcon = {
+            if (onBack == null) {
+                Icon(Icons.Default.Search, contentDescription = null)
+            } else {
+                IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+            }
+        },
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton({ onType("") }) { Icon(Icons.Default.Clear, stringResource(R.string.search_clear)) }
@@ -146,6 +162,6 @@ internal fun SeriesGrid(
             }
         }
         if (isLoading) items(PAGE_SIZE) { if (isCards) PosterCardSkeleton() else SeriesCardSkeleton() }
-        item(span = { GridItemSpan(maxLineSpan) }) { footer() }
+        item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.navigationBarsPadding()) { footer() } }
     }
 }
