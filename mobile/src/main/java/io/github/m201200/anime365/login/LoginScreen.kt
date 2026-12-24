@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
@@ -37,6 +36,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.Session
 import io.github.m201200.anime365.shared.login.LoginViewModel
@@ -88,7 +88,7 @@ internal fun LoginContent(
             onKeyboardAction = { if (isFilled) submit() },
         )
         if (error != null) Text(stringResource(error), color = MaterialTheme.colorScheme.error)
-        Button(submit, fieldModifier, enabled = isFilled && !isBusy) {
+        MainButton(submit, fieldModifier, enabled = isFilled && !isBusy) {
             Text(stringResource(R.string.login_action))
         }
         TextButton(

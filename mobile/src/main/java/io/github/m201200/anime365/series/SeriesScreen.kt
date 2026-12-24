@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -29,11 +28,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,8 +46,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.m201200.anime365.components.BorderButton
 import io.github.m201200.anime365.components.Loaded
+import io.github.m201200.anime365.components.MainButton
+import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.components.Poster
+import io.github.m201200.anime365.components.withColoredStars
 import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.Series
@@ -207,7 +208,7 @@ private fun SeriesHeader(series: Series) {
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                series.rating?.let { Text("★ $it") }
+                series.rating?.let { Text(withColoredStars("★ $it")) }
                 if (series.isAiring == 1) Text(stringResource(R.string.series_ongoing))
             }
             Text(
@@ -223,7 +224,7 @@ private fun SeriesHeader(series: Series) {
 internal fun WatchButton(series: Series, entry: ListEntry?, onEpisode: (Int) -> Unit) {
     val episode = nextEpisode(series, entry) ?: return
     val isStarted = entry != null && entry.episodes > 0
-    Button({ onEpisode(episode.id) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    MainButton({ onEpisode(episode.id) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Icon(Icons.Default.PlayArrow, contentDescription = null)
         Text(stringResource(if (isStarted) R.string.series_continue else R.string.series_start))
     }
@@ -232,7 +233,7 @@ internal fun WatchButton(series: Series, entry: ListEntry?, onEpisode: (Int) -> 
 @Composable
 private fun AddToListButton(isAdding: Boolean, error: Int?, onAdd: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        OutlinedButton(onAdd, Modifier.fillMaxWidth(), enabled = !isAdding) { Text(stringResource(R.string.list_add)) }
+        BorderButton(onAdd, Modifier.fillMaxWidth(), enabled = !isAdding) { Text(stringResource(R.string.list_add)) }
         if (error != null) Text(stringResource(error), color = MaterialTheme.colorScheme.error)
     }
 }
@@ -248,7 +249,10 @@ internal fun ListEntryCard(entry: ListEntry, episodeTotal: Int, onEdit: () -> Un
                 entry.status?.let {
                     Text(stringResource(statusText(it)), style = MaterialTheme.typography.titleSmall)
                 }
-                Text(listEntryDetails(entry, episodeTotal), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    withColoredStars(listEntryDetails(entry, episodeTotal)),
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 entry.comment?.let {
                     Text(
                         it,
@@ -258,7 +262,7 @@ internal fun ListEntryCard(entry: ListEntry, episodeTotal: Int, onEdit: () -> Un
                     )
                 }
             }
-            TextButton(onEdit) { Text(stringResource(R.string.list_edit)) }
+            PlainButton(onEdit) { Text(stringResource(R.string.list_edit)) }
         }
     }
 }
@@ -276,7 +280,7 @@ private fun DescriptionText(text: String, source: String) {
             onTextLayout = { isLong = it.hasVisualOverflow || it.lineCount > COLLAPSED_DESCRIPTION_LINES },
         )
         if (isLong) {
-            TextButton({ isExpanded = !isExpanded }, contentPadding = PaddingValues(0.dp)) {
+            PlainButton({ isExpanded = !isExpanded }, contentPadding = PaddingValues(0.dp)) {
                 Text(stringResource(if (isExpanded) R.string.series_less else R.string.series_more))
             }
         }

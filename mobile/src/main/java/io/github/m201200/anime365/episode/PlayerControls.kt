@@ -16,16 +16,16 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.playbackTime
 import kotlinx.coroutines.delay
@@ -206,13 +207,14 @@ private fun SeekBar(
         },
         modifier = modifier.semantics { contentDescription = label },
         enabled = isEnabled,
+        colors = SliderDefaults.colors(inactiveTrackColor = Color.White.copy(alpha = 0.3f)),
         onValueChangeFinished = { onDragEnd(state.value) },
     )
 }
 
 @Composable
 private fun StartButton(onClick: () -> Unit) {
-    FilledIconButton(onClick, Modifier.size(64.dp)) {
+    FilledTonalIconButton(onClick, Modifier.size(64.dp)) {
         Icon(painterResource(R.drawable.player_play), stringResource(R.string.player_play), Modifier.size(40.dp))
     }
 }
@@ -245,8 +247,12 @@ private fun QualityMenu(
     onSelect: (Int) -> Unit,
 ) {
     Box {
-        TextButton({ onOpenChange(true) }) { Text("${selected}p", color = Color.White) }
-        DropdownMenu(isOpen, { onOpenChange(false) }) {
+        PlainButton({ onOpenChange(true) }) { Text("${selected}p", color = Color.White) }
+        DropdownMenu(
+            isOpen,
+            { onOpenChange(false) },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
             if (error != null) {
                 Text(stringResource(error), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             } else if (heights.isEmpty()) {

@@ -14,14 +14,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -32,7 +29,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.m201200.anime365.components.BorderButton
 import io.github.m201200.anime365.components.Loaded
+import io.github.m201200.anime365.components.MainButton
+import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.components.Skeleton
 import io.github.m201200.anime365.core.api.SITE_URL
 import io.github.m201200.anime365.core.api.User
@@ -92,7 +92,7 @@ internal fun ProfileContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
-        FilledTonalButton({ onLink(SITE_PROFILE_URL) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        MainButton({ onLink(SITE_PROFILE_URL) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.profile_manage_action), Modifier.padding(end = ButtonDefaults.IconSpacing))
             ExternalLinkIcon()
         }
@@ -105,7 +105,7 @@ internal fun ProfileContent(
             supportingContent = { Text(SOURCE_CODE) },
             trailingContent = { ExternalLinkIcon() },
         ) { Text(stringResource(R.string.profile_source_code)) }
-        OutlinedButton(onLogout, Modifier.fillMaxWidth().padding(16.dp)) { Text(stringResource(R.string.logout)) }
+        BorderButton(onLogout, Modifier.fillMaxWidth().padding(16.dp)) { Text(stringResource(R.string.logout)) }
     }
 }
 
@@ -120,7 +120,7 @@ private fun AccountSections(user: User, onLink: (String) -> Unit) {
         ListItem(
             supportingContent = timeLeftText.takeIf { user.isPremium && timeLeft.isNotEmpty() },
             trailingContent = {
-                TextButton({ onLink(SITE_SUBSCRIPTION_URL) }) {
+                PlainButton({ onLink(SITE_SUBSCRIPTION_URL) }) {
                     Text(stringResource(if (user.isPremium) R.string.profile_extend else R.string.profile_subscribe))
                 }
             },

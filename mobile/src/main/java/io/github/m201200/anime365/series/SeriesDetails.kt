@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,6 +33,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.seasonFilters
 import io.github.m201200.anime365.shared.R
@@ -91,13 +91,19 @@ internal fun SeriesReferences(series: Series) {
             CollapsibleBlock(R.string.series_links) {
                 Column {
                     if (pageUrl != null) {
-                        FilledTonalButton({ browser.openUri(pageUrl) }, Modifier.fillMaxWidth()) {
+                        MainButton({ browser.openUri(pageUrl) }, Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.series_open_site))
                         }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         series.webLinks.forEach { link ->
-                            AssistChip(onClick = { browser.openUri(link.url) }, label = { Text(link.title) })
+                            AssistChip(
+                                onClick = { browser.openUri(link.url) },
+                                label = { Text(link.title) },
+                                colors = AssistChipDefaults.assistChipColors(
+                                    labelColor = MaterialTheme.colorScheme.tertiary,
+                                ),
+                            )
                         }
                     }
                 }

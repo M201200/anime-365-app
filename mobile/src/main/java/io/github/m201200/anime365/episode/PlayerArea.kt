@@ -4,21 +4,23 @@ import android.view.ViewGroup
 import android.view.accessibility.CaptioningManager
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +35,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -43,6 +46,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.SubtitleView
 import androidx.media3.ui.compose.ContentFrame
 import io.github.m201200.anime365.components.MessageBox
+import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.episode.EpisodePlayer
 import io.github.m201200.anime365.shared.episode.PlayerState
@@ -101,11 +105,30 @@ private fun subtitleOptions(player: EpisodePlayer): SubtitleOptions? {
 
 @Composable
 internal fun ResumeOffer(resumeMs: Long, onResume: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(modifier, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onResume) { Text(stringResource(R.string.player_resume, playbackTime(resumeMs))) }
-            IconButton(onDismiss) {
-                Icon(Icons.Default.Close, stringResource(R.string.player_dismiss_resume))
+    Surface(
+        modifier,
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Row(Modifier.height(32.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .clickable(role = Role.Button, onClick = onResume)
+                    .fillMaxHeight()
+                    .padding(start = 12.dp, end = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(R.string.player_resume, playbackTime(resumeMs)),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+            Box(
+                Modifier.clickable(role = Role.Button, onClick = onDismiss).size(32.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Default.Close, stringResource(R.string.player_dismiss_resume), Modifier.size(16.dp))
             }
         }
     }
@@ -116,7 +139,7 @@ internal fun SubtitlesFailure(onRetry: () -> Unit, modifier: Modifier = Modifier
     Surface(modifier, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.player_subtitles_failed), style = MaterialTheme.typography.bodyMedium)
-            TextButton(onRetry) { Text(stringResource(R.string.retry)) }
+            PlainButton(onRetry) { Text(stringResource(R.string.retry)) }
         }
     }
 }
@@ -188,14 +211,13 @@ private fun ControlsLayer(
             CircularProgressIndicator(color = Color.White)
         }
         if (!isStarted) return@Box
-        val aboveSeekBar = Modifier
+        val atBottom = Modifier
             .align(Alignment.BottomCenter)
             .then(if (isFullscreen) Modifier.safeDrawingPadding() else Modifier)
-            .padding(bottom = 48.dp)
         if (player.resumeMs > 0) {
-            ResumeOffer(player.resumeMs, player::resume, player::dismissResume, aboveSeekBar)
+            ResumeOffer(player.resumeMs, player::resume, player::dismissResume, atBottom.padding(bottom = 40.dp))
         } else if (isShown && player.haveSubtitlesFailed && player.showsSubtitles) {
-            SubtitlesFailure(player::retrySubtitles, aboveSeekBar)
+            SubtitlesFailure(player::retrySubtitles, atBottom.padding(bottom = 48.dp))
         }
     }
 }

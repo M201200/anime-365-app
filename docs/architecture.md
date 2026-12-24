@@ -68,7 +68,7 @@ A screen file has two parts: `HomeScreen` connects the view model, and `HomeCont
 
 ## Common changes
 
-- **Change a colour or the theme:** `mobile/Theme.kt`
+- **Change a colour or the corners:** `mobile/Theme.kt`. Buttons are in `mobile/components/Buttons.kt`, because Material does not take their corners from the theme. The launch screen background is in `mobile/res/values/colors.xml`
 - **Change a text:** `shared/src/main/res/values/strings.xml`
 - **Change or add a genre icon:** `shared/GenreIcons.kt` and the `genre_*.xml` files in `shared/src/main/res/drawable`
 - **Add an API request:** `core/api/AnimeApi.kt`, then a function in `Catalog` or `UserList`, then a test with a saved response

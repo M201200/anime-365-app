@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -51,6 +50,7 @@ import kotlinx.coroutines.launch
 private const val VISIBLE_PAGE_NUMBERS = 5
 private val sectionPadding = 12.dp
 private val cardSpacing = 12.dp
+private val pageBarSpacing = 6.dp
 private val posterCardWidth = 96.dp
 private val episodeCardWidth = 300.dp
 
@@ -104,7 +104,7 @@ internal fun <T> PagedSection(
                         val scope = rememberCoroutineScope()
                         val onPage: (Int) -> Unit = { page -> scope.launch { pagerState.animateScrollToPage(page) } }
                         LaunchedEffect(pagerState.currentPage) { selectedPage = pagerState.currentPage }
-                        Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(pageBarSpacing)) {
                             if (hasTopPageBar && pages.size > 1) PageBar(pagerState.targetPage, pages.size, onPage)
                             HorizontalPager(pagerState, verticalAlignment = Alignment.Top) { page ->
                                 Column(
@@ -135,7 +135,7 @@ private fun SectionSkeleton(
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = sectionPadding)) {
         val columns = columnCount(maxWidth, isCards)
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(pageBarSpacing)) {
             if (hasTopPageBar) PageBarSkeleton()
             Column(Modifier.padding(horizontal = sectionPadding), Arrangement.spacedBy(cardSpacing)) {
                 repeat(rows) {
@@ -152,7 +152,7 @@ private fun SectionSkeleton(
 @Composable
 private fun PageBarSkeleton() {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.Center) {
-        repeat(VISIBLE_PAGE_NUMBERS + 2) { Skeleton(Modifier.padding(4.dp).size(40.dp), CircleShape) }
+        repeat(VISIBLE_PAGE_NUMBERS + 2) { Skeleton(Modifier.padding(4.dp).size(40.dp)) }
     }
 }
 
@@ -197,7 +197,7 @@ private fun <T> CardRow(items: List<T>, columns: Int, card: @Composable (T, Modi
 @Composable
 private fun PageBar(page: Int, pageCount: Int, onPage: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.Center, Alignment.CenterVertically) {
-        IconButton({ onPage(page - 1) }, enabled = page > 0) {
+        IconButton({ onPage(page - 1) }, enabled = page > 0, shape = MaterialTheme.shapes.small) {
             Icon(Icons.AutoMirrored.Default.KeyboardArrowLeft, stringResource(R.string.page_previous))
         }
         visiblePages(page, pageCount).forEach { number ->
@@ -208,11 +208,12 @@ private fun PageBar(page: Int, pageCount: Int, onPage: (Int) -> Unit) {
                     checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                     checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 ),
+                shape = MaterialTheme.shapes.small,
             ) {
                 Text("${number + 1}", style = MaterialTheme.typography.labelLarge)
             }
         }
-        IconButton({ onPage(page + 1) }, enabled = page < pageCount - 1) {
+        IconButton({ onPage(page + 1) }, enabled = page < pageCount - 1, shape = MaterialTheme.shapes.small) {
             Icon(Icons.AutoMirrored.Default.KeyboardArrowRight, stringResource(R.string.page_next))
         }
     }

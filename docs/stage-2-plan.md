@@ -5,7 +5,7 @@ Implements stage 2 of [v1-design.md](v1-design.md): the `shared` and `mobile` mo
 ## Constraints
 
 - All text is Russian and lives in `strings.xml` in `shared`
-- Stock dark Material 3 theme, all colours in one file; styling comes later
+- Dark Material 3 theme in the greens of the site, with small corners; all colours in one file
 - View models in `shared`, screens in `mobile`, one folder per feature
 - No comments in code, no speculative abstractions
 - Tokens and signed links never appear in logs

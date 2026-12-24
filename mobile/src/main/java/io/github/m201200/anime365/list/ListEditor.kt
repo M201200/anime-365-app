@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -21,8 +20,8 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
@@ -30,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.m201200.anime365.components.MainButton
+import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
@@ -73,10 +74,16 @@ private fun ListEditorForm(state: ListEditorState) {
             val score = if (state.score == 0) stringResource(R.string.list_no_score) else state.score.toString()
             Text(stringResource(R.string.list_score, score))
             val slider = rememberSliderState(state.score.toFloat(), steps = 9, trackRange = 0f..10f)
-            Slider(slider, {
-                slider.value = it
-                state.score = it.roundToInt()
-            })
+            Slider(
+                slider,
+                {
+                    slider.value = it
+                    state.score = it.roundToInt()
+                },
+                colors = SliderDefaults.colors(
+                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                ),
+            )
         }
         OutlinedTextField(
             state.comment,
@@ -86,10 +93,10 @@ private fun ListEditorForm(state: ListEditorState) {
             maxLines = 4,
         )
         state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-        Button(state::save, Modifier.fillMaxWidth(), enabled = state.hasChanges && !state.isBusy) {
+        MainButton(state::save, Modifier.fillMaxWidth(), enabled = state.hasChanges && !state.isBusy) {
             Text(stringResource(R.string.save))
         }
-        TextButton(state::remove, Modifier.fillMaxWidth(), enabled = !state.isBusy) {
+        PlainButton(state::remove, Modifier.fillMaxWidth(), enabled = !state.isBusy) {
             Text(stringResource(R.string.list_remove), color = MaterialTheme.colorScheme.error)
         }
     }

@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,7 +29,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +42,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.m201200.anime365.components.MainButton
+import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.core.CatalogFilters
 import io.github.m201200.anime365.core.Season
 import io.github.m201200.anime365.core.catalogYears
@@ -98,14 +98,14 @@ internal fun FilterPicker(initial: CatalogFilters, isSignedIn: Boolean, onApply:
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (page == FilterPage.ALL) {
-                TextButton({ onApply(CatalogFilters()) }, Modifier.weight(1f)) {
+                PlainButton({ onApply(CatalogFilters()) }, Modifier.weight(1f)) {
                     Text(stringResource(R.string.filter_reset))
                 }
-                Button({ onApply(draft.withOrderedRatings()) }, Modifier.weight(1f)) {
+                MainButton({ onApply(draft.withOrderedRatings()) }, Modifier.weight(1f)) {
                     Text(stringResource(R.string.filter_apply))
                 }
             } else {
-                Button(back, Modifier.weight(1f)) { Text(stringResource(R.string.filter_done)) }
+                MainButton(back, Modifier.weight(1f)) { Text(stringResource(R.string.filter_done)) }
             }
         }
     }
@@ -242,7 +242,12 @@ private fun YearMenu(selected: Int?, selectedText: Int, anyText: Int, onSelect: 
                 Icon(Icons.Default.ArrowDropDown, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize))
             },
         )
-        DropdownMenu(isOpen, { isOpen = false }, Modifier.heightIn(max = 264.dp)) {
+        DropdownMenu(
+            isOpen,
+            { isOpen = false },
+            Modifier.heightIn(max = 264.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
             DropdownMenuItem({ Text(stringResource(R.string.filter_year_any)) }, { select(null) })
             catalogYears().reversed().forEach { year -> DropdownMenuItem({ Text("$year") }, { select(year) }) }
         }

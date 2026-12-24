@@ -31,6 +31,8 @@ import io.github.m201200.anime365.home.HomeContent
 import io.github.m201200.anime365.list.GuestListScreen
 import io.github.m201200.anime365.list.ListContent
 import io.github.m201200.anime365.login.LoginContent
+import io.github.m201200.anime365.navigation.Tab
+import io.github.m201200.anime365.navigation.TabsBar
 import io.github.m201200.anime365.profile.ProfileContent
 import io.github.m201200.anime365.series.ListEntryCard
 import io.github.m201200.anime365.series.SeriesContent
@@ -70,6 +72,10 @@ private fun HomePreview() = PreviewTheme {
         onEpisode = {},
     )
 }
+
+@Preview(locale = "ru")
+@Composable
+private fun TabsBarPreview() = PreviewTheme { TabsBar(Tab.CATALOG, onSelect = {}) }
 
 @Preview(locale = "ru")
 @Composable
@@ -186,9 +192,9 @@ private fun PlayerFullscreenPreview() = PreviewTheme { PlayerSample(isFullscreen
 @Preview(locale = "ru", widthDp = 411, heightDp = 231)
 @Composable
 private fun PlayerResumePreview() = PreviewTheme {
-    PlayerSample(isFullscreen = false)
+    PlayerSample(isFullscreen = false, positionMs = 3_000)
     Box(contentAlignment = Alignment.BottomCenter) {
-        ResumeOffer(resumeMs = 754_000, onResume = {}, onDismiss = {}, modifier = Modifier.padding(bottom = 48.dp))
+        ResumeOffer(resumeMs = 754_000, onResume = {}, onDismiss = {}, modifier = Modifier.padding(bottom = 40.dp))
     }
 }
 
@@ -208,13 +214,13 @@ private fun SubtitleMenuPreview() = PreviewTheme {
 }
 
 @Composable
-private fun PlayerSample(isFullscreen: Boolean, isStarted: Boolean = true) {
+private fun PlayerSample(isFullscreen: Boolean, isStarted: Boolean = true, positionMs: Long = 754_000) {
     PlayerControls(
         title = "Фрирен · 5 серия",
         isStarted = isStarted,
         isPlaying = isStarted,
         isBuffering = false,
-        positionMs = if (isStarted) 754_000 else 0,
+        positionMs = if (isStarted) positionMs else 0,
         durationMs = 1_420_000,
         heights = listOf(1080, 720, 480),
         heightsError = null,

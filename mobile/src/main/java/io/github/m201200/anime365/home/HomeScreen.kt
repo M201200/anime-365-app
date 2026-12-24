@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -22,6 +21,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.EpisodeCard
 import io.github.m201200.anime365.components.EpisodeCardSkeleton
+import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.components.PosterCard
 import io.github.m201200.anime365.components.PosterCardSkeleton
 import io.github.m201200.anime365.components.SeriesCard
@@ -100,7 +100,7 @@ internal fun HomeContent(
                 Image(painterResource(R.drawable.logo), stringResource(R.string.app_name), Modifier.height(28.dp))
             },
             actions = {
-                TextButton(onAccount) {
+                PlainButton(onAccount) {
                     Text(stringResource(if (isGuest) R.string.login_action else R.string.profile))
                 }
             },

@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -34,9 +33,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.EpisodeCardSkeleton
 import io.github.m201200.anime365.components.Loaded
+import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.components.MessageBox
 import io.github.m201200.anime365.components.Poster
 import io.github.m201200.anime365.components.episodePosterWidth
+import io.github.m201200.anime365.components.withColoredStars
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.shared.AppServices
@@ -87,7 +88,7 @@ fun GuestListScreen(onLogin: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            Button(onLogin) { Text(stringResource(R.string.login_action)) }
+            MainButton(onLogin) { Text(stringResource(R.string.login_action)) }
         }
     }
 }
@@ -177,7 +178,7 @@ private fun ListRow(entry: ListEntry, episodeTotal: Int, onClick: () -> Unit, on
         Column(Modifier.weight(1f)) {
             Text(entry.series.displayTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                listEntryDetails(entry, episodeTotal),
+                withColoredStars(listEntryDetails(entry, episodeTotal)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

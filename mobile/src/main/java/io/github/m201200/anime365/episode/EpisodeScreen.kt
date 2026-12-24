@@ -30,7 +30,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.Loaded
+import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.components.MessageBox
 import io.github.m201200.anime365.components.sideInsetsPadding
 import io.github.m201200.anime365.core.api.Episode
@@ -309,7 +309,7 @@ private fun NeighbourButtons(page: EpisodePage, onOpen: (Int) -> Unit) {
     ) {
         Box(Modifier.weight(1f)) {
             page.previous?.let { episode ->
-                FilledTonalButton({ onOpen(episode.id) }, Modifier.fillMaxWidth()) {
+                MainButton({ onOpen(episode.id) }, Modifier.fillMaxWidth()) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.episode_previous))
                     EpisodeName(episode)
                 }
@@ -317,7 +317,7 @@ private fun NeighbourButtons(page: EpisodePage, onOpen: (Int) -> Unit) {
         }
         Box(Modifier.weight(1f)) {
             page.next?.let { episode ->
-                FilledTonalButton({ onOpen(episode.id) }, Modifier.fillMaxWidth()) {
+                MainButton({ onOpen(episode.id) }, Modifier.fillMaxWidth()) {
                     EpisodeName(episode)
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.episode_next))
                 }
@@ -344,7 +344,10 @@ private fun TranslationRow(translation: Translation, isSelected: Boolean, onClic
         onClick = onClick,
         leadingContent = { RadioButton(isSelected, onClick = null) },
         trailingContent = quality.takeIf { translation.height > 0 },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        colors = ListItemDefaults.colors(
+            containerColor = Color.Transparent,
+            selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ),
     ) {
         Text(authorsText(translation))
     }

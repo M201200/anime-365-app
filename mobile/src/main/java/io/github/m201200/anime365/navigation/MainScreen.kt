@@ -1,6 +1,7 @@
 package io.github.m201200.anime365.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -10,16 +11,27 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -42,6 +54,7 @@ import io.github.m201200.anime365.shared.R
 
 private val fadeBack = defaultPopTransitionSpec<NavKey>()
 private const val EPISODE_ENTRY = "episode"
+private val tabHighlight = DpSize(56.dp, 32.dp)
 
 private val Tab.icon: ImageVector
     get() = when (this) {
@@ -98,18 +111,7 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
 private fun TabsScreen(navigator: Navigator, entries: Map<Tab, List<NavEntry<NavKey>>>) {
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        bottomBar = {
-            NavigationBar {
-                Tab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = navigator.tab == tab,
-                        onClick = { navigator.select(tab) },
-                        icon = { Icon(tab.icon, contentDescription = null) },
-                        label = { Text(stringResource(tab.title)) },
-                    )
-                }
-            }
-        },
+        bottomBar = { TabsBar(navigator.tab, navigator::select) },
     ) { padding ->
         val home = entries.getValue(Tab.HOME)
         NavDisplay(
@@ -119,6 +121,43 @@ private fun TabsScreen(navigator: Navigator, entries: Map<Tab, List<NavEntry<Nav
             onBack = { navigator.select(Tab.HOME) },
         )
     }
+}
+
+@Composable
+internal fun TabsBar(selected: Tab, onSelect: (Tab) -> Unit) {
+    CompositionLocalProvider(LocalRippleConfiguration provides null) {
+        NavigationBar {
+            Tab.entries.forEach { tab ->
+                NavigationBarItem(
+                    selected = selected == tab,
+                    onClick = { onSelect(tab) },
+                    icon = { TabIcon(tab, selected == tab) },
+                    label = { Text(stringResource(tab.title)) },
+                    colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabIcon(tab: Tab, isSelected: Boolean) {
+    val progress by animateFloatAsState(if (isSelected) 1f else 0f)
+    val color = MaterialTheme.colorScheme.secondaryContainer
+    val corner = MaterialTheme.shapes.small.topStart
+    Icon(
+        tab.icon,
+        contentDescription = null,
+        Modifier.drawBehind {
+            val highlight = Size(tabHighlight.width.toPx() * progress, tabHighlight.height.toPx())
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(center.x - highlight.width / 2, center.y - highlight.height / 2),
+                size = highlight,
+                cornerRadius = CornerRadius(corner.toPx(highlight, this)),
+            )
+        },
+    )
 }
 
 @Composable

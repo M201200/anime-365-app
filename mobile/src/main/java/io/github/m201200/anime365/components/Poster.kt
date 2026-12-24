@@ -72,7 +72,7 @@ fun PosterCard(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            details,
+            withColoredStars(details),
             Modifier.padding(bottom = 4.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -161,7 +161,7 @@ fun SeriesCard(series: Series, onClick: () -> Unit, modifier: Modifier = Modifie
                 )
             }
             Text(
-                details.filter { it.isNotEmpty() }.joinToString(" · "),
+                withColoredStars(details.filter { it.isNotEmpty() }.joinToString(" · ")),
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

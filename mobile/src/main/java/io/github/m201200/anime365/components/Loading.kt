@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,7 +32,7 @@ fun MessageBox(text: String, modifier: Modifier = Modifier, onRetry: (() -> Unit
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(text, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (onRetry != null) OutlinedButton(onRetry) { Text(stringResource(R.string.retry)) }
+        if (onRetry != null) BorderButton(onRetry) { Text(stringResource(R.string.retry)) }
     }
 }
 

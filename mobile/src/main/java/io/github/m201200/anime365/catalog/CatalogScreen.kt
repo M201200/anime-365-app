@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.m201200.anime365.components.BorderButton
 import io.github.m201200.anime365.components.PagerStatus
 import io.github.m201200.anime365.components.PosterCard
 import io.github.m201200.anime365.components.PosterCardSkeleton
@@ -74,7 +74,7 @@ fun CatalogScreen(
         SeriesGrid(model.series, model.isShownAsCards, model.pages.isLoading, onSeries) {
             LaunchedEffect(model.pages.items.size, model.pages.isLoading) { model.loadMore() }
             if (model.isPaused) {
-                OutlinedButton(model::searchFurther, Modifier.fillMaxWidth()) {
+                BorderButton(model::searchFurther, Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.search_further))
                 }
             } else {
