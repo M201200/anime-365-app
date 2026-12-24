@@ -2,7 +2,6 @@ package io.github.m201200.anime365.catalog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -31,14 +30,13 @@ private data class ActiveFilter(val title: String, val filtersWithoutIt: Catalog
 @Composable
 internal fun FilterRow(
     filters: CatalogFilters,
-    isCards: Boolean,
     onOpen: () -> Unit,
     onFilter: (CatalogFilters) -> Unit,
-    onToggleView: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val active = activeFilters(filters)
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+        modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -55,7 +53,7 @@ internal fun FilterRow(
                 )
             },
         )
-        LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(active) { filter ->
                 InputChip(
                     selected = false,
@@ -71,7 +69,6 @@ internal fun FilterRow(
                 )
             }
         }
-        ViewToggle(isCards, onToggleView)
     }
 }
 

@@ -2,13 +2,23 @@ package io.github.m201200.anime365.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalRippleConfiguration
@@ -16,6 +26,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +42,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -40,6 +54,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.ui.defaultPopTransitionSpec
 import io.github.m201200.anime365.catalog.CatalogScreen
+import io.github.m201200.anime365.components.hasSideRail
+import io.github.m201200.anime365.components.isTabletSize
 import io.github.m201200.anime365.components.sideInsetsPadding
 import io.github.m201200.anime365.core.CatalogFilters
 import io.github.m201200.anime365.core.seasonFilters
@@ -98,7 +114,7 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
         } else {
             NavEntry(route) {
                 if (it == TabsRoute) {
-                    TabsScreen(navigator, tabEntries)
+                    TabsScreen(services.session.isSignedIn, navigator, tabEntries, onLogin)
                 } else {
                     Box(Modifier.sideInsetsPadding()) { RouteScreen(it, services, navigator) }
                 }
@@ -108,18 +124,78 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
 }
 
 @Composable
-private fun TabsScreen(navigator: Navigator, entries: Map<Tab, List<NavEntry<NavKey>>>) {
+private fun TabsScreen(
+    isSignedIn: Boolean,
+    navigator: Navigator,
+    entries: Map<Tab, List<NavEntry<NavKey>>>,
+    onLogin: () -> Unit,
+) {
+    val hasRail = hasSideRail()
+    val railInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        bottomBar = { TabsBar(navigator.tab, navigator::select) },
+        bottomBar = { if (!hasRail) TabsBar(navigator.tab, navigator::select) },
     ) { padding ->
         val home = entries.getValue(Tab.HOME)
-        NavDisplay(
-            entries = if (navigator.tab == Tab.HOME) home else home + entries.getValue(navigator.tab),
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding).sideInsetsPadding(),
-            predictivePopTransitionSpec = { fadeBack() },
-            onBack = { navigator.select(Tab.HOME) },
-        )
+        Row(Modifier.padding(padding).consumeWindowInsets(padding)) {
+            if (hasRail) {
+                TabsRail(
+                    selected = navigator.tab,
+                    isSignedIn = isSignedIn,
+                    onSelect = navigator::select,
+                    onAccount = if (isSignedIn) ({ navigator.open(ProfileRoute) }) else onLogin,
+                    insets = railInsets.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
+                )
+            }
+            NavDisplay(
+                entries = if (navigator.tab == Tab.HOME) home else home + entries.getValue(navigator.tab),
+                modifier = Modifier
+                    .weight(1f)
+                    .consumeWindowInsets(if (hasRail) railInsets.only(WindowInsetsSides.Start) else WindowInsets(0))
+                    .sideInsetsPadding(),
+                predictivePopTransitionSpec = { fadeBack() },
+                onBack = { navigator.select(Tab.HOME) },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun TabsRail(
+    selected: Tab,
+    isSignedIn: Boolean,
+    onSelect: (Tab) -> Unit,
+    onAccount: () -> Unit,
+    insets: WindowInsets = WindowInsets(0),
+) {
+    val colors = NavigationRailItemDefaults.colors(indicatorColor = Color.Transparent)
+    CompositionLocalProvider(LocalRippleConfiguration provides null) {
+        NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer, windowInsets = insets) {
+            if (isTabletSize()) {
+                Image(
+                    painterResource(R.drawable.logo),
+                    stringResource(R.string.app_name),
+                    Modifier.padding(top = 16.dp, bottom = 24.dp).width(56.dp),
+                )
+            }
+            Tab.entries.forEach { tab ->
+                NavigationRailItem(
+                    selected = selected == tab,
+                    onClick = { onSelect(tab) },
+                    icon = { TabIcon(tab, selected == tab) },
+                    label = { Text(stringResource(tab.title)) },
+                    colors = colors,
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            NavigationRailItem(
+                selected = false,
+                onClick = onAccount,
+                icon = { Icon(Icons.Default.Person, contentDescription = null) },
+                label = { Text(stringResource(if (isSignedIn) R.string.profile else R.string.login_action)) },
+                colors = colors,
+            )
+        }
     }
 }
 

@@ -3,14 +3,21 @@ package io.github.m201200.anime365.core.progress
 import io.github.m201200.anime365.core.api.AnimeApi
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
+import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.apiCall
 import io.github.m201200.anime365.core.auth.Account
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 class Progress(private val dao: ProgressDao, private val api: AnimeApi, private val account: Account) {
     private val saving = Mutex()
     private val sending = Mutex()
+    private val updatedEntries = MutableSharedFlow<ListEntry>(extraBufferCapacity = 16)
+
+    val listUpdates: SharedFlow<ListEntry> = updatedEntries.asSharedFlow()
 
     suspend fun resumePosition(episodeId: Int): Long {
         val saved = dao.position(episodeId) ?: return 0
@@ -34,7 +41,7 @@ class Progress(private val dao: ProgressDao, private val api: AnimeApi, private 
         for (watch in dao.pending()) {
             try {
                 val token = account.token()
-                apiCall { api.markWatched(watch.translationId, token) }
+                updatedEntries.tryEmit(apiCall { api.markWatched(watch.translationId, token) }.userRate)
             } catch (error: ApiException) {
                 if (error.kind != ApiErrorKind.NOT_FOUND && error.kind != ApiErrorKind.REJECTED) return@withLock
             }

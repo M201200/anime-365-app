@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,6 +28,7 @@ import io.github.m201200.anime365.components.PosterCard
 import io.github.m201200.anime365.components.PosterCardSkeleton
 import io.github.m201200.anime365.components.SeriesCard
 import io.github.m201200.anime365.components.SeriesCardSkeleton
+import io.github.m201200.anime365.components.hasSideRail
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.WatchNextItem
@@ -94,19 +97,22 @@ internal fun HomeContent(
     onSeries: (Int) -> Unit,
     onEpisode: (Int) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                Image(painterResource(R.drawable.logo), stringResource(R.string.app_name), Modifier.height(28.dp))
-            },
-            actions = {
-                PlainButton(onAccount) {
-                    Text(stringResource(if (isGuest) R.string.login_action else R.string.profile))
-                }
-            },
-        )
+    val hasRail = hasSideRail()
+    Column(if (hasRail) Modifier.fillMaxSize().statusBarsPadding() else Modifier.fillMaxSize()) {
+        if (!hasRail) {
+            TopAppBar(
+                title = {
+                    Image(painterResource(R.drawable.logo), stringResource(R.string.app_name), Modifier.height(28.dp))
+                },
+                actions = {
+                    PlainButton(onAccount) {
+                        Text(stringResource(if (isGuest) R.string.login_action else R.string.profile))
+                    }
+                },
+            )
+        }
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(8.dp),
             Arrangement.spacedBy(16.dp),
         ) {
             if (watchNext != null) {

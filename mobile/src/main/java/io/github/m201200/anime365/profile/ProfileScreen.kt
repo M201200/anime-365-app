@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -48,6 +51,7 @@ import java.time.Period
 private const val SITE_PROFILE_URL = "${SITE_URL}users/profile"
 private const val SITE_SUBSCRIPTION_URL = "${SITE_URL}support/index"
 private const val SOURCE_CODE = "github.com/M201200/anime-365-app"
+private val contentMaxWidth = 600.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,9 +66,10 @@ fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
             .orEmpty()
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TopAppBar(
             title = { Text(stringResource(R.string.profile)) },
+            modifier = Modifier.widthIn(max = contentMaxWidth),
             navigationIcon = {
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
             },
@@ -81,7 +86,14 @@ internal fun ProfileContent(
     onLink: (String) -> Unit,
     onLogout: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .wrapContentWidth()
+            .widthIn(max = contentMaxWidth),
+    ) {
         Loaded(user, onRetry, Modifier.fillMaxWidth(), loading = { AccountSkeleton() }) {
             AccountSections(it, onLink)
         }

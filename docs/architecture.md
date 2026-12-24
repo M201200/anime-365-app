@@ -48,6 +48,8 @@ The episode page opens with a translation already selected. `preferredType` take
 
 While anime cards load, the home sections, the catalog and the list show the skeletons from `components/Skeletons.kt`, sized like the real cards. The anime page (`series/SeriesSkeleton.kt`) and the account part of Профиль have skeletons of their own. The episode page shows a spinner.
 
+`ListEntryViewModel` holds the list entry of one anime for the anime page and for the side of the episode page. The side is only built in wide windows, so other windows never send its request. Marking an episode watched returns the changed entry, and `Progress.listUpdates` passes it on without another request.
+
 The phone app shows them with `Loaded` and `PagerStatus` from `components/Loading.kt`, including the "Повторить" button.
 
 ## Where to find a feature
@@ -81,6 +83,14 @@ A screen file has two parts: `HomeScreen` connects the view model, and `HomeCont
 A genre or season tapped on an anime page opens a separate catalog screen (`GenreRoute`, `SeasonRoute`), so Back returns to the anime and the filters in the Каталог tab stay as they were.
 
 Screens above the tabs leave room for the system navigation bar themselves.
+
+## Wide windows
+
+Layouts depend on the window size, never on the device type. The limits are in `mobile/components/WindowSize.kt`:
+
+- `hasSideRail` (600 dp wide, so a sideways phone too): the tabs and Профиль move from the bottom bar and the headers to a rail on the left, and the main screens lose their titles; on the anime page the buttons stand beside the poster and episodes go in columns, and a sideways phone shows the title only in the top bar
+- `isTabletSize` (also 480 dp high): larger posters and the logo in the rail
+- `hasTwoPanes` (840 dp wide and 480 dp high): other titles and links always open beside the description on the anime page, a narrower player with the translations under it and the anime, its list entry and its episodes beside it (`episode/EpisodeSide.kt`) on the episode page
 
 ## Conventions
 

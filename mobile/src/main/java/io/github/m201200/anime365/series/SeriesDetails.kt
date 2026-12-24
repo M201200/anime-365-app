@@ -33,7 +33,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import io.github.m201200.anime365.components.MainButton
+import io.github.m201200.anime365.components.BorderButton
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.seasonFilters
 import io.github.m201200.anime365.shared.R
@@ -43,11 +43,13 @@ import io.github.m201200.anime365.shared.pageUrl
 import io.github.m201200.anime365.shared.webLinks
 
 @Composable
-internal fun SeriesTags(series: Series, onGenre: (Int) -> Unit, onSeason: (String) -> Unit) {
-    FlowRow(
-        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+internal fun SeriesTags(
+    series: Series,
+    onGenre: (Int) -> Unit,
+    onSeason: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (seasonFilters(series.season) != null) {
             AssistChip(
                 onClick = { onSeason(series.season) },
@@ -74,12 +76,12 @@ internal fun SeriesTags(series: Series, onGenre: (Int) -> Unit, onSeason: (Strin
 }
 
 @Composable
-internal fun SeriesReferences(series: Series) {
+internal fun SeriesReferences(series: Series, isCollapsible: Boolean, modifier: Modifier = Modifier) {
     val browser = LocalUriHandler.current
     val pageUrl = series.pageUrl
-    Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 16.dp), Arrangement.spacedBy(16.dp)) {
+    Column(modifier.padding(start = 8.dp, end = 8.dp, top = 16.dp), Arrangement.spacedBy(16.dp)) {
         if (series.otherTitles.isNotEmpty()) {
-            CollapsibleBlock(R.string.series_other_titles) {
+            ReferenceBlock(R.string.series_other_titles, isCollapsible) {
                 SelectionContainer {
                     Column {
                         series.otherTitles.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -88,10 +90,10 @@ internal fun SeriesReferences(series: Series) {
             }
         }
         if (pageUrl != null || series.webLinks.isNotEmpty()) {
-            CollapsibleBlock(R.string.series_links) {
+            ReferenceBlock(R.string.series_links, isCollapsible) {
                 Column {
                     if (pageUrl != null) {
-                        MainButton({ browser.openUri(pageUrl) }, Modifier.fillMaxWidth()) {
+                        BorderButton({ browser.openUri(pageUrl) }, Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.series_open_site))
                         }
                     }
@@ -113,8 +115,9 @@ internal fun SeriesReferences(series: Series) {
 }
 
 @Composable
-private fun CollapsibleBlock(@StringRes title: Int, content: @Composable () -> Unit) {
-    var isExpanded by rememberSaveable { mutableStateOf(false) }
+private fun ReferenceBlock(@StringRes title: Int, isCollapsible: Boolean, content: @Composable () -> Unit) {
+    var isOpened by rememberSaveable { mutableStateOf(false) }
+    val isExpanded = isOpened || !isCollapsible
     val action = stringResource(if (isExpanded) R.string.collapse else R.string.expand)
     Surface(
         Modifier.fillMaxWidth(),
@@ -125,13 +128,15 @@ private fun CollapsibleBlock(@StringRes title: Int, content: @Composable () -> U
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(onClickLabel = action) { isExpanded = !isExpanded }
+                    .clickable(enabled = isCollapsible, onClickLabel = action) { isOpened = !isOpened }
                     .heightIn(min = 56.dp)
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Icon(if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, action)
+                if (isCollapsible) {
+                    Icon(if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, action)
+                }
             }
             if (isExpanded) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { content() }
         }

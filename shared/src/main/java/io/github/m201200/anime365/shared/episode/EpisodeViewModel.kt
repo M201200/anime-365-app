@@ -17,17 +17,18 @@ class EpisodeViewModel(services: AppServices, firstEpisodeId: Int) : ViewModel()
     private val catalog = services.core.catalog
     private val settings = services.settings
     private var episodeId = firstEpisodeId
-    private var knownSeries: Series? = null
     private var playsWhenLoaded = false
 
     val player = EpisodePlayer(services, viewModelScope)
     var translation by mutableStateOf<Translation?>(null)
         private set
+    var series by mutableStateOf<Series?>(null)
+        private set
     val page = Loader(viewModelScope, services.session::verify) {
         val episode = catalog.episode(episodeId)
-        val series = knownSeries?.takeIf { it.id == episode.seriesId } ?: catalog.series(episode.seriesId)
-        knownSeries = series
-        val loaded = EpisodePage(series, episode)
+        val loadedSeries = series?.takeIf { it.id == episode.seriesId } ?: catalog.series(episode.seriesId)
+        series = loadedSeries
+        val loaded = EpisodePage(loadedSeries, episode)
         val type = preferredType(
             loaded.translations.keys,
             settings.translationType(loaded.series.id),
@@ -44,6 +45,7 @@ class EpisodeViewModel(services: AppServices, firstEpisodeId: Int) : ViewModel()
         player.stop()
         episodeId = newEpisodeId
         translation = null
+        if (series?.episodes?.any { it.id == newEpisodeId } != true) series = null
         page.reload()
     }
 

@@ -43,6 +43,7 @@ import io.github.m201200.anime365.components.Loaded
 import io.github.m201200.anime365.components.MessageBox
 import io.github.m201200.anime365.components.Skeleton
 import io.github.m201200.anime365.components.ViewToggle
+import io.github.m201200.anime365.components.isTabletSize
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.loading.LoadState
 import kotlinx.coroutines.launch
@@ -52,6 +53,7 @@ private val sectionPadding = 12.dp
 private val cardSpacing = 12.dp
 private val pageBarSpacing = 6.dp
 private val posterCardWidth = 96.dp
+private val tabletPosterCardWidth = 140.dp
 private val episodeCardWidth = 300.dp
 
 @Composable
@@ -219,9 +221,14 @@ private fun PageBar(page: Int, pageCount: Int, onPage: (Int) -> Unit) {
     }
 }
 
+@Composable
 private fun columnCount(sectionWidth: Dp, isCards: Boolean): Int {
     val gridWidth = sectionWidth - sectionPadding * 2
-    val minCardWidth = if (isCards) posterCardWidth else episodeCardWidth
+    val minCardWidth = when {
+        !isCards -> episodeCardWidth
+        isTabletSize() -> tabletPosterCardWidth
+        else -> posterCardWidth
+    }
     return ((gridWidth + cardSpacing) / (minCardWidth + cardSpacing)).toInt().coerceAtLeast(1)
 }
 

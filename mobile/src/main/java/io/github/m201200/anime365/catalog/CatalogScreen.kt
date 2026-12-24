@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -29,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -41,6 +43,9 @@ import io.github.m201200.anime365.components.PosterCard
 import io.github.m201200.anime365.components.PosterCardSkeleton
 import io.github.m201200.anime365.components.SeriesCard
 import io.github.m201200.anime365.components.SeriesCardSkeleton
+import io.github.m201200.anime365.components.ViewToggle
+import io.github.m201200.anime365.components.hasSideRail
+import io.github.m201200.anime365.components.isTabletSize
 import io.github.m201200.anime365.core.CatalogFilters
 import io.github.m201200.anime365.core.api.PAGE_SIZE
 import io.github.m201200.anime365.core.api.Series
@@ -99,10 +104,40 @@ internal fun CatalogHeader(
     onBack: (() -> Unit)? = null,
 ) {
     val focus = LocalFocusManager.current
+    val openFilters = {
+        focus.clearFocus()
+        onOpenFilters()
+    }
+    if (hasSideRail()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SearchField(query, onType, onBack, Modifier.weight(1f).padding(end = 12.dp))
+            FilterRow(
+                filters,
+                openFilters,
+                onFilter,
+                if (filters == CatalogFilters()) Modifier else Modifier.weight(1f),
+            )
+            ViewToggle(isCards, onToggleView)
+        }
+    } else {
+        SearchField(query, onType, onBack, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+        Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            FilterRow(filters, openFilters, onFilter, Modifier.weight(1f))
+            ViewToggle(isCards, onToggleView)
+        }
+    }
+}
+
+@Composable
+private fun SearchField(query: String, onType: (String) -> Unit, onBack: (() -> Unit)?, modifier: Modifier) {
+    val focus = LocalFocusManager.current
     OutlinedTextField(
         query,
         onType,
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier,
         placeholder = { Text(stringResource(R.string.search_hint)) },
         leadingIcon = {
             if (onBack == null) {
@@ -120,16 +155,6 @@ internal fun CatalogHeader(
         keyboardActions = KeyboardActions { focus.clearFocus() },
         singleLine = true,
     )
-    FilterRow(
-        filters = filters,
-        isCards = isCards,
-        onOpen = {
-            focus.clearFocus()
-            onOpenFilters()
-        },
-        onFilter = onFilter,
-        onToggleView = onToggleView,
-    )
 }
 
 @Composable
@@ -140,8 +165,13 @@ internal fun SeriesGrid(
     onSeries: (Int) -> Unit,
     footer: @Composable () -> Unit,
 ) {
+    val minCardWidth = when {
+        !isCards -> 300.dp
+        isTabletSize() -> 140.dp
+        else -> 104.dp
+    }
     LazyVerticalGrid(
-        GridCells.Adaptive(if (isCards) 104.dp else 300.dp),
+        GridCells.Adaptive(minCardWidth),
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

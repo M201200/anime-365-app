@@ -2,6 +2,7 @@ package io.github.m201200.anime365.previews
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -21,6 +22,7 @@ import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.episode.EpisodeContent
+import io.github.m201200.anime365.episode.EpisodeSideContent
 import io.github.m201200.anime365.episode.PlayerActions
 import io.github.m201200.anime365.episode.PlayerControls
 import io.github.m201200.anime365.episode.ResumeOffer
@@ -33,15 +35,20 @@ import io.github.m201200.anime365.list.ListContent
 import io.github.m201200.anime365.login.LoginContent
 import io.github.m201200.anime365.navigation.Tab
 import io.github.m201200.anime365.navigation.TabsBar
+import io.github.m201200.anime365.navigation.TabsRail
 import io.github.m201200.anime365.profile.ProfileContent
 import io.github.m201200.anime365.series.ListEntryCard
+import io.github.m201200.anime365.series.SeriesActions
 import io.github.m201200.anime365.series.SeriesContent
 import io.github.m201200.anime365.series.SeriesSkeleton
-import io.github.m201200.anime365.series.WatchButton
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.loading.LoadState
+
+private const val PHONE_SIDEWAYS = "spec:width=832dp,height=384dp,dpi=320"
+private const val TABLET_UPRIGHT = "spec:width=800dp,height=1280dp,dpi=240"
+private const val TABLET_SIDEWAYS = "spec:width=1280dp,height=800dp,dpi=240"
 
 @Composable
 private fun PreviewTheme(content: @Composable () -> Unit) {
@@ -76,6 +83,54 @@ private fun HomePreview() = PreviewTheme {
 @Preview(locale = "ru")
 @Composable
 private fun TabsBarPreview() = PreviewTheme { TabsBar(Tab.CATALOG, onSelect = {}) }
+
+@Preview(name = "Phone sideways", locale = "ru", device = PHONE_SIDEWAYS)
+@Preview(name = "Tablet upright", locale = "ru", device = TABLET_UPRIGHT)
+@Preview(name = "Tablet sideways", locale = "ru", device = TABLET_SIDEWAYS)
+private annotation class WidePreviews
+
+@WidePreviews
+@Composable
+private fun HomeWidePreview() = PreviewTheme {
+    Row {
+        TabsRail(Tab.HOME, isSignedIn = true, onSelect = {}, onAccount = {})
+        HomePreview()
+    }
+}
+
+@WidePreviews
+@Composable
+private fun CatalogWidePreview() = PreviewTheme {
+    Row {
+        TabsRail(Tab.CATALOG, isSignedIn = true, onSelect = {}, onAccount = {})
+        CatalogSample(isCards = true)
+    }
+}
+
+@WidePreviews
+@Composable
+private fun ListWidePreview() = PreviewTheme {
+    Row {
+        TabsRail(Tab.LIST, isSignedIn = false, onSelect = {}, onAccount = {})
+        ListPreview()
+    }
+}
+
+@WidePreviews
+@Composable
+private fun SeriesWidePreview() = SeriesPreview()
+
+@WidePreviews
+@Composable
+private fun SeriesUnlistedWidePreview() = SeriesUnlistedPreview()
+
+@WidePreviews
+@Composable
+private fun SeriesLoadingWidePreview() = SeriesLoadingPreview()
+
+@WidePreviews
+@Composable
+private fun ProfileWidePreview() = ProfilePreview()
 
 @Preview(locale = "ru")
 @Composable
@@ -153,18 +208,38 @@ private fun TypesPreview() = PreviewTheme { TypeList(sampleFilters, onChange = {
 
 @Preview(locale = "ru")
 @Composable
-private fun SeriesPreview() = PreviewTheme {
-    SeriesContent(sampleSeries[0], sampleEntries[1], onEpisode = {}, onGenre = {}, onSeason = {}) {
-        Column {
-            WatchButton(sampleSeries[0], sampleEntries[1], onEpisode = {})
-            ListEntryCard(sampleEntries[1], episodeTotal = 12) {}
-        }
+private fun SeriesPreview() = PreviewTheme { SeriesSample(sampleEntries[1]) }
+
+@Preview(locale = "ru")
+@Composable
+private fun SeriesUnlistedPreview() = PreviewTheme { SeriesSample(entry = null) }
+
+@Composable
+private fun SeriesSample(entry: ListEntry?) {
+    SeriesContent(sampleSeries[0], entry, onEpisode = {}, onGenre = {}, onSeason = {}) {
+        SeriesActions(
+            sampleSeries[0],
+            entry,
+            isAdding = false,
+            addError = null,
+            onEpisode = {},
+            onAdd = {},
+            onEdit = {},
+        )
     }
 }
 
 @Preview(locale = "ru")
 @Composable
 private fun SeriesLoadingPreview() = PreviewTheme { SeriesSkeleton(hasActions = true) }
+
+@Preview(locale = "ru", widthDp = 384, heightDp = 700)
+@Composable
+private fun EpisodeSidePreview() = PreviewTheme {
+    EpisodeSideContent(sampleSeries[0], episodeId = 3, sampleEntries[1], onSeries = {}, onEpisode = {}) {
+        ListEntryCard(sampleEntries[1], episodeTotal = 12) {}
+    }
+}
 
 @Preview(locale = "ru")
 @Composable

@@ -5,11 +5,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -37,6 +43,7 @@ import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.components.MessageBox
 import io.github.m201200.anime365.components.Poster
 import io.github.m201200.anime365.components.episodePosterWidth
+import io.github.m201200.anime365.components.hasSideRail
 import io.github.m201200.anime365.components.withColoredStars
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListStatus
@@ -48,6 +55,7 @@ import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.statusText
 
 private const val SKELETON_ROWS = 20
+private val columns = GridCells.Adaptive(340.dp)
 
 internal val statusTabs =
     listOf(ListStatus.WATCHING, ListStatus.PLANNED, ListStatus.COMPLETED, ListStatus.ON_HOLD, ListStatus.DROPPED)
@@ -73,11 +81,9 @@ fun ListScreen(services: AppServices, onSeries: (Int) -> Unit) {
     model.editor?.let { ListEditor(it, model::closeEditor) }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GuestListScreen(onLogin: () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(stringResource(R.string.tab_list)) })
+    ListPage {
         Column(
             Modifier.fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -95,6 +101,15 @@ fun GuestListScreen(onLogin: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun ListPage(content: @Composable () -> Unit) {
+    val hasRail = hasSideRail()
+    Column(if (hasRail) Modifier.fillMaxSize().statusBarsPadding() else Modifier.fillMaxSize()) {
+        if (!hasRail) TopAppBar(title = { Text(stringResource(R.string.tab_list)) })
+        content()
+    }
+}
+
+@Composable
 internal fun ListContent(
     selected: ListStatus?,
     entries: LoadState<List<ListEntry>>,
@@ -104,8 +119,7 @@ internal fun ListContent(
     onSeries: (Int) -> Unit,
     onEdit: (ListEntry) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text(stringResource(R.string.tab_list)) })
+    ListPage {
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -126,7 +140,12 @@ internal fun ListContent(
 
 @Composable
 private fun ListSkeleton() {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp), userScrollEnabled = false) {
+    LazyVerticalGrid(
+        columns,
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(vertical = 8.dp),
+        userScrollEnabled = false,
+    ) {
         items(SKELETON_ROWS) { EpisodeCardSkeleton(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
     }
 }
@@ -149,10 +168,10 @@ private fun ListRows(
         MessageBox(stringResource(R.string.list_empty), Modifier.fillMaxSize())
         return
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
+    LazyVerticalGrid(columns, Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
         sections.forEach { (status, sectionEntries) ->
             if (selected == null) {
-                item(key = status) {
+                item(key = status, span = { GridItemSpan(maxLineSpan) }) {
                     Text(
                         stringResource(statusText(status)),
                         Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
@@ -164,6 +183,7 @@ private fun ListRows(
                 ListRow(entry, episodeTotals[entry.seriesId] ?: 0, { onSeries(entry.seriesId) }, { onEdit(entry) })
             }
         }
+        item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.navigationBarsPadding()) }
     }
 }
 
