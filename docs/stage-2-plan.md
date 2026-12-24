@@ -26,7 +26,7 @@ The code is written and passes the automated checks. A box is ticked once the it
 - [ ] Guest mode: browsing without an account, login offered for the list
 - [ ] Профиль: name, ID, subscription, site settings link, app version, logout
 - [ ] Bottom navigation: Главная, Поиск, Мой список
-- [ ] Главная: "Серии к просмотру", new ongoing translations (one card per episode), top ongoing anime, refresh
+- [ ] Главная: "Серии к просмотру", "Онгоинги" and "Новые серии" by date, each with numbered pages and a remembered collapsed state; list or card view for the episode sections; refresh
 - [ ] Поиск: catalog by rating when empty, title search, genre filter, loading further pages
 - [ ] Аниме: details, list entry, episodes with watched marks
 - [ ] Серия: translations by type and author, previous and next episode

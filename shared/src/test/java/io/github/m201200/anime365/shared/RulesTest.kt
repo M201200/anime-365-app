@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.shared
 
+import io.github.m201200.anime365.core.api.DisplayDate
 import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.Genre
 import io.github.m201200.anime365.core.api.ListEntry
@@ -7,7 +8,10 @@ import io.github.m201200.anime365.core.api.ListSeries
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.User
+import io.github.m201200.anime365.core.api.WatchNextItem
 import io.github.m201200.anime365.shared.episode.EpisodePage
+import io.github.m201200.anime365.shared.home.newEpisodes
+import io.github.m201200.anime365.shared.home.newestFirst
 import io.github.m201200.anime365.shared.search.withGenres
 import io.github.m201200.anime365.shared.series.isWatched
 import java.time.LocalDate
@@ -27,6 +31,49 @@ class RulesTest {
         assertEquals("Имя", Series(1, title = "Имя / Name", titles = mapOf("ru" to "Имя")).displayTitle)
         assertEquals("Name", Series(1, title = "Name", titleLines = listOf("Name")).displayTitle)
         assertEquals("Имя", ListSeries(1, "Имя / Name").displayTitle)
+    }
+
+    @Test
+    fun originalTitleMayBeMissing() {
+        assertEquals("Name", Series(1, titles = mapOf("romaji" to "Name")).originalTitle)
+        assertEquals("", Series(1).originalTitle)
+        assertEquals("Name", ListSeries(1, "Имя / Name").originalTitle)
+        assertEquals("", ListSeries(1, "Name").originalTitle)
+    }
+
+    @Test
+    fun uploadDateAndTimeAreReadable() {
+        val episode = Episode(1, firstUploadedDateTime = "2026-12-24 11:18:16")
+        assertEquals("24.12.2026", episode.uploadDate)
+        assertEquals("11:18", episode.uploadTime)
+        assertEquals("", Episode(1).uploadDate)
+        assertEquals("", Episode(1).uploadTime)
+    }
+
+    @Test
+    fun watchNextStartsWithTheNewestDate() {
+        fun item(id: Int, date: String) =
+            WatchNextItem(Episode(id), ListSeries(id), displayDate = DisplayDate(date = date))
+        val items = listOf(item(1, "2026-10-23"), item(2, "2025-05-07"), item(3, "2026-12-09"), item(4, "2026-10-23"))
+        assertEquals(listOf(3, 1, 4, 2), newestFirst(items).map { it.episode.id })
+    }
+
+    @Test
+    fun newEpisodesSkipOldOnesWithFreshTranslations() {
+        fun translation(id: Int, episodeId: Int, active: String, uploaded: String) = Translation(
+            id,
+            episodeId = episodeId,
+            activeDateTime = "2026-12-$active:00",
+            episode = Episode(episodeId, firstUploadedDateTime = "2026-12-$uploaded:00"),
+        )
+        val feed = listOf(
+            translation(1, episodeId = 10, active = "24 13:00", uploaded = "01 20:00"),
+            translation(2, episodeId = 20, active = "24 12:00", uploaded = "23 09:00"),
+            translation(3, episodeId = 30, active = "24 11:00", uploaded = "24 11:00"),
+            translation(4, episodeId = 20, active = "23 09:00", uploaded = "23 09:00"),
+        )
+        assertEquals(listOf(30, 20), newEpisodes(feed).map { it.episodeId })
+        assertTrue(newEpisodes(emptyList()).isEmpty())
     }
 
     @Test

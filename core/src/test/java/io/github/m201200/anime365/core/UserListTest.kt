@@ -33,6 +33,16 @@ class UserListTest {
     }
 
     @Test
+    fun watchNextLoadsEveryPage() = runBlocking {
+        val item = """{"episode":{"id":1},"series":{"id":1}}"""
+        test.reply("""{"data":[${List(100) { item }.joinToString(",")}]}""")
+        test.reply("""{"data":[$item]}""")
+        assertEquals(101, userList.watchNext().size)
+        assertEquals("0", test.request().url.queryParameter("offset"))
+        assertEquals("100", test.request().url.queryParameter("offset"))
+    }
+
+    @Test
     fun filtersEntriesByStatus() = runBlocking {
         test.replyFile("entries")
         val entry = userList.entries(ListStatus.ON_HOLD).single()

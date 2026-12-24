@@ -5,6 +5,7 @@ import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListStatus
+import io.github.m201200.anime365.core.api.MAX_PERSONAL_PAGE_SIZE
 import io.github.m201200.anime365.core.api.NewListEntry
 import io.github.m201200.anime365.core.api.WatchNextItem
 import io.github.m201200.anime365.core.api.apiCall
@@ -13,9 +14,14 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 class UserList(private val api: AnimeApi, private val account: Account) {
-    suspend fun watchNext(offset: Int = 0): List<WatchNextItem> {
+    suspend fun watchNext(): List<WatchNextItem> {
         val token = account.token()
-        return apiCall { api.watchNext(token, offset) }
+        val items = mutableListOf<WatchNextItem>()
+        do {
+            val page = apiCall { api.watchNext(token, items.size, MAX_PERSONAL_PAGE_SIZE) }
+            items += page
+        } while (page.size == MAX_PERSONAL_PAGE_SIZE)
+        return items
     }
 
     suspend fun entries(status: ListStatus? = null, offset: Int = 0): List<ListEntry> {

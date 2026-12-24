@@ -4,6 +4,10 @@
     <string name="retry">Повторить</string>
     <string name="back">Назад</string>
     <string name="save">Сохранить</string>
+    <string name="expand">Развернуть</string>
+    <string name="collapse">Свернуть</string>
+    <string name="page_previous">Предыдущая страница</string>
+    <string name="page_next">Следующая страница</string>
     <string name="error_network">Нет соединения с интернетом</string>
     <string name="error_server">Сайт временно недоступен</string>
     <string name="error_access">Нет доступа</string>
@@ -44,8 +48,12 @@
 
     <string name="home_watch_next">Серии к просмотру</string>
     <string name="home_watch_next_empty">Добавьте аниме в список, и новые серии появятся здесь</string>
-    <string name="home_recent">Новые серии онгоингов</string>
-    <string name="home_ongoing">Рейтинг онгоингов</string>
+    <string name="home_watch_next_episode">%1$s (%2$s)</string>
+    <string name="home_ongoing">Онгоинги</string>
+    <string name="home_recent">Новые серии</string>
+    <string name="home_recent_episode">%1$s в %2$s</string>
+    <string name="home_view_list">Показать списком</string>
+    <string name="home_view_cards">Показать карточками</string>
 
     <string name="search_hint">Название аниме</string>
     <string name="search_clear">Очистить</string>

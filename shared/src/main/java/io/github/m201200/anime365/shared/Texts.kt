@@ -3,6 +3,7 @@ package io.github.m201200.anime365.shared
 import androidx.annotation.StringRes
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
+import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.ListSeries
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.Series
@@ -18,11 +19,25 @@ val Series.displayTitle: String
 val ListSeries.displayTitle: String
     get() = title.substringBefore(" / ")
 
+val Series.originalTitle: String
+    get() = titles["romaji"].orEmpty()
+
+val ListSeries.originalTitle: String
+    get() = title.substringAfter(" / ", "")
+
 val Series.rating: String?
     get() = myAnimeListScore.takeIf { it > 0 }?.let { String.format(Locale.ROOT, "%.1f", it) }
 
+val Episode.uploadDate: String
+    get() = readableDate(firstUploadedDateTime)
+
+val Episode.uploadTime: String
+    get() = firstUploadedDateTime.substringAfter(" ", "").take(5)
+
 val User.premiumEndDate: String
-    get() = premiumUntil.orEmpty().substringBefore(" ").split("-").reversed().joinToString(".")
+    get() = readableDate(premiumUntil.orEmpty())
+
+private fun readableDate(dateTime: String) = dateTime.substringBefore(" ").split("-").reversed().joinToString(".")
 
 fun User.premiumLeft(today: LocalDate): Period? = try {
     Period.between(today, LocalDate.parse(premiumUntil.orEmpty().substringBefore(" ")))

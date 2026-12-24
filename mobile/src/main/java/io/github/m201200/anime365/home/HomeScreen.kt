@@ -1,21 +1,14 @@
 package io.github.m201200.anime365.home
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -27,8 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.m201200.anime365.components.Loaded
-import io.github.m201200.anime365.components.MessageBox
+import io.github.m201200.anime365.components.EpisodeCard
 import io.github.m201200.anime365.components.PosterCard
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.Translation
@@ -36,12 +28,13 @@ import io.github.m201200.anime365.core.api.WatchNextItem
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
+import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.home.HomeViewModel
 import io.github.m201200.anime365.shared.loading.LoadState
+import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.rating
-
-private val cardWidth = 116.dp
-private val rowHeight = 236.dp
+import io.github.m201200.anime365.shared.uploadDate
+import io.github.m201200.anime365.shared.uploadTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,8 +60,12 @@ fun HomeScreen(
         HomeContent(
             isGuest = isGuest,
             watchNext = model.watchNext?.state,
-            recent = model.recent.state,
             ongoing = model.ongoing.state,
+            recent = model.recent.state,
+            collapsed = model.collapsed,
+            onToggle = model::toggle,
+            shownAsCards = model.shownAsCards,
+            onToggleView = model::toggleView,
             onRetry = model::refresh,
             onAccount = if (isGuest) onLogin else onProfile,
             onSeries = onSeries,
@@ -82,8 +79,12 @@ fun HomeScreen(
 internal fun HomeContent(
     isGuest: Boolean,
     watchNext: LoadState<List<WatchNextItem>>?,
-    recent: LoadState<List<Translation>>,
     ongoing: LoadState<List<Series>>,
+    recent: LoadState<List<Translation>>,
+    collapsed: Set<HomeSection>,
+    onToggle: (HomeSection) -> Unit,
+    shownAsCards: Set<HomeSection>,
+    onToggleView: (HomeSection) -> Unit,
     onRetry: () -> Unit,
     onAccount: () -> Unit,
     onSeries: (Int) -> Unit,
@@ -100,81 +101,105 @@ internal fun HomeContent(
                 }
             },
         )
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp),
+            Arrangement.spacedBy(16.dp),
+        ) {
             if (watchNext != null) {
-                HomeRow(
+                val isCards = HomeSection.WATCH_NEXT in shownAsCards
+                PagedSection(
                     title = R.string.home_watch_next,
                     state = watchNext,
                     emptyText = R.string.home_watch_next_empty,
+                    isCollapsed = HomeSection.WATCH_NEXT in collapsed,
+                    onToggle = { onToggle(HomeSection.WATCH_NEXT) },
                     onRetry = onRetry,
-                    key = { it.episode.id },
-                ) { item ->
-                    PosterCard(
-                        posterUrl = item.series.posterUrl,
-                        title = item.series.displayTitle,
-                        details = item.episode.episodeFull,
-                        onClick = { onEpisode(item.episode.id) },
-                        modifier = Modifier.width(cardWidth),
-                    )
+                    rows = 3,
+                    isCards = isCards,
+                    onToggleView = { onToggleView(HomeSection.WATCH_NEXT) },
+                ) { item, modifier ->
+                    if (isCards) {
+                        PosterCard(
+                            posterUrl = item.series.posterUrl,
+                            title = item.series.displayTitle,
+                            details = item.episode.episodeFull,
+                            onClick = { onEpisode(item.episode.id) },
+                            modifier = modifier,
+                            extra = item.displayDate.text,
+                        )
+                    } else {
+                        EpisodeCard(
+                            posterUrl = item.series.posterUrl,
+                            title = item.series.displayTitle,
+                            originalTitle = item.series.originalTitle,
+                            details = stringResource(
+                                R.string.home_watch_next_episode,
+                                item.episode.episodeFull,
+                                item.displayDate.text,
+                            ),
+                            onClick = { onEpisode(item.episode.id) },
+                            modifier = modifier,
+                        )
+                    }
                 }
             }
-            HomeRow(
-                title = R.string.home_recent,
-                state = recent,
-                emptyText = R.string.nothing_found,
-                onRetry = onRetry,
-                key = { it.id },
-            ) { translation ->
-                PosterCard(
-                    posterUrl = translation.series?.posterUrlSmall.orEmpty(),
-                    title = translation.series?.displayTitle.orEmpty(),
-                    details = translation.episode?.episodeFull.orEmpty(),
-                    onClick = { onEpisode(translation.episodeId) },
-                    modifier = Modifier.width(cardWidth),
-                )
-            }
-            HomeRow(
+            PagedSection(
                 title = R.string.home_ongoing,
                 state = ongoing,
                 emptyText = R.string.nothing_found,
+                isCollapsed = HomeSection.ONGOING in collapsed,
+                onToggle = { onToggle(HomeSection.ONGOING) },
                 onRetry = onRetry,
-                key = { it.id },
-            ) { series ->
+                rows = 4,
+                isCards = true,
+                hasTopPageBar = true,
+            ) { series, modifier ->
                 PosterCard(
                     posterUrl = series.posterUrlSmall,
                     title = series.displayTitle,
                     details = listOfNotNull(series.rating?.let { "★ $it" }, series.season).joinToString(" · "),
                     onClick = { onSeries(series.id) },
-                    modifier = Modifier.width(cardWidth),
+                    modifier = modifier,
+                    extra = series.genres.joinToString { it.title },
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun <T> HomeRow(
-    @StringRes title: Int,
-    state: LoadState<List<T>>,
-    @StringRes emptyText: Int,
-    onRetry: () -> Unit,
-    key: (T) -> Any,
-    card: @Composable (T) -> Unit,
-) {
-    Text(
-        stringResource(title),
-        Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    Loaded(state, onRetry, Modifier.fillMaxWidth().height(rowHeight)) { items ->
-        if (items.isEmpty()) {
-            MessageBox(stringResource(emptyText), Modifier.fillMaxWidth())
-        } else {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(items, key) { card(it) }
+            val isRecentCards = HomeSection.RECENT in shownAsCards
+            PagedSection(
+                title = R.string.home_recent,
+                state = recent,
+                emptyText = R.string.nothing_found,
+                isCollapsed = HomeSection.RECENT in collapsed,
+                onToggle = { onToggle(HomeSection.RECENT) },
+                onRetry = onRetry,
+                rows = 5,
+                isCards = isRecentCards,
+                onToggleView = { onToggleView(HomeSection.RECENT) },
+                hasTopPageBar = true,
+                groupTitle = { it.episode?.uploadDate.orEmpty() },
+            ) { translation, modifier ->
+                if (isRecentCards) {
+                    PosterCard(
+                        posterUrl = translation.series?.posterUrlSmall.orEmpty(),
+                        title = translation.series?.displayTitle.orEmpty(),
+                        details = translation.episode?.episodeFull.orEmpty(),
+                        onClick = { onEpisode(translation.episodeId) },
+                        modifier = modifier,
+                        extra = translation.episode?.uploadTime.orEmpty(),
+                    )
+                } else {
+                    EpisodeCard(
+                        posterUrl = translation.series?.posterUrlSmall.orEmpty(),
+                        title = translation.series?.displayTitle.orEmpty(),
+                        originalTitle = translation.series?.originalTitle.orEmpty(),
+                        details = stringResource(
+                            R.string.home_recent_episode,
+                            translation.episode?.episodeFull.orEmpty(),
+                            translation.episode?.uploadTime.orEmpty(),
+                        ),
+                        onClick = { onEpisode(translation.episodeId) },
+                        modifier = modifier,
+                    )
+                }
             }
         }
     }

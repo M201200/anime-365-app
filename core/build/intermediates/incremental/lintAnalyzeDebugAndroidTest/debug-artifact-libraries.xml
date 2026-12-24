@@ -1,9 +1,9 @@
 <libraries>
   <library
       name=":@@:core::debug"
-      jars="D:\Android\.gradle\caches\9.6.0\transforms\c529741c1bf9722ae7bf7aa43f7aef3b\transformed\out\jars\classes.jar;D:\Android\.gradle\caches\9.6.0\transforms\c529741c1bf9722ae7bf7aa43f7aef3b\transformed\out\jars\libs\R.jar"
+      jars="D:\Android\.gradle\caches\9.6.0\transforms\fda4bef6ce50e1e9f31165f76ed64e88\transformed\out\jars\classes.jar;D:\Android\.gradle\caches\9.6.0\transforms\fda4bef6ce50e1e9f31165f76ed64e88\transformed\out\jars\libs\R.jar"
       resolved="anime-365-app:core:unspecified"
-      folder="D:\Android\.gradle\caches\9.6.0\transforms\c529741c1bf9722ae7bf7aa43f7aef3b\transformed\out"
+      folder="D:\Android\.gradle\caches\9.6.0\transforms\fda4bef6ce50e1e9f31165f76ed64e88\transformed\out"
       manifest="AndroidManifest.xml"
       resFolder="res"
       assetsFolder="assets"

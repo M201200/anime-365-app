@@ -26,6 +26,8 @@ site API -> core (Catalog, UserList, Account) -> view model in shared -> screen 
 | `Loader` | One value, such as a series page. Its `state` is `Loading`, `Failed` or `Ready`. |
 | `Pager` | A long list loaded in pages of 50. |
 
+The home sections are loaded whole with `Loader`, because the API does not report how many items there are. `mobile/home/PagedSection.kt` splits them into numbered pages. `Settings` remembers which sections are collapsed, and the view (list or cards) of "Серии к просмотру" and "Новые серии".
+
 The phone app shows them with `Loaded` and `PagerStatus` from `components/Loading.kt`, including the "Повторить" button.
 
 ## Where to find a feature

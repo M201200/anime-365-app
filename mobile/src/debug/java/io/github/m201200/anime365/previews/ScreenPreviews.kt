@@ -22,6 +22,7 @@ import io.github.m201200.anime365.series.ListEntryCard
 import io.github.m201200.anime365.series.SeriesContent
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.episode.EpisodePage
+import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.loading.LoadState
 
 @Composable
@@ -41,8 +42,12 @@ private fun HomePreview() = PreviewTheme {
     HomeContent(
         isGuest = false,
         watchNext = LoadState.Ready(sampleWatchNext),
-        recent = LoadState.Ready(sampleRecent),
         ongoing = LoadState.Ready(sampleSeries),
+        recent = LoadState.Ready(sampleRecent),
+        collapsed = emptySet(),
+        onToggle = {},
+        shownAsCards = setOf(HomeSection.RECENT),
+        onToggleView = {},
         onRetry = {},
         onAccount = {},
         onSeries = {},
@@ -56,8 +61,12 @@ private fun HomeProblemsPreview() = PreviewTheme {
     HomeContent(
         isGuest = false,
         watchNext = LoadState.Ready(emptyList()),
-        recent = LoadState.Loading,
         ongoing = LoadState.Failed(ApiException(ApiErrorKind.NETWORK)),
+        recent = LoadState.Loading,
+        collapsed = emptySet(),
+        onToggle = {},
+        shownAsCards = setOf(HomeSection.RECENT),
+        onToggleView = {},
         onRetry = {},
         onAccount = {},
         onSeries = {},

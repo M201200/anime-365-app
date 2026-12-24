@@ -2,6 +2,7 @@ package io.github.m201200.anime365.core
 
 import io.github.m201200.anime365.core.api.AnimeApi
 import io.github.m201200.anime365.core.api.Episode
+import io.github.m201200.anime365.core.api.MAX_PAGE_SIZE
 import io.github.m201200.anime365.core.api.SITE_URL
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.Translation
@@ -19,11 +20,10 @@ class Catalog(private val api: AnimeApi, private val account: Account) {
     suspend fun byGenres(genreIds: List<Int>, offset: Int = 0): List<Series> =
         apiCall { api.seriesList(chips = "genre@=${genreIds.joinToString(",")};genre_op=and", offset = offset) }
 
-    suspend fun ongoing(offset: Int = 0): List<Series> =
-        apiCall { api.seriesList(isAiring = 1, offset = offset) }
+    suspend fun ongoing(): List<Series> = apiCall { api.seriesList(isAiring = 1, limit = MAX_PAGE_SIZE) }
 
-    suspend fun recentTranslations(offset: Int = 0): List<Translation> =
-        apiCall { api.translations(feed = "recent", offset = offset) }
+    suspend fun recentTranslations(): List<Translation> =
+        apiCall { api.translations(feed = "recent", limit = MAX_PAGE_SIZE) }
 
     suspend fun series(id: Int): Series = apiCall { api.series(id) }
 

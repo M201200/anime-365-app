@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="io.github.m201200.anime365.core.LiveSiteTest" tests="6" skipped="6" failures="0" errors="0" timestamp="2026-12-24T10:15:37.012Z" hostname="DESKTOP-ECOMLFR" time="0.019">
+<testsuite name="io.github.m201200.anime365.core.LiveSiteTest" tests="6" skipped="6" failures="0" errors="0" timestamp="2026-12-24T10:33:52.859Z" hostname="DESKTOP-ECOMLFR" time="0.02">
   <properties/>
   <testcase name="readsUserList" classname="io.github.m201200.anime365.core.LiveSiteTest" time="0.009">
     <skipped message="org.junit.AssumptionViolatedException: got: &lt;false&gt;, expected: is &lt;true&gt;" type="org.junit.AssumptionViolatedException">org.junit.AssumptionViolatedException: got: &lt;false&gt;, expected: is &lt;true&gt;
@@ -52,7 +52,7 @@
 	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
 </skipped>
   </testcase>
-  <testcase name="readsCatalog" classname="io.github.m201200.anime365.core.LiveSiteTest" time="0.001">
+  <testcase name="readsCatalog" classname="io.github.m201200.anime365.core.LiveSiteTest" time="0.003">
     <skipped message="org.junit.AssumptionViolatedException: got: &lt;false&gt;, expected: is &lt;true&gt;" type="org.junit.AssumptionViolatedException">org.junit.AssumptionViolatedException: got: &lt;false&gt;, expected: is &lt;true&gt;
 	at org.junit.Assume.assumeThat(Assume.java:106)
 	at org.junit.Assume.assumeTrue(Assume.java:50)

@@ -1,6 +1,7 @@
 package io.github.m201200.anime365.previews
 
 import io.github.m201200.anime365.core.api.Description
+import io.github.m201200.anime365.core.api.DisplayDate
 import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.Genre
 import io.github.m201200.anime365.core.api.ListEntry
@@ -24,6 +25,7 @@ internal val sampleEpisodes = (1..6).map {
         episodeTitle = if (it == 1) "Начало пути" else "",
         episodeType = "tv",
         isActive = 1,
+        firstUploadedDateTime = if (it <= 3) "2026-12-24 11:18:16" else "2026-12-23 16:26:11",
         translations = sampleTranslations,
     )
 }
@@ -57,7 +59,13 @@ internal val sampleEntries = (1..6).map {
     )
 }
 
-internal val sampleWatchNext = sampleEpisodes.map { WatchNextItem(it, ListSeries(it.id, "Название аниме ${it.id}")) }
+internal val sampleWatchNext = sampleEpisodes.map {
+    WatchNextItem(
+        episode = it,
+        series = ListSeries(it.id, "Название аниме ${it.id} / Anime no Namae ${it.id}"),
+        displayDate = DisplayDate(text = "вышла 09.12.26"),
+    )
+}
 
 internal val sampleRecent = sampleEpisodes.map {
     Translation(it.id, episodeId = it.id, episode = it, series = sampleSeries[it.id - 1])
