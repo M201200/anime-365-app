@@ -1,0 +1,101 @@
+package io.github.m201200.anime365.previews
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
+import io.github.m201200.anime365.MobileTheme
+import io.github.m201200.anime365.core.api.ApiErrorKind
+import io.github.m201200.anime365.core.api.ApiException
+import io.github.m201200.anime365.core.api.ListStatus
+import io.github.m201200.anime365.episode.EpisodeContent
+import io.github.m201200.anime365.home.HomeContent
+import io.github.m201200.anime365.list.GuestListScreen
+import io.github.m201200.anime365.list.ListContent
+import io.github.m201200.anime365.login.LoginContent
+import io.github.m201200.anime365.search.GenrePicker
+import io.github.m201200.anime365.search.SearchBar
+import io.github.m201200.anime365.search.SearchResults
+import io.github.m201200.anime365.series.ListEntryCard
+import io.github.m201200.anime365.series.SeriesContent
+import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.episode.EpisodePage
+import io.github.m201200.anime365.shared.loading.LoadState
+
+@Composable
+private fun PreviewTheme(content: @Composable () -> Unit) {
+    MobileTheme { Surface(content = content) }
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun LoginPreview() = PreviewTheme {
+    LoginContent(isBusy = false, error = R.string.login_failed, onLogin = { _, _ -> }, onGuest = {})
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun HomePreview() = PreviewTheme {
+    HomeContent(
+        isGuest = false,
+        watchNext = LoadState.Ready(sampleWatchNext),
+        recent = LoadState.Ready(sampleRecent),
+        ongoing = LoadState.Ready(sampleSeries),
+        onRetry = {},
+        onAccount = {},
+        onLogin = {},
+        onSeries = {},
+        onEpisode = {},
+    )
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun HomeProblemsPreview() = PreviewTheme {
+    HomeContent(
+        isGuest = false,
+        watchNext = LoadState.Ready(emptyList()),
+        recent = LoadState.Loading,
+        ongoing = LoadState.Failed(ApiException(ApiErrorKind.NETWORK)),
+        onRetry = {},
+        onAccount = {},
+        onLogin = {},
+        onSeries = {},
+        onEpisode = {},
+    )
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun SearchPreview() = PreviewTheme {
+    Column {
+        SearchBar("название", genreCount = 2, onType = {}, onGenres = {})
+        SearchResults(sampleSeries, onSeries = {}, footer = {})
+    }
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun GenresPreview() = PreviewTheme { GenrePicker(initial = setOf(8), onApply = {}) }
+
+@Preview(locale = "ru")
+@Composable
+private fun SeriesPreview() = PreviewTheme {
+    SeriesContent(sampleSeries[0], sampleEntries[1], onEpisode = {}) { ListEntryCard(sampleEntries[1]) {} }
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun EpisodePreview() = PreviewTheme {
+    EpisodeContent(EpisodePage(sampleSeries[0], sampleEpisodes[0]), onOtherEpisode = {})
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun ListPreview() = PreviewTheme {
+    ListContent(ListStatus.WATCHING, sampleEntries, onSelect = {}, onSeries = {}, onEdit = {}, footer = {})
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun GuestListPreview() = PreviewTheme { GuestListScreen(onLogin = {}) }

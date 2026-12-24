@@ -1,0 +1,64 @@
+package io.github.m201200.anime365.previews
+
+import io.github.m201200.anime365.core.api.Description
+import io.github.m201200.anime365.core.api.Episode
+import io.github.m201200.anime365.core.api.Genre
+import io.github.m201200.anime365.core.api.ListEntry
+import io.github.m201200.anime365.core.api.ListSeries
+import io.github.m201200.anime365.core.api.ListStatus
+import io.github.m201200.anime365.core.api.Series
+import io.github.m201200.anime365.core.api.Translation
+import io.github.m201200.anime365.core.api.WatchNextItem
+
+internal val sampleTranslations = listOf(
+    Translation(1, type = "subRu", authorsSummary = "Первая команда", height = 1080, isActive = 1),
+    Translation(2, type = "subRu", authorsSummary = "Вторая команда", height = 720, isActive = 1),
+    Translation(3, type = "voiceRu", authorsSummary = "Студия озвучки", height = 1080, isActive = 1),
+)
+
+internal val sampleEpisodes = (1..6).map {
+    Episode(
+        id = it,
+        episodeFull = "$it серия",
+        episodeInt = it.toDouble(),
+        episodeTitle = if (it == 1) "Начало пути" else "",
+        episodeType = "tv",
+        isActive = 1,
+        translations = sampleTranslations,
+    )
+}
+
+internal val sampleSeries = (1..6).map {
+    Series(
+        id = it,
+        titles = mapOf("ru" to "Название аниме $it", "romaji" to "Anime no Namae $it"),
+        myAnimeListScore = 8.4 - it * 0.3,
+        numberOfEpisodes = 12,
+        season = "Осень 2026",
+        year = 2026,
+        type = "tv",
+        typeTitle = "ТВ сериал",
+        isAiring = 1,
+        descriptions = listOf(Description(value = "Описание сюжета в несколько предложений. ".repeat(12))),
+        genres = listOf(Genre(1, "Приключения"), Genre(2, "Фэнтези")),
+        episodes = sampleEpisodes,
+    )
+}
+
+internal val sampleEntries = (1..6).map {
+    ListEntry(
+        id = it,
+        seriesId = it,
+        status = ListStatus.WATCHING,
+        episodes = it,
+        score = if (it % 2 == 0) 8 else 0,
+        comment = "Заметка",
+        series = ListSeries(it, "Название аниме $it / Anime no Namae $it"),
+    )
+}
+
+internal val sampleWatchNext = sampleEpisodes.map { WatchNextItem(it, ListSeries(it.id, "Название аниме ${it.id}")) }
+
+internal val sampleRecent = sampleEpisodes.map {
+    Translation(it.id, episodeId = it.id, episode = it, series = sampleSeries[it.id - 1])
+}

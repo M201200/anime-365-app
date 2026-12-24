@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Anime 365</string>
+    <string name="retry">Повторить</string>
+    <string name="back">Назад</string>
+    <string name="close">Закрыть</string>
+    <string name="save">Сохранить</string>
+    <string name="error_network">Нет соединения с интернетом</string>
+    <string name="error_server">Сайт временно недоступен</string>
+    <string name="error_access">Нет доступа</string>
+    <string name="error_not_found">Не найдено</string>
+    <string name="error_unexpected">Что-то пошло не так</string>
+    <string name="nothing_found">Ничего не найдено</string>
+
+    <string name="unofficial">Неофициальный клиент Anime 365</string>
+    <string name="login_email">E-mail</string>
+    <string name="login_password">Пароль</string>
+    <string name="login_action">Войти</string>
+    <string name="login_guest">Войти без авторизации</string>
+    <string name="login_failed">Неверный e-mail или пароль</string>
+
+    <string name="account">Аккаунт</string>
+    <string name="account_premium">Подписка до %1$s</string>
+    <string name="account_no_premium">Подписки нет, просмотр видео недоступен</string>
+    <string name="logout">Выйти</string>
+
+    <string name="tab_home">Главная</string>
+    <string name="tab_search">Поиск</string>
+    <string name="tab_list">Мой список</string>
+
+    <string name="home_watch_next">Серии к просмотру</string>
+    <string name="home_watch_next_empty">Добавьте аниме в список, и новые серии появятся здесь</string>
+    <string name="home_recent">Новые серии онгоингов</string>
+    <string name="home_ongoing">Рейтинг онгоингов</string>
+
+    <string name="search_hint">Название аниме</string>
+    <string name="search_clear">Очистить</string>
+    <string name="search_genres">Жанры</string>
+    <string name="search_genres_selected">Жанры: %1$d</string>
+    <string name="search_genres_reset">Сбросить</string>
+    <string name="search_genres_apply">Показать</string>
+    <string name="search_further">Искать дальше</string>
+
+    <string name="series_ongoing">Онгоинг</string>
+    <string name="series_episode_count">Серий: %1$d</string>
+    <string name="series_episodes">Серии</string>
+    <string name="series_no_episodes">Серий пока нет</string>
+    <string name="series_more">Показать полностью</string>
+    <string name="series_less">Свернуть</string>
+    <string name="series_watched">Просмотрено</string>
+
+    <string name="episode_previous">Предыдущая</string>
+    <string name="episode_next">Следующая</string>
+    <string name="episode_no_translations">Переводов пока нет</string>
+    <string name="episode_open_series">Об аниме</string>
+    <string name="translation_unknown_author">Автор не указан</string>
+
+    <string name="translation_voice_ru">Озвучка</string>
+    <string name="translation_sub_ru">Русские субтитры</string>
+    <string name="translation_voice_uk">Украинская озвучка</string>
+    <string name="translation_sub_uk">Украинские субтитры</string>
+    <string name="translation_voice_en">Английская озвучка</string>
+    <string name="translation_sub_en">Английские субтитры</string>
+    <string name="translation_voice_other">Озвучка на другом языке</string>
+    <string name="translation_sub_ja">Японские субтитры</string>
+    <string name="translation_raw">RAW</string>
+
+    <string name="list_add">Добавить в список</string>
+    <string name="list_edit">Изменить</string>
+    <string name="list_status_planned">Запланировано</string>
+    <string name="list_status_watching">Смотрю</string>
+    <string name="list_status_completed">Просмотрено</string>
+    <string name="list_status_on_hold">Отложено</string>
+    <string name="list_status_dropped">Брошено</string>
+    <string name="list_status_rewatching">Пересматриваю</string>
+    <string name="list_score">Оценка: %1$s</string>
+    <string name="list_no_score">нет</string>
+    <string name="list_episodes">Просмотрено серий: %1$d</string>
+    <string name="list_less">Меньше</string>
+    <string name="list_more">Больше</string>
+    <string name="list_comment">Заметка</string>
+    <string name="list_remove">Удалить из списка</string>
+    <string name="list_empty">Здесь пока пусто</string>
+    <string name="list_guest">Войдите в аккаунт, чтобы вести свой список аниме</string>
+</resources>

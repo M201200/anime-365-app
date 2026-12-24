@@ -1,0 +1,61 @@
+# Architecture
+
+## Modules
+
+| Module | Contents | Depends on |
+|---|---|---|
+| `core` | API client, login, list, watching progress. No UI. | |
+| `shared` | View models, Russian texts and everything else both apps need | `core` |
+| `mobile` | Phone screens, navigation and theme | `shared` |
+| `tv` | TV screens (planned) | `shared` |
+
+## How data reaches the screen
+
+```
+site API -> core (Catalog, UserList, Account) -> view model in shared -> screen in mobile
+```
+
+- `MobileApp` creates one `AppServices`, which holds `AnimeCore` and `Session`. Screens receive it as a parameter. There is no dependency injection library.
+- `Session.isSignedIn` decides whether the login screen or the main screen is shown. "Войти без авторизации" opens the main screen without an account: `MainActivity` keeps that choice, and screens hide or replace what needs an account.
+- `core` reports every failure as `ApiException` with an `ApiErrorKind`. `errorText` turns it into a Russian message.
+
+## Loading
+
+| Class | Use |
+|---|---|
+| `Loader` | One value, such as a series page. Its `state` is `Loading`, `Failed` or `Ready`. |
+| `Pager` | A long list loaded in pages of 50. |
+
+The phone app shows them with `Loaded` and `PagerStatus` from `components/Loading.kt`, including the "Повторить" button.
+
+## Where to find a feature
+
+Each feature has a folder with the same name in `shared` and `mobile`:
+
+| Feature | View model | Screen |
+|---|---|---|
+| Login | `shared/login/LoginViewModel.kt` | `mobile/login/LoginScreen.kt` |
+| Home | `shared/home/HomeViewModel.kt` | `mobile/home/HomeScreen.kt` |
+| Search | `shared/search/SearchViewModel.kt` | `mobile/search/SearchScreen.kt` |
+| Anime page | `shared/series/SeriesViewModel.kt` | `mobile/series/SeriesScreen.kt` |
+| Episode page | `shared/episode/EpisodeViewModel.kt` | `mobile/episode/EpisodeScreen.kt` |
+| My list | `shared/list/ListViewModel.kt` | `mobile/list/ListScreen.kt` |
+
+A screen file has two parts: `HomeScreen` connects the view model, and `HomeContent` draws the values it is given. Previews use the second part with the sample data in `mobile/src/debug`, so they work without the network.
+
+## Common changes
+
+- **Change a colour or the theme:** `mobile/Theme.kt`
+- **Change a text:** `shared/src/main/res/values/strings.xml`
+- **Add an API request:** `core/api/AnimeApi.kt`, then a function in `Catalog` or `UserList`, then a test with a saved response
+- **Add a screen:** a route in `navigation/Navigator.kt`, a branch in `RouteScreen` in `navigation/MainScreen.kt`, a view model in `shared` and a screen in `mobile`
+
+## Navigation
+
+Each bottom tab keeps its own stack of screens in `Navigator`. Back at the start of a tab returns to Главная. Opening a screen that is already in the stack goes back to it.
+
+## Conventions
+
+- No comments in code: names and structure explain it
+- `spotlessApply` formats the code with ktlint
+- Tokens, passwords and video links never appear in logs, tests or saved responses

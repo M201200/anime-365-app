@@ -1,0 +1,54 @@
+package io.github.m201200.anime365.shared
+
+import androidx.annotation.StringRes
+import io.github.m201200.anime365.core.api.ApiErrorKind
+import io.github.m201200.anime365.core.api.ApiException
+import io.github.m201200.anime365.core.api.ListSeries
+import io.github.m201200.anime365.core.api.ListStatus
+import io.github.m201200.anime365.core.api.Series
+import io.github.m201200.anime365.core.api.User
+import java.util.Locale
+
+val Series.displayTitle: String
+    get() = titles["ru"] ?: titleLines.firstOrNull() ?: title
+
+val ListSeries.displayTitle: String
+    get() = title.substringBefore(" / ")
+
+val Series.rating: String?
+    get() = myAnimeListScore.takeIf { it > 0 }?.let { String.format(Locale.ROOT, "%.1f", it) }
+
+val User.premiumEndDate: String
+    get() = premiumUntil.orEmpty().substringBefore(" ").split("-").reversed().joinToString(".")
+
+@StringRes
+fun errorText(error: ApiException): Int = when (error.kind) {
+    ApiErrorKind.NETWORK -> R.string.error_network
+    ApiErrorKind.SERVER -> R.string.error_server
+    ApiErrorKind.ACCESS_DENIED -> R.string.error_access
+    ApiErrorKind.NOT_FOUND -> R.string.error_not_found
+    ApiErrorKind.REJECTED, ApiErrorKind.UNEXPECTED -> R.string.error_unexpected
+}
+
+@StringRes
+fun statusText(status: ListStatus): Int = when (status) {
+    ListStatus.PLANNED -> R.string.list_status_planned
+    ListStatus.WATCHING -> R.string.list_status_watching
+    ListStatus.COMPLETED -> R.string.list_status_completed
+    ListStatus.ON_HOLD -> R.string.list_status_on_hold
+    ListStatus.DROPPED -> R.string.list_status_dropped
+    ListStatus.REWATCHING -> R.string.list_status_rewatching
+}
+
+@StringRes
+fun translationTypeText(type: String): Int = when (type) {
+    "voiceRu" -> R.string.translation_voice_ru
+    "subRu" -> R.string.translation_sub_ru
+    "voiceUk" -> R.string.translation_voice_uk
+    "subUk" -> R.string.translation_sub_uk
+    "voiceEn" -> R.string.translation_voice_en
+    "subEn" -> R.string.translation_sub_en
+    "subJa" -> R.string.translation_sub_ja
+    "raw" -> R.string.translation_raw
+    else -> R.string.translation_voice_other
+}
