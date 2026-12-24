@@ -12,6 +12,7 @@ import io.github.m201200.anime365.core.auth.Account
 import java.net.URI
 
 private const val KIDS_GENRE_ID = 15
+private const val SERIES_IDS_PER_REQUEST = 400
 
 data class Video(val qualities: List<VideoQuality>, val assUrl: String?, val vttUrl: String?)
 
@@ -37,6 +38,11 @@ class Catalog(private val api: AnimeApi, private val account: Account) {
         apiCall { api.translations(feed = "recent", limit = MAX_PAGE_SIZE) }
 
     suspend fun series(id: Int): Series = apiCall { api.series(id) }
+
+    suspend fun episodeTotals(seriesIds: List<Int>): Map<Int, Int> =
+        seriesIds.chunked(SERIES_IDS_PER_REQUEST).flatMap { ids ->
+            apiCall { api.seriesList(ids = ids, limit = ids.size, fields = "id,numberOfEpisodes") }
+        }.associate { it.id to it.numberOfEpisodes }
 
     suspend fun episode(id: Int): Episode = apiCall { api.episode(id) }
 

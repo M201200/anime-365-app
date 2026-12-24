@@ -14,6 +14,7 @@ import io.github.m201200.anime365.shared.catalog.withGenres
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.home.newEpisodes
 import io.github.m201200.anime365.shared.home.newestFirst
+import io.github.m201200.anime365.shared.list.sortedByTitle
 import io.github.m201200.anime365.shared.series.isWatched
 import java.time.LocalDate
 import java.time.Period
@@ -57,6 +58,16 @@ class RulesTest {
             WatchNextItem(Episode(id), ListSeries(id), displayDate = DisplayDate(date = date))
         val items = listOf(item(1, "2026-10-23"), item(2, "2025-05-07"), item(3, "2026-12-09"), item(4, "2026-10-23"))
         assertEquals(listOf(3, 1, 4, 2), newestFirst(items).map { it.episode.id })
+    }
+
+    @Test
+    fun listIsSortedByRussianAlphabet() {
+        val titles = listOf("Яблоко", "Name", "ёжик", "Жук", "Ель", "арка")
+        val entries = titles.mapIndexed { id, title -> ListEntry(id, id, series = ListSeries(id, title)) }
+        assertEquals(
+            listOf("арка", "ёжик", "Ель", "Жук", "Яблоко"),
+            sortedByTitle(entries).map { it.series.title } - "Name",
+        )
     }
 
     @Test

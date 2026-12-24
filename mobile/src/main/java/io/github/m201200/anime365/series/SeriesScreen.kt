@@ -81,7 +81,7 @@ fun SeriesScreen(services: AppServices, id: Int, onEpisode: (Int) -> Unit, onBac
                         if (entry == null) {
                             AddToListButton(model.isAdding, model.addError, model::addToList)
                         } else {
-                            ListEntryCard(entry) { model.edit(entry) }
+                            ListEntryCard(entry, series.numberOfEpisodes) { model.edit(entry) }
                         }
                     }
                 }
@@ -158,7 +158,7 @@ private fun AddToListButton(isAdding: Boolean, error: Int?, onAdd: () -> Unit) {
 }
 
 @Composable
-internal fun ListEntryCard(entry: ListEntry, onEdit: () -> Unit) {
+internal fun ListEntryCard(entry: ListEntry, episodeTotal: Int, onEdit: () -> Unit) {
     OutlinedCard(onEdit, Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Row(
             Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
@@ -168,7 +168,7 @@ internal fun ListEntryCard(entry: ListEntry, onEdit: () -> Unit) {
                 entry.status?.let {
                     Text(stringResource(statusText(it)), style = MaterialTheme.typography.titleSmall)
                 }
-                Text(listEntryDetails(entry), style = MaterialTheme.typography.bodySmall)
+                Text(listEntryDetails(entry, episodeTotal), style = MaterialTheme.typography.bodySmall)
                 entry.comment?.let {
                     Text(
                         it,

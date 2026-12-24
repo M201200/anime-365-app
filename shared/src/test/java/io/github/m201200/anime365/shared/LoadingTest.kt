@@ -113,34 +113,4 @@ class LoadingTest {
         assertEquals(listOf(2), pager.items)
         assertFalse(pager.isLoading)
     }
-
-    @Test
-    fun pagerReloadKeepsItemsVisibleAndCoversLoadedPages() = runTest {
-        var shift = 0
-        val pager = Pager(this, {}, { item: Int -> item }) { offset ->
-            delay(10)
-            (offset + shift until offset + shift + PAGE_SIZE).toList()
-        }
-        pager.restart()
-        advanceTimeBy(20)
-        pager.loadMore()
-        advanceTimeBy(20)
-        shift = 1000
-        pager.reload()
-        runCurrent()
-        assertEquals(0, pager.items.first())
-        advanceTimeBy(50)
-        assertEquals(1000, pager.items.first())
-        assertEquals(PAGE_SIZE * 2, pager.items.size)
-    }
-
-    @Test
-    fun pagerReplacesAndRemovesItems() = runTest {
-        val pager = Pager(this, {}, { item: Pair<Int, String> -> item.first }) { listOf(1 to "a", 2 to "b") }
-        pager.restart()
-        runCurrent()
-        pager.replace(1, 1 to "c")
-        pager.replace(2, null)
-        assertEquals(listOf(1 to "c"), pager.items)
-    }
 }

@@ -43,12 +43,70 @@ class UserListTest {
     }
 
     @Test
-    fun filtersEntriesByStatus() = runBlocking {
+    fun parsesEntries() = runBlocking {
         test.replyFile("entries")
-        val entry = userList.entries(ListStatus.ON_HOLD).single()
-        assertEquals("on_hold", test.request().url.queryParameter("status"))
+        val entry = userList.entries().single()
+        assertEquals(TEST_TOKEN, test.request().url.queryParameter("access_token"))
         assertEquals(43686, entry.seriesId)
         assertNull(entry.comment)
+    }
+
+    private fun replyEntries(ids: Iterable<Int>, episodes: Int = 0) = test.reply(
+        ids.joinToString(",", """{"data":[""", "]}") {
+            """{"id":$it,"seriesId":$it,"episodes":$episodes,"series":{"id":$it}}"""
+        },
+    )
+
+    @Test
+    fun entriesLoadEveryPageOnce() = runBlocking {
+        replyEntries(1..100)
+        replyEntries(101..150)
+        assertEquals((1..150).toList(), userList.entries().map { it.seriesId })
+        assertEquals("0", test.request().url.queryParameter("offset"))
+        assertEquals("100", test.request().url.queryParameter("offset"))
+    }
+
+    @Test
+    fun refreshStopsAtUnchangedEntries() = runBlocking {
+        replyEntries(1..100)
+        replyEntries(101..150)
+        userList.entries()
+        replyEntries(listOf(200) + (1..99))
+        assertEquals(listOf(200) + (1..150), userList.entries().map { it.seriesId })
+        assertEquals(3, test.server.requestCount)
+    }
+
+    @Test
+    fun refreshContinuesWhileEverythingChanged() = runBlocking {
+        replyEntries(1..100)
+        replyEntries(101..150)
+        userList.entries()
+        replyEntries(1..100, episodes = 1)
+        replyEntries(101..120)
+        assertEquals((1..120).toList(), userList.entries().map { it.seriesId })
+        assertEquals(4, test.server.requestCount)
+    }
+
+    @Test
+    fun removedEntryDoesNotComeBackAfterRefresh() = runBlocking {
+        replyEntries(1..100)
+        replyEntries(101..150)
+        userList.entries()
+        test.reply("""{"data":{"seriesId":140,"deleted":true}}""")
+        userList.remove(140)
+        replyEntries(1..100)
+        assertEquals((1..150) - 140, userList.entries().map { it.seriesId })
+    }
+
+    @Test
+    fun anotherAccountStartsWithAnEmptyList() = runBlocking {
+        replyEntries(1..100)
+        replyEntries(101..150)
+        userList.entries()
+        test.tokens.write("other")
+        replyEntries(1..100)
+        replyEntries(emptyList())
+        assertEquals((1..100).toList(), userList.entries().map { it.seriesId })
     }
 
     @Test

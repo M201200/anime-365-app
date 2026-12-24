@@ -30,6 +30,8 @@ The home sections are loaded whole with `Loader`, because the API does not repor
 
 `Catalog.newOngoing` fills "Новые онгоинги" with the same list as "Рейтинг новых аниме" on the site: airing TV and ONA series of this and last year that have episodes, without the kids genre. The API has no such list, so the filters were worked out by comparing results on 2026-12-24.
 
+"Мой список" is also loaded whole, because the API sorts it only by last update and the app sorts it by title. `UserList.entries` keeps the last result: a refresh stops at the first page that ends with an unchanged entry, so it usually takes one request. An anime removed on the site may stay visible until the app restarts if it is not among the 100 entries updated last. The list has no episode totals, so `Catalog.episodeTotals` asks for them by ID, up to 400 anime per request, once per app start. The `id[]` parameter it uses is not in the API documentation.
+
 While anime cards load, the home sections, the catalog and the list show the skeletons from `components/Skeletons.kt`, sized like the real cards. Other pages show a spinner.
 
 The phone app shows them with `Loaded` and `PagerStatus` from `components/Loading.kt`, including the "Повторить" button.

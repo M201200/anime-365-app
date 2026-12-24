@@ -14,6 +14,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 class UserList(private val api: AnimeApi, private val account: Account) {
+    private var knownEntries = emptyList<ListEntry>()
+    private var knownEntriesToken: String? = null
+
     suspend fun watchNext(): List<WatchNextItem> {
         val token = account.token()
         val items = mutableListOf<WatchNextItem>()
@@ -24,9 +27,21 @@ class UserList(private val api: AnimeApi, private val account: Account) {
         return items
     }
 
-    suspend fun entries(status: ListStatus? = null, offset: Int = 0): List<ListEntry> {
+    suspend fun entries(): List<ListEntry> {
         val token = account.token()
-        return apiCall { api.listEntries(token, status?.value, offset) }
+        val known = if (token == knownEntriesToken) knownEntries else emptyList()
+        val fresh = mutableListOf<ListEntry>()
+        var unchanged = emptyList<ListEntry>()
+        do {
+            val page = apiCall { api.listEntries(token, fresh.size, MAX_PERSONAL_PAGE_SIZE) }
+            fresh += page
+            val hasMore = page.size == MAX_PERSONAL_PAGE_SIZE
+            val knownPosition = if (hasMore) known.indexOf(page.last()) else -1
+            if (knownPosition >= 0) unchanged = known.drop(knownPosition + 1)
+        } while (hasMore && knownPosition < 0)
+        knownEntries = (fresh + unchanged).distinctBy { it.seriesId }
+        knownEntriesToken = token
+        return knownEntries
     }
 
     suspend fun entry(seriesId: Int): ListEntry? {
@@ -63,5 +78,6 @@ class UserList(private val api: AnimeApi, private val account: Account) {
     suspend fun remove(seriesId: Int) {
         val token = account.token()
         apiCall { api.removeListEntry(seriesId, token) }
+        knownEntries = knownEntries.filterNot { it.seriesId == seriesId }
     }
 }

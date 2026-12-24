@@ -87,8 +87,10 @@ class LiveSiteTest {
     @Test
     fun readsUserList() = runBlocking {
         assertTrue(userList.watchNext().isNotEmpty())
-        assertTrue(userList.entries().isNotEmpty())
-        assertTrue(userList.entries(ListStatus.COMPLETED).all { it.status == ListStatus.COMPLETED })
+        val entries = userList.entries()
+        assertTrue(entries.isNotEmpty())
+        assertEquals(entries, userList.entries())
+        assertEquals(mapOf(TEST_SERIES to 12), catalog.episodeTotals(listOf(TEST_SERIES)))
     }
 
     @Test

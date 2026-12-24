@@ -22,7 +22,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,17 +33,20 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.EpisodeCardSkeleton
-import io.github.m201200.anime365.components.PagerStatus
+import io.github.m201200.anime365.components.Loaded
+import io.github.m201200.anime365.components.MessageBox
 import io.github.m201200.anime365.components.Poster
 import io.github.m201200.anime365.components.episodePosterWidth
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListStatus
-import io.github.m201200.anime365.core.api.PAGE_SIZE
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.list.ListViewModel
+import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.statusText
+
+private const val SKELETON_ROWS = 20
 
 private val statusTabs =
     listOf(ListStatus.WATCHING, ListStatus.PLANNED, ListStatus.COMPLETED, ListStatus.ON_HOLD, ListStatus.DROPPED)
@@ -58,15 +62,13 @@ fun ListScreen(services: AppServices, onSeries: (Int) -> Unit) {
 
     ListContent(
         selected = model.status,
-        entries = model.entries.items,
-        isLoading = model.entries.isLoadingItems,
+        entries = model.entries.state,
+        episodeTotals = model.episodeTotals,
         onSelect = model::select,
+        onRetry = model.entries::refresh,
         onSeries = onSeries,
         onEdit = model::edit,
-    ) {
-        LaunchedEffect(model.entries.items.size, model.entries.isLoading) { model.entries.loadMore() }
-        PagerStatus(model.entries, model.entries.items.isEmpty(), stringResource(R.string.list_empty))
-    }
+    )
     model.editor?.let { ListEditor(it, model::closeEditor) }
 }
 
@@ -93,13 +95,13 @@ fun GuestListScreen(onLogin: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ListContent(
-    selected: ListStatus,
-    entries: List<ListEntry>,
-    isLoading: Boolean,
-    onSelect: (ListStatus) -> Unit,
+    selected: ListStatus?,
+    entries: LoadState<List<ListEntry>>,
+    episodeTotals: Map<Int, Int>,
+    onSelect: (ListStatus?) -> Unit,
+    onRetry: () -> Unit,
     onSeries: (Int) -> Unit,
     onEdit: (ListEntry) -> Unit,
-    footer: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Text(stringResource(R.string.tab_list)) })
@@ -107,28 +109,65 @@ internal fun ListContent(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(statusTabs) { status ->
+            items(listOf(null) + statusTabs) { status ->
                 FilterChip(
                     selected = status == selected,
                     onClick = { onSelect(status) },
-                    label = { Text(stringResource(statusText(status))) },
+                    label = { Text(stringResource(status?.let(::statusText) ?: R.string.list_all)) },
                 )
             }
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
-            items(entries, key = { it.seriesId }) { entry ->
-                ListRow(entry, { onSeries(entry.seriesId) }, { onEdit(entry) })
-            }
-            if (isLoading) {
-                items(PAGE_SIZE) { EpisodeCardSkeleton(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
-            }
-            item { footer() }
+        Loaded(entries, onRetry, Modifier.fillMaxSize(), loading = { ListSkeleton() }) { loaded ->
+            key(selected) { ListRows(selected, loaded, episodeTotals, onSeries, onEdit) }
         }
     }
 }
 
 @Composable
-private fun ListRow(entry: ListEntry, onClick: () -> Unit, onEdit: () -> Unit) {
+private fun ListSkeleton() {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp), userScrollEnabled = false) {
+        items(SKELETON_ROWS) { EpisodeCardSkeleton(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+    }
+}
+
+@Composable
+private fun ListRows(
+    selected: ListStatus?,
+    entries: List<ListEntry>,
+    episodeTotals: Map<Int, Int>,
+    onSeries: (Int) -> Unit,
+    onEdit: (ListEntry) -> Unit,
+) {
+    val sections = remember(entries) {
+        val statuses = if (selected == null) statusTabs + ListStatus.REWATCHING else listOf(selected)
+        statuses
+            .map { status -> status to entries.filter { it.status == status } }
+            .filter { (_, sectionEntries) -> sectionEntries.isNotEmpty() }
+    }
+    if (sections.isEmpty()) {
+        MessageBox(stringResource(R.string.list_empty), Modifier.fillMaxSize())
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
+        sections.forEach { (status, sectionEntries) ->
+            if (selected == null) {
+                item(key = status) {
+                    Text(
+                        stringResource(statusText(status)),
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+            }
+            items(sectionEntries, key = { it.seriesId }) { entry ->
+                ListRow(entry, episodeTotals[entry.seriesId] ?: 0, { onSeries(entry.seriesId) }, { onEdit(entry) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun ListRow(entry: ListEntry, episodeTotal: Int, onClick: () -> Unit, onEdit: () -> Unit) {
     Row(
         Modifier.clickable(onClick = onClick).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -138,7 +177,7 @@ private fun ListRow(entry: ListEntry, onClick: () -> Unit, onEdit: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(entry.series.displayTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                listEntryDetails(entry),
+                listEntryDetails(entry, episodeTotal),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -148,7 +187,11 @@ private fun ListRow(entry: ListEntry, onClick: () -> Unit, onEdit: () -> Unit) {
 }
 
 @Composable
-internal fun listEntryDetails(entry: ListEntry): String {
-    val episodes = stringResource(R.string.list_episodes, entry.episodes)
+internal fun listEntryDetails(entry: ListEntry, episodeTotal: Int): String {
+    val episodes = if (episodeTotal > 0) {
+        stringResource(R.string.list_episodes_of_total, entry.episodes, episodeTotal)
+    } else {
+        stringResource(R.string.list_episodes, entry.episodes)
+    }
     return if (entry.score > 0) "$episodes · ★ ${entry.score}" else episodes
 }

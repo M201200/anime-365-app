@@ -64,7 +64,7 @@ fun CatalogScreen(services: AppServices, onSeries: (Int) -> Unit) {
             onGenres = { isGenreSheetOpen = true },
             onToggleView = model::toggleView,
         )
-        SeriesGrid(model.series, model.isShownAsCards, model.pages.isLoadingItems, onSeries) {
+        SeriesGrid(model.series, model.isShownAsCards, model.pages.isLoading, onSeries) {
             LaunchedEffect(model.pages.items.size, model.pages.isLoading) { model.loadMore() }
             if (model.isPaused) {
                 OutlinedButton(model::searchFurther, Modifier.fillMaxWidth()) {

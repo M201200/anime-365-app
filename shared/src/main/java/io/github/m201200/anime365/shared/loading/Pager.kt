@@ -24,8 +24,7 @@ class Pager<T>(
         private set
     var isComplete by mutableStateOf(false)
         private set
-    val isLoadingItems: Boolean
-        get() = isLoading && (items.isEmpty() || !isComplete)
+
     private var offset = 0
     private var job: Job? = null
 
@@ -44,26 +43,6 @@ class Pager<T>(
     }
 
     fun retry() = launch { loadNext() }
-
-    fun reload() {
-        val previousOffset = offset
-        launch {
-            var fresh = emptyList<T>()
-            var next = 0
-            do {
-                val page = loadPage(next)
-                fresh = fresh + page
-                next += PAGE_SIZE
-            } while (page.size == PAGE_SIZE && next < previousOffset)
-            items = fresh.distinctBy(id)
-            offset = next
-            isComplete = fresh.size < next
-        }
-    }
-
-    fun replace(itemId: Int, item: T?) {
-        items = items.mapNotNull { if (id(it) == itemId) item else it }
-    }
 
     private suspend fun loadNext() {
         val page = loadPage(offset)

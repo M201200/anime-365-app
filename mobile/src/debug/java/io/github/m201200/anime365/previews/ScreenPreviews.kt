@@ -10,6 +10,7 @@ import io.github.m201200.anime365.catalog.GenrePicker
 import io.github.m201200.anime365.catalog.SeriesGrid
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
+import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.episode.EpisodeContent
@@ -116,7 +117,9 @@ private fun GenresPreview() = PreviewTheme { GenrePicker(initial = setOf(8), onA
 @Preview(locale = "ru")
 @Composable
 private fun SeriesPreview() = PreviewTheme {
-    SeriesContent(sampleSeries[0], sampleEntries[1], onEpisode = {}) { ListEntryCard(sampleEntries[1]) {} }
+    SeriesContent(sampleSeries[0], sampleEntries[1], onEpisode = {}) {
+        ListEntryCard(sampleEntries[1], episodeTotal = 12) {}
+    }
 }
 
 @Preview(locale = "ru")
@@ -128,14 +131,29 @@ private fun EpisodePreview() = PreviewTheme {
 @Preview(locale = "ru")
 @Composable
 private fun ListPreview() = PreviewTheme {
+    ListSample(
+        LoadState.Ready(
+            sampleEntries.mapIndexed { index, entry ->
+                if (index < 3) entry else entry.copy(status = ListStatus.PLANNED, episodes = 0)
+            },
+        ),
+    )
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun ListLoadingPreview() = PreviewTheme { ListSample(LoadState.Loading) }
+
+@Composable
+private fun ListSample(entries: LoadState<List<ListEntry>>) {
     ListContent(
-        ListStatus.WATCHING,
-        sampleEntries,
-        isLoading = true,
+        selected = null,
+        entries = entries,
+        episodeTotals = mapOf(1 to 12, 2 to 24, 4 to 13, 5 to 1),
         onSelect = {},
+        onRetry = {},
         onSeries = {},
         onEdit = {},
-        footer = {},
     )
 }
 

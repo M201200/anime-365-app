@@ -89,6 +89,7 @@
 
     <string name="list_add">Добавить в список</string>
     <string name="list_edit">Изменить</string>
+    <string name="list_all">Все</string>
     <string name="list_status_planned">Запланировано</string>
     <string name="list_status_watching">Смотрю</string>
     <string name="list_status_completed">Просмотрено</string>
@@ -98,6 +99,7 @@
     <string name="list_score">Оценка: %1$s</string>
     <string name="list_no_score">нет</string>
     <string name="list_episodes">Просмотрено серий: %1$d</string>
+    <string name="list_episodes_of_total">Просмотрено серий: %1$d / %2$d</string>
     <string name="list_less">Меньше</string>
     <string name="list_more">Больше</string>
     <string name="list_comment">Заметка</string>

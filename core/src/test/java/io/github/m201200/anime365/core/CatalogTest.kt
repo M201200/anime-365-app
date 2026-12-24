@@ -44,6 +44,15 @@ class CatalogTest {
     }
 
     @Test
+    fun episodeTotalsAreAskedInOneRequest() = runBlocking {
+        test.reply("""{"data":[{"id":1,"numberOfEpisodes":12},{"id":2}]}""")
+        assertEquals(mapOf(1 to 12, 2 to 0), catalog.episodeTotals(listOf(1, 2, 3)))
+        val url = test.request().url
+        assertEquals(listOf("1", "2", "3"), url.queryParameterValues("id[]"))
+        assertEquals("3", url.queryParameter("limit"))
+    }
+
+    @Test
     fun parsesSeries() = runBlocking {
         test.replyFile("series")
         val series = catalog.series(43686)

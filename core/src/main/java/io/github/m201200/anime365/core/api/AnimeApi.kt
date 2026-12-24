@@ -34,6 +34,7 @@ interface AnimeApi {
     suspend fun seriesList(
         @Query("query") query: String? = null,
         @Query("chips") chips: String? = null,
+        @Query("id[]") ids: List<Int>? = null,
         @Query("offset") offset: Int = 0,
         @Query("limit") limit: Int = PAGE_SIZE,
         @Query("fields") fields: String = SERIES_LIST_FIELDS,
@@ -72,7 +73,6 @@ interface AnimeApi {
     @GET("me/anime-list")
     suspend fun listEntries(
         @Query("access_token") token: String,
-        @Query("status") status: String? = null,
         @Query("offset") offset: Int = 0,
         @Query("limit") limit: Int = PAGE_SIZE,
     ): ApiResponse<List<ListEntry>>
