@@ -1,6 +1,5 @@
 package io.github.m201200.anime365.shared
 
-import io.github.m201200.anime365.core.api.DisplayDate
 import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.Link
 import io.github.m201200.anime365.core.api.ListEntry
@@ -9,14 +8,12 @@ import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.core.api.VideoQuality
-import io.github.m201200.anime365.core.api.WatchNextItem
 import io.github.m201200.anime365.core.api.genres
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.episode.preferredQuality
 import io.github.m201200.anime365.shared.episode.preferredTranslation
 import io.github.m201200.anime365.shared.episode.preferredType
 import io.github.m201200.anime365.shared.home.newEpisodes
-import io.github.m201200.anime365.shared.home.newestFirst
 import io.github.m201200.anime365.shared.list.sortedByTitle
 import io.github.m201200.anime365.shared.series.isWatched
 import io.github.m201200.anime365.shared.series.nextEpisode
@@ -54,14 +51,6 @@ class RulesTest {
         assertEquals("11:18", episode.uploadTime)
         assertEquals("", Episode(1).uploadDate)
         assertEquals("", Episode(1).uploadTime)
-    }
-
-    @Test
-    fun watchNextStartsWithTheNewestDate() {
-        fun item(id: Int, date: String) =
-            WatchNextItem(Episode(id), ListSeries(id), displayDate = DisplayDate(date = date))
-        val items = listOf(item(1, "2026-10-23"), item(2, "2025-05-07"), item(3, "2026-12-09"), item(4, "2026-10-23"))
-        assertEquals(listOf(3, 1, 4, 2), newestFirst(items).map { it.episode.id })
     }
 
     @Test

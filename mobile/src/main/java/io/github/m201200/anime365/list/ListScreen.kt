@@ -46,6 +46,7 @@ import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.list.ListViewModel
+import io.github.m201200.anime365.shared.list.listEntryDetails
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.statusText
 import io.github.m201200.anime365.shared.withColoredStars
@@ -196,17 +197,4 @@ private fun ListRow(entry: ListEntry, episodeTotal: Int, onClick: () -> Unit) {
             )
         }
     }
-}
-
-@Composable
-internal fun listEntryDetails(entry: ListEntry, episodeTotal: Int): String {
-    val episodes = episodesText(entry.episodes, episodeTotal)
-    return if (entry.score > 0) "$episodes · ★ ${entry.score}" else episodes
-}
-
-@Composable
-internal fun episodesText(episodes: Int, total: Int): String = if (total > 0) {
-    stringResource(R.string.list_episodes_of_total, episodes, total)
-} else {
-    stringResource(R.string.list_episodes, episodes)
 }

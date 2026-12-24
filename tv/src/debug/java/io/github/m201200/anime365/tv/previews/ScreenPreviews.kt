@@ -5,6 +5,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.ModalNavigationDrawer
 import androidx.tv.material3.rememberDrawerState
+import io.github.m201200.anime365.core.api.Description
 import io.github.m201200.anime365.core.api.DisplayDate
 import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.ListSeries
@@ -18,6 +19,9 @@ import io.github.m201200.anime365.tv.home.HomeContent
 import io.github.m201200.anime365.tv.login.LoginContent
 import io.github.m201200.anime365.tv.navigation.Menu
 import io.github.m201200.anime365.tv.navigation.Page
+import io.github.m201200.anime365.tv.series.SeriesActions
+import io.github.m201200.anime365.tv.series.SeriesContent
+import io.github.m201200.anime365.tv.series.SeriesSkeleton
 
 private const val TV_SCREEN = "spec:width=960dp,height=540dp,dpi=320"
 
@@ -33,11 +37,27 @@ private val ongoing = List(8) {
     Series(
         id = it,
         genres = genres.take(it + 1),
-        titles = mapOf("ru" to "Ван-Пис"),
+        titles = mapOf("romaji" to "One Piece", "ru" to "Ван-Пис"),
         season = "Осень 1999",
         myAnimeListScore = 8.7,
     )
 }
+
+private val series = ongoing.last().copy(
+    type = "tv",
+    typeTitle = "ТВ сериал",
+    numberOfEpisodes = 12,
+    descriptions = listOf(Description(value = "Монки Д. Луффи отправляется на поиски сокровища. ".repeat(12))),
+    episodes = List(12) {
+        Episode(
+            id = it,
+            episodeFull = "${it + 1} серия",
+            episodeInt = it + 1.0,
+            episodeType = "tv",
+            isActive = 1,
+        )
+    },
+)
 
 @Preview(device = TV_SCREEN)
 @Composable
@@ -56,6 +76,18 @@ private fun HomePreview() = TvTheme {
 private fun HomeLoadingPreview() = TvTheme {
     HomeContent(LoadState.Ready(emptyList()), LoadState.Loading, LoadState.Loading, {}, {}, {}, {})
 }
+
+@Preview(device = TV_SCREEN)
+@Composable
+private fun SeriesPreview() = TvTheme {
+    SeriesContent(series, entry = null, hasActions = true, onEpisode = {}) {
+        SeriesActions(series, entry = null, isAdding = false, addError = null, onEpisode = {}, onAdd = {})
+    }
+}
+
+@Preview(device = TV_SCREEN)
+@Composable
+private fun SeriesLoadingPreview() = TvTheme { SeriesSkeleton() }
 
 @Preview(device = TV_SCREEN)
 @Composable

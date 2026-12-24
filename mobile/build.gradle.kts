@@ -47,8 +47,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.navigation)
-    implementation(libs.androidx.media3.ui)
-    implementation(libs.androidx.media3.ui.compose)
     implementation(libs.androidx.navigation.runtime)
     implementation(libs.androidx.navigation.ui)
     implementation(libs.androidx.compose.material.icons.core)

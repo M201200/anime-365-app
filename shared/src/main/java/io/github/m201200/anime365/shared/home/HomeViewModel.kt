@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.m201200.anime365.core.api.Translation
-import io.github.m201200.anime365.core.api.WatchNextItem
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.loading.Loader
 import java.time.LocalDate
@@ -25,7 +24,7 @@ class HomeViewModel(services: AppServices) : ViewModel() {
 
     val watchNext =
         if (session.isSignedIn) {
-            Loader(viewModelScope, session::verify) { newestFirst(core.userList.watchNext()) }
+            Loader(viewModelScope, session::verify) { core.userList.watchNext() }
         } else {
             null
         }
@@ -63,9 +62,6 @@ class HomeViewModel(services: AppServices) : ViewModel() {
         recent.refresh()
     }
 }
-
-internal fun newestFirst(items: List<WatchNextItem>): List<WatchNextItem> =
-    items.sortedByDescending { it.displayDate.date }
 
 internal fun newEpisodes(feed: List<Translation>): List<Translation> {
     val feedStart = feed.minOfOrNull { it.activeDateTime }.orEmpty()

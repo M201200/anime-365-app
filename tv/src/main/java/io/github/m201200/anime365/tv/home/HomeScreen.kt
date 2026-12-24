@@ -30,6 +30,7 @@ import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.home.HomeViewModel
 import io.github.m201200.anime365.shared.loading.LoadState
+import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.rating
 import io.github.m201200.anime365.shared.uploadDate
 import io.github.m201200.anime365.shared.uploadTime
@@ -198,6 +199,7 @@ private fun WatchNextCard(item: WatchNextItem, onEpisode: (Int) -> Unit, modifie
     PosterCard(
         posterUrl = item.series.posterUrl,
         title = item.series.displayTitle,
+        originalTitle = item.series.originalTitle,
         details = listOf(item.episode.episodeFull, item.displayDate.text),
         onClick = { onEpisode(item.episode.id) },
         modifier = modifier,
@@ -209,6 +211,7 @@ private fun OngoingCard(series: Series, onSeries: (Int) -> Unit, modifier: Modif
     PosterCard(
         posterUrl = series.posterUrl,
         title = series.displayTitle,
+        originalTitle = series.originalTitle,
         details = listOf(listOfNotNull(series.rating?.let { "★ $it" }, series.season).joinToString(" · ")),
         onClick = { onSeries(series.id) },
         modifier = modifier,
@@ -221,6 +224,7 @@ private fun RecentCard(translation: Translation, uploaded: String, onEpisode: (I
     PosterCard(
         posterUrl = translation.series?.posterUrl.orEmpty(),
         title = translation.series?.displayTitle.orEmpty(),
+        originalTitle = translation.series?.originalTitle.orEmpty(),
         details = listOf(translation.episode?.episodeFull.orEmpty(), uploaded),
         onClick = { onEpisode(translation.episodeId) },
         modifier = modifier,

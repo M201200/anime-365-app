@@ -31,12 +31,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.episode.NORMAL_SUBTITLE_SIZE
+import io.github.m201200.anime365.shared.episode.SUBTITLE_OFFSET_STEP_MS
+import io.github.m201200.anime365.shared.episode.SUBTITLE_SIZE_STEP
+import io.github.m201200.anime365.shared.episode.subtitleSizes
 import io.github.m201200.anime365.shared.offsetSeconds
-
-private const val OFFSET_STEP_MS = 100L
-private const val SIZE_STEP = 10
-private const val DEFAULT_SIZE = 100
-private val sizes = 50..200
 
 class SubtitleOptions(
     val isShown: Boolean,
@@ -94,37 +93,37 @@ internal fun SubtitleMenuContent(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            IconButton({ onOffset(offsetMs - OFFSET_STEP_MS) }, enabled = isShown) {
+            IconButton({ onOffset(offsetMs - SUBTITLE_OFFSET_STEP_MS) }, enabled = isShown) {
                 Icon(
                     painterResource(R.drawable.player_minus),
                     stringResource(R.string.player_subtitles_earlier),
                     Modifier.size(24.dp),
                 )
             }
-            IconButton({ onOffset(offsetMs + OFFSET_STEP_MS) }, enabled = isShown) {
+            IconButton({ onOffset(offsetMs + SUBTITLE_OFFSET_STEP_MS) }, enabled = isShown) {
                 Icon(Icons.Default.Add, stringResource(R.string.player_subtitles_later))
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.player_subtitles_size, size), Modifier.weight(1f))
-            IconButton({ onSize(size - SIZE_STEP) }, enabled = isShown && size > sizes.first) {
+            IconButton({ onSize(size - SUBTITLE_SIZE_STEP) }, enabled = isShown && size > subtitleSizes.first) {
                 Icon(
                     painterResource(R.drawable.player_minus),
                     stringResource(R.string.player_subtitles_smaller),
                     Modifier.size(24.dp),
                 )
             }
-            IconButton({ onSize(size + SIZE_STEP) }, enabled = isShown && size < sizes.last) {
+            IconButton({ onSize(size + SUBTITLE_SIZE_STEP) }, enabled = isShown && size < subtitleSizes.last) {
                 Icon(Icons.Default.Add, stringResource(R.string.player_subtitles_larger))
             }
         }
         PlainButton(
             onClick = {
                 onOffset(0)
-                onSize(DEFAULT_SIZE)
+                onSize(NORMAL_SUBTITLE_SIZE)
             },
             modifier = Modifier.align(Alignment.End),
-            enabled = isShown && (offsetMs != 0L || size != DEFAULT_SIZE),
+            enabled = isShown && (offsetMs != 0L || size != NORMAL_SUBTITLE_SIZE),
         ) {
             Text(stringResource(R.string.filter_reset))
         }

@@ -113,6 +113,7 @@
     <string name="series_less">Свернуть</string>
     <string name="series_start">Начать просмотр</string>
     <string name="series_continue">Продолжить просмотр</string>
+    <string name="series_description">Описание</string>
     <string name="series_description_source">Источник: %1$s</string>
     <string name="series_other_titles">Другие названия</string>
     <string name="series_links">Ссылки</string>
@@ -124,6 +125,7 @@
     <string name="episode_no_translations">Переводов пока нет</string>
     <string name="player_play">Смотреть</string>
     <string name="player_resume">Продолжить с %1$s</string>
+    <string name="player_resume_with_ok">OK — продолжить с %1$s</string>
     <string name="player_dismiss_resume">Смотреть с начала</string>
     <string name="player_pause">Пауза</string>
     <string name="player_back_10">Назад на 10 секунд</string>
@@ -140,6 +142,9 @@
     <string name="player_subtitles_earlier">Субтитры раньше</string>
     <string name="player_subtitles_later">Субтитры позже</string>
     <string name="player_subtitles_failed">Не удалось загрузить субтитры</string>
+    <string name="player_translations">Переводы</string>
+    <string name="player_choose_translation">Выбрать перевод</string>
+    <string name="player_quality">Качество</string>
     <string name="player_controls">Показать или скрыть управление</string>
     <string name="player_position">Позиция</string>
     <string name="player_guest">Войдите в аккаунт, чтобы смотреть</string>

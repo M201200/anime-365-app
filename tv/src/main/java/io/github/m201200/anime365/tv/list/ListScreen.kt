@@ -17,6 +17,7 @@ import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.list.ListViewModel
 import io.github.m201200.anime365.shared.loading.LoadState
+import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.statusText
 import io.github.m201200.anime365.tv.components.PosterCard
 import io.github.m201200.anime365.tv.components.PosterGrid
@@ -74,6 +75,7 @@ internal fun ListContent(
         PosterCard(
             posterUrl = entry.series.posterUrl,
             title = entry.series.displayTitle,
+            originalTitle = entry.series.originalTitle,
             details = listOf(if (entry.score > 0) "$episodes · ★ ${entry.score}" else episodes),
             onClick = { onSeries(entry.seriesId) },
             modifier = modifier,

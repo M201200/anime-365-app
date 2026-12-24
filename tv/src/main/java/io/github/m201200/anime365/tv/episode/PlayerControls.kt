@@ -1,0 +1,282 @@
+package io.github.m201200.anime365.tv.episode
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import io.github.m201200.anime365.core.api.Episode
+import io.github.m201200.anime365.core.api.Series
+import io.github.m201200.anime365.core.api.Translation
+import io.github.m201200.anime365.shared.Palette
+import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.displayTitle
+import io.github.m201200.anime365.shared.episode.EpisodePage
+import io.github.m201200.anime365.shared.episode.EpisodePlayer
+import io.github.m201200.anime365.shared.playbackTime
+import io.github.m201200.anime365.shared.translationTypeText
+import io.github.m201200.anime365.tv.components.PlainButton
+import io.github.m201200.anime365.tv.components.ghostButtonColors
+
+private val buttonHeight = 40.dp
+private val iconSize = 24.dp
+private val shade = Color.Black.copy(alpha = 0.85f)
+
+internal enum class PlayerControl(val panel: PlayerPanel? = null) {
+    TIME_BAR,
+    PLAY,
+    TRANSLATIONS(PlayerPanel.TRANSLATIONS),
+    SUBTITLES(PlayerPanel.SUBTITLES),
+    QUALITY(PlayerPanel.QUALITY),
+}
+
+internal fun Modifier.playerPadding() = padding(horizontal = 48.dp, vertical = 24.dp)
+
+internal fun Modifier.bottomShade() = background(
+    Brush.verticalGradient(0f to Color.Transparent, 0.5f to shade, 1f to Color.Black),
+).padding(top = 40.dp)
+
+@Composable
+internal fun PlayerTitle(series: Series?, episode: Episode?, modifier: Modifier = Modifier) {
+    Column(modifier.playerPadding(), Arrangement.spacedBy(4.dp)) {
+        Text(
+            series?.displayTitle.orEmpty(),
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            listOfNotNull(episode?.episodeFull, episode?.episodeTitle?.takeIf { it.isNotBlank() }).joinToString(" · "),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+internal fun PlayerControls(
+    player: EpisodePlayer,
+    series: Series?,
+    page: EpisodePage?,
+    translation: Translation?,
+    targetMs: Long?,
+    lastControl: PlayerControl,
+    onLastControl: (PlayerControl) -> Unit,
+    onTimeBarFocus: (Boolean) -> Unit,
+    onTogglePlaying: () -> Unit,
+    onEpisode: (Episode) -> Unit,
+    onPanel: (PlayerPanel) -> Unit,
+) {
+    var isTimeBarFocused by remember { mutableStateOf(false) }
+    var isResumeFocused by remember { mutableStateOf(false) }
+    val focuses = remember { PlayerControl.entries.associateWith { FocusRequester() } }
+    val resumeFocus = remember { FocusRequester() }
+    val canResume = player.resumeMs > 0
+    val wasResumeFocused = remember(canResume) { isResumeFocused }
+    val controls = PlayerControl.entries.filter {
+        when (it.panel) {
+            null -> true
+            PlayerPanel.TRANSLATIONS -> translation != null
+            PlayerPanel.SUBTITLES -> player.hasSubtitles
+            PlayerPanel.QUALITY -> player.heights.isNotEmpty()
+        }
+    }
+    fun rememberedAs(control: PlayerControl) = Modifier.onFocusChanged { if (it.isFocused) onLastControl(control) }
+
+    LaunchedEffect(page?.episode?.id) {
+        withFrameNanos {}
+        focuses.getValue(if (lastControl in controls) lastControl else PlayerControl.TIME_BAR).requestFocus()
+    }
+    LaunchedEffect(canResume) {
+        withFrameNanos {}
+        if (canResume && lastControl == PlayerControl.TIME_BAR) {
+            resumeFocus.requestFocus()
+        } else if (!canResume && wasResumeFocused) {
+            focuses.getValue(PlayerControl.TIME_BAR).requestFocus()
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        PlayerTitle(
+            series,
+            page?.episode,
+            Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(shade, Color.Transparent))),
+        )
+        Column(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().bottomShade().playerPadding(),
+            Arrangement.spacedBy(12.dp),
+        ) {
+            if (player.haveSubtitlesFailed && player.showsSubtitles) {
+                Text(stringResource(R.string.player_subtitles_failed), color = MaterialTheme.colorScheme.error)
+            }
+            if (canResume) {
+                PlainButton(
+                    player::resume,
+                    rememberedAs(PlayerControl.TIME_BAR)
+                        .height(buttonHeight)
+                        .focusRequester(resumeFocus)
+                        .onFocusChanged { isResumeFocused = it.isFocused },
+                ) { Text(stringResource(R.string.player_resume, playbackTime(player.resumeMs))) }
+            }
+            TimeBar(
+                player.positionMs,
+                player.durationMs,
+                targetMs,
+                isTimeBarFocused,
+                rememberedAs(PlayerControl.TIME_BAR)
+                    .focusRequester(focuses.getValue(PlayerControl.TIME_BAR))
+                    .onFocusChanged {
+                        isTimeBarFocused = it.isFocused
+                        onTimeBarFocus(it.isFocused)
+                    }
+                    .focusProperties { down = focuses.getValue(PlayerControl.PLAY) }
+                    .focusable(),
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                page?.previous?.let { episode ->
+                    ControlButton({ onEpisode(episode) }, rememberedAs(PlayerControl.TIME_BAR)) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            stringResource(R.string.episode_previous),
+                            Modifier.size(iconSize),
+                        )
+                        ButtonText(episode.episodeFull)
+                    }
+                }
+                ControlButton(
+                    onTogglePlaying,
+                    rememberedAs(PlayerControl.PLAY).focusRequester(focuses.getValue(PlayerControl.PLAY)),
+                ) {
+                    Icon(
+                        painterResource(if (player.isPlaying) R.drawable.player_pause else R.drawable.player_play),
+                        stringResource(if (player.isPlaying) R.string.player_pause else R.string.player_play),
+                        Modifier.size(iconSize),
+                    )
+                }
+                page?.next?.let { episode ->
+                    ControlButton({ onEpisode(episode) }, rememberedAs(PlayerControl.TIME_BAR)) {
+                        ButtonText(episode.episodeFull)
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            stringResource(R.string.episode_next),
+                            Modifier.size(iconSize),
+                        )
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                controls.forEach { control ->
+                    val panel = control.panel ?: return@forEach
+                    ControlButton(
+                        { onPanel(panel) },
+                        rememberedAs(control).focusRequester(focuses.getValue(control)),
+                    ) { PanelButtonContent(panel, translation, player.height) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.PanelButtonContent(panel: PlayerPanel, translation: Translation?, height: Int) {
+    when (panel) {
+        PlayerPanel.TRANSLATIONS -> if (translation != null) {
+            val type = stringResource(translationTypeText(translation.type))
+            ButtonText(
+                listOf(type, translation.authorsSummary).filter { it.isNotBlank() }.joinToString(" · "),
+                Modifier.widthIn(max = 240.dp),
+            )
+        }
+
+        PlayerPanel.SUBTITLES -> Icon(
+            painterResource(R.drawable.player_subtitles),
+            stringResource(R.string.player_subtitles),
+            Modifier.size(iconSize),
+        )
+
+        PlayerPanel.QUALITY -> ButtonText("${height}p")
+    }
+}
+
+@Composable
+private fun ControlButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    PlainButton(
+        onClick = onClick,
+        modifier = modifier.height(buttonHeight),
+        colors = ghostButtonColors(),
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun ButtonText(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+internal fun TimeBar(
+    positionMs: Long,
+    durationMs: Long,
+    targetMs: Long?,
+    isFocused: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val shownMs = targetMs ?: positionMs
+    val share = if (durationMs > 0) (shownMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+    Row(modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        Text(playbackTime(shownMs), style = MaterialTheme.typography.titleMedium)
+        Canvas(Modifier.weight(1f).height(20.dp)) {
+            val thickness = (if (isFocused) 6.dp else 4.dp).toPx()
+            val end = Offset(size.width * share, center.y)
+            drawLine(Palette.outline, Offset(0f, center.y), Offset(size.width, center.y), thickness, StrokeCap.Round)
+            drawLine(Palette.accent, Offset(0f, center.y), end, thickness, StrokeCap.Round)
+            if (isFocused) drawCircle(Color.White, 8.dp.toPx(), end)
+        }
+        Text(playbackTime(durationMs), style = MaterialTheme.typography.titleMedium)
+    }
+}

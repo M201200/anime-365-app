@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.ModalNavigationDrawer
@@ -34,9 +35,13 @@ import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.tv.components.Message
 import io.github.m201200.anime365.tv.components.MessageWithButton
+import io.github.m201200.anime365.tv.episode.EpisodeScreen
 import io.github.m201200.anime365.tv.home.HomeScreen
 import io.github.m201200.anime365.tv.list.ListScreen
+import io.github.m201200.anime365.tv.series.SeriesScreen
 import kotlinx.coroutines.launch
+
+private const val EPISODE_ENTRY = "episode"
 
 @Composable
 fun MainScreen(services: AppServices, onLogin: () -> Unit) {
@@ -53,6 +58,8 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
     var isEntering by remember { mutableStateOf(false) }
     var isExiting by rememberSaveable { mutableStateOf(false) }
     val activity = LocalActivity.current
+    val opened = rememberNavBackStack()
+    val openedFocus = remember { FocusRequester() }
 
     fun open(chosen: Page) {
         page = chosen
@@ -85,21 +92,49 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
         if (chosen == Page.ACCOUNT && !isSignedIn) onLogin() else enter(chosen)
     }
 
+    fun openSeries(id: Int) {
+        if (opened.lastOrNull() != SeriesRoute(id)) opened.add(SeriesRoute(id))
+    }
+
+    fun openEpisode(id: Int) {
+        opened.removeAll { it is EpisodeRoute }
+        opened.add(EpisodeRoute(id))
+    }
+
     val pageEntries = Page.entries.filter { it.parent == null }.associateWith { topPage ->
         rememberDecoratedNavEntries(
             listOf<NavKey>(topPage),
             listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
         ) { key ->
-            NavEntry(key) { PageScreen(page, services, onPage = ::openFromHome, onLogin) }
+            NavEntry(key) {
+                PageScreen(page, services, ::openFromHome, ::openSeries, ::openEpisode, onLogin)
+            }
         }
     }
+    val openedEntries = rememberDecoratedNavEntries(
+        opened,
+        listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+    ) { route ->
+        if (route is EpisodeRoute) {
+            NavEntry(route, EPISODE_ENTRY) {
+                EpisodeScreen(services, route.id, ::openEpisode, onLogin)
+            }
+        } else {
+            NavEntry(route) { SeriesScreen(services, (route as SeriesRoute).id, ::openEpisode) }
+        }
+    }
+    val openedEntry = openedEntries.lastOrNull()
 
-    LaunchedEffect(Unit) { screenFocus.requestFocus() }
+    LaunchedEffect(openedEntry?.contentKey) {
+        withFrameNanos {}
+        (if (openedEntry == null) screenFocus else openedFocus).requestFocus()
+    }
     LaunchedEffect(isSignedIn) {
         if (!isSignedIn && page.needsAccount) open(page.top)
     }
     BackHandler {
         when {
+            opened.isNotEmpty() -> opened.removeAt(opened.lastIndex)
             isMenuOpen -> isExiting = true
             page.section != null && isOpenedFromHome -> enter(Page.HOME)
             else -> openMenu()
@@ -107,6 +142,10 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
     }
     if (isExiting) ExitDialog(onExit = { activity?.finish() }, onDismiss = { isExiting = false })
 
+    if (openedEntry != null) {
+        Box(Modifier.fillMaxSize().focusRequester(openedFocus).focusGroup()) { openedEntry.Content() }
+        return
+    }
     ModalNavigationDrawer(
         modifier = Modifier.onPreviewKeyEvent { isEntering },
         drawerState = drawerState,
@@ -131,18 +170,25 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
 }
 
 @Composable
-private fun PageScreen(page: Page, services: AppServices, onPage: (Page) -> Unit, onLogin: () -> Unit) {
+private fun PageScreen(
+    page: Page,
+    services: AppServices,
+    onPage: (Page) -> Unit,
+    onSeries: (Int) -> Unit,
+    onEpisode: (Int) -> Unit,
+    onLogin: () -> Unit,
+) {
     val isSignedIn = services.session.isSignedIn
     when {
         page.top == Page.HOME -> HomeScreen(
             services = services,
             section = page.section,
             onSection = { section -> onPage(Page.entries.first { it.section == section }) },
-            onSeries = {},
-            onEpisode = {},
+            onSeries = onSeries,
+            onEpisode = onEpisode,
         )
 
-        page.top == Page.LIST && isSignedIn -> ListScreen(services, page.status, onSeries = {})
+        page.top == Page.LIST && isSignedIn -> ListScreen(services, page.status, onSeries)
 
         else -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             if (page == Page.CATALOG || isSignedIn) {

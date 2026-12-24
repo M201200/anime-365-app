@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -39,7 +40,7 @@ import io.github.m201200.anime365.core.api.Genre
 import io.github.m201200.anime365.shared.genreIcon
 import io.github.m201200.anime365.shared.withColoredStars
 
-private const val POSTER_RATIO = 2f / 3f
+internal const val POSTER_RATIO = 2f / 3f
 private const val FOCUSED_CARD_SCALE = 1.05f
 private const val TITLE_LINES = 2
 private const val SKELETON_COUNT = 7
@@ -55,6 +56,7 @@ private val genreIconSize = 16.dp
 fun PosterCard(
     posterUrl: String,
     title: String,
+    originalTitle: String,
     details: List<String>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -84,12 +86,19 @@ fun PosterCard(
             maxLines = TITLE_LINES,
             overflow = TextOverflow.Ellipsis,
         )
+        Text(
+            originalTitle,
+            Modifier.padding(top = detailsGap),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         details.forEach {
             Text(
                 withColoredStars(it),
                 Modifier.padding(top = detailsGap),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -113,13 +122,16 @@ private fun GenreIcons(genres: List<Genre>, modifier: Modifier) {
 }
 
 @Composable
+internal fun rememberPulse(): State<Float> = rememberInfiniteTransition(label = "skeleton").animateFloat(
+    initialValue = 1f,
+    targetValue = 0.5f,
+    animationSpec = infiniteRepeatable(tween(durationMillis = 800), RepeatMode.Reverse),
+    label = "skeleton alpha",
+)
+
+@Composable
 fun SkeletonRow(detailLines: Int) {
-    val pulse = rememberInfiniteTransition(label = "skeleton").animateFloat(
-        initialValue = 1f,
-        targetValue = 0.5f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 800), RepeatMode.Reverse),
-        label = "skeleton alpha",
-    )
+    val pulse = rememberPulse()
     LazyRow(
         Modifier.graphicsLayer { alpha = pulse.value },
         contentPadding = PaddingValues(start = contentStart, end = contentEnd),
@@ -135,8 +147,8 @@ private fun PosterCardSkeleton(detailLines: Int, isFocusable: Boolean) {
     val typography = MaterialTheme.typography
     val textHeight = with(LocalDensity.current) {
         val title = typography.bodyMedium.lineHeight.toDp() * TITLE_LINES
-        val details = (typography.bodySmall.lineHeight.toDp() + detailsGap) * detailLines
-        titleGap + title + details
+        val originalTitleAndDetails = (typography.bodySmall.lineHeight.toDp() + detailsGap) * (1 + detailLines)
+        titleGap + title + originalTitleAndDetails
     }
     val modifier = Modifier
         .width(cardWidth)

@@ -70,11 +70,11 @@ import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.seasonFilters
 import io.github.m201200.anime365.list.ListEditor
-import io.github.m201200.anime365.list.listEntryDetails
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.list.ListEntryViewModel
+import io.github.m201200.anime365.shared.list.listEntryDetails
 import io.github.m201200.anime365.shared.rating
 import io.github.m201200.anime365.shared.series.SeriesViewModel
 import io.github.m201200.anime365.shared.series.isWatched

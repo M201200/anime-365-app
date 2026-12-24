@@ -36,7 +36,7 @@ The home sections are loaded whole with `Loader`, because the API does not repor
 
 The episode page opens with a translation already selected. `preferredType` takes the type chosen for this anime, then the type chosen last in any anime, then the first available in the default order (`typeOrder`). `preferredTranslation` takes the team chosen for this anime in that type, then the first one. Teams are compared by name without the cast in brackets, because the cast changes between episodes. `Settings` keeps these choices on the device. The types are shown as menus with one open at a time; opening a menu changes nothing until a translation is tapped.
 
-`EpisodePlayer` in `shared` plays the selected translation; `mobile/episode/PlayerArea.kt` and `PlayerControls.kt` draw it, and the TV app will reuse the same class.
+`EpisodePlayer` in `shared` plays the selected translation; `mobile/episode/PlayerArea.kt` and `PlayerControls.kt` draw it on the phone, `tv/episode` on the TV. `shared/episode/VideoWithSubtitles.kt` puts the picture and VTT subtitles on the screen in both.
 
 - Video links are signed, so they are requested only when the user presses play, opens the quality menu (play then reuses that answer for ten minutes), changes the translation or presses "Повторить". Changing the quality reuses them.
 - The player has no subtitle delay, so the offset is applied by writing a copy of the cached subtitle file with changed times and starting the player again at the same position. The size of ASS subtitles is changed the same way, only in styles whose lines are mostly not positioned, so signs stay in place; VTT is resized by `SubtitleView`. The offset is kept per translation; size and hiding are settings for all videos.
@@ -55,6 +55,8 @@ The phone app shows them with `Loaded` and `PagerStatus` from `components/Loadin
 ## Where to find a feature
 
 Each feature has a folder with the same name in `shared` and `mobile`:
+
+Screens of the TV app are in the same folders of `tv`.
 
 | Feature | View model | Screen |
 |---|---|---|
@@ -101,6 +103,10 @@ The screens in `tv` use the same view models as the phone, drawn with `androidx.
 - `navigation/MainScreen.kt` holds the menu and the selected page. The items above the profile scroll when they do not fit. Up and down only move the focus and unfold nested items; OK or right opens the page, so pages that are only passed over send no requests. Only left on the leftmost item and Back open the menu, so it never takes the focus while content is being replaced; left closes it without changing the page. Back in the open menu asks before leaving the app. A section opened with its button on Главная goes back to Главная.
 - `components/PosterGrid.kt` draws every full list of posters; `home/HomeRow.kt` draws the sideways rows and sets where ↑ and ↓ go between the cards and the header buttons.
 - Something must always be focused. `Loaded` in `components/Loading.kt` moves the focus to the new content when the focused skeleton, error or button disappears. The home screen remembers the last focused row and the last card of each row, because Compose loses them when another screen is opened from the menu.
+- The anime page and the player replace the menu and the page: `MainScreen` shows the last screen of a second stack (`navigation/Routes.kt`) over them. Only one episode is in that stack, and Back returns to the screen it was opened from, with the same card focused.
+- An episode opens as a fullscreen player and starts at once (`startsPlaying` of `EpisodeViewModel`). `episode/EpisodeScreen.kt` reads every key before the focused element does and decides what it means from what is on the screen: the bare video, the controls, a panel or an error. Each of the four takes the focus when it appears.
+- `episode/Seeking.kt` turns presses and holds of the arrows into one jump. A press counts on release, a hold speeds up, and the video moves once, half a second after the last release.
+- Changing the offset or size of subtitles restarts the player, so the panel applies both when it closes.
 - A text field opens the keyboard only on OK: it gets `showKeyboardOnFocus` at that moment, since Compose starts no input without it.
 
 ## Conventions

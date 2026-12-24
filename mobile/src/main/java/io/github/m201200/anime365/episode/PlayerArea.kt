@@ -1,8 +1,5 @@
 package io.github.m201200.anime365.episode
 
-import android.view.ViewGroup
-import android.view.accessibility.CaptioningManager
-import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -22,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,23 +29,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.common.Player
-import androidx.media3.common.text.CueGroup
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.ui.SubtitleView
-import androidx.media3.ui.compose.ContentFrame
 import io.github.m201200.anime365.components.MessageBox
 import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.episode.EpisodePlayer
 import io.github.m201200.anime365.shared.episode.PlayerState
+import io.github.m201200.anime365.shared.episode.VideoWithSubtitles
 import io.github.m201200.anime365.shared.playbackTime
 
 @Composable
@@ -219,34 +209,5 @@ private fun ControlsLayer(
         } else if (isShown && player.haveSubtitlesFailed && player.showsSubtitles) {
             SubtitlesFailure(player::retrySubtitles, atBottom.padding(bottom = 48.dp))
         }
-    }
-}
-
-@OptIn(UnstableApi::class)
-@Composable
-private fun VideoWithSubtitles(player: Player, subtitleSize: Int) {
-    val context = LocalContext.current
-    val subtitles = remember(context) {
-        SubtitleView(context).apply {
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-            )
-            setUserDefaultStyle()
-        }
-    }
-    DisposableEffect(player) {
-        val listener = object : Player.Listener {
-            override fun onCues(cueGroup: CueGroup) = subtitles.setCues(cueGroup.cues)
-        }
-        subtitles.setCues(player.currentCues.cues)
-        player.addListener(listener)
-        onDispose { player.removeListener(listener) }
-    }
-    ContentFrame(player, Modifier.fillMaxSize())
-    AndroidView({ subtitles }, Modifier.fillMaxSize()) {
-        val captions = context.getSystemService(CaptioningManager::class.java)
-        val systemScale = if (captions.isEnabled) captions.fontScale else 1f
-        it.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * systemScale * subtitleSize / 100)
     }
 }

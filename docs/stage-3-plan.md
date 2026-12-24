@@ -26,10 +26,11 @@ Implements stage 3 of [v1-design.md](v1-design.md): the `tv` module. Main device
 | Section opened with "Перейти к списку" | Back | Главная |
 | Any other page | Back | Menu |
 | Anime page | Back | Previous screen, on the same card |
-| Player, controls hidden | OK | Pause or play, and show the controls |
-| Player, controls hidden | ↑ ↓ | Show the controls without pausing |
+| Player, controls hidden | OK | Pause or play, and show the controls with the focus on the time bar |
+| Player, controls hidden | ↑ ↓ | Show the controls without pausing, with the focus where it was; the time bar instead of the episode buttons |
 | Player, controls hidden | ← → | Seek |
 | Player, controls shown | ← → | Move between buttons; seek when the time bar is focused |
+| Player, time bar focused | OK | Pause or play |
 | Player, seeking | Back | Return to the position before seeking |
 | Player, panel or controls open | Back | Close them |
 | Player | Back | Leave the player |
@@ -38,10 +39,10 @@ Media buttons of the remote (play, pause, rewind, fast forward, next, previous) 
 
 ### Seeking
 
-- A quick press jumps 10 seconds. It counts on release, which tells it apart from a hold
-- A hold moves about 4 steps a second: 1 second each for the first 2 seconds, then 5, 10 and 30
+- A quick press jumps 15 seconds. It counts on release, which tells it apart from a hold
+- A hold moves about 4 steps a second: 2 seconds each at first, then 5, 10 and 30, growing every 1.5 seconds
 - 60-second steps only in videos longer than an hour
-- Releasing or changing direction starts the next hold from 1 second
+- Releasing or changing direction starts the next hold from 2 seconds
 - The time bar shows the target time; the video jumps once, about half a second after the last press
 - Playing or paused stays as it was
 
@@ -59,14 +60,14 @@ The timings are tuned on the box.
 
 ## Part B: anime page and player
 
-- [ ] Аниме: poster, details, description, watch button, list entry, row of episodes with watched marks
+- [x] Аниме: poster, details, description, watch button, list entry, other titles and links, grid of episodes with watched marks
 - [ ] An episode opens the player at once with the preferred translation; guests see why it cannot play
-- [ ] Controls: time bar, play, previous and next episode, and buttons for translations, subtitles and quality
-- [ ] Panel on the right: translations by type, subtitle switch, offset and size, quality
-- [ ] Seeking as described above, with unit tests for the steps
-- [ ] "Продолжить с ..." offer that dismisses itself
-- [ ] Media buttons of the remote
-- [ ] Find out why video starts slowly on the box
+- [x] Controls: time bar, play, previous and next episode, and buttons for translations, subtitles and quality; shown when an episode opens and hidden after 5 seconds of playing; the focus starts on "Продолжить с ..." or, without it, on the time bar
+- [x] Panel on the right: translations by type, subtitle switch, offset and size, quality
+- [x] Seeking as described above, with unit tests for the steps
+- [x] "Продолжить с ..." offer that dismisses itself
+- [x] Media buttons of the remote
+- [x] Find out why video starts slowly on the box: the release build starts an episode in about 2 seconds
 
 `EpisodeViewModel` in `shared` gets a way to start playing as soon as the episode has loaded.
 

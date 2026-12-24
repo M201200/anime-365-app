@@ -13,11 +13,12 @@ import io.github.m201200.anime365.shared.loading.Loader
 
 private val typeOrder = listOf("subRu", "voiceRu", "subEn", "voiceEn", "subJa", "raw", "subUk", "voiceUk", "voiceOther")
 
-class EpisodeViewModel(services: AppServices, firstEpisodeId: Int) : ViewModel() {
+class EpisodeViewModel(services: AppServices, firstEpisodeId: Int, private val startsPlaying: Boolean = false) :
+    ViewModel() {
     private val catalog = services.core.catalog
     private val settings = services.settings
     private var episodeId = firstEpisodeId
-    private var playsWhenLoaded = false
+    private var playsWhenLoaded = startsPlaying
 
     val player = EpisodePlayer(services, viewModelScope)
     var translation by mutableStateOf<Translation?>(null)
@@ -41,7 +42,7 @@ class EpisodeViewModel(services: AppServices, firstEpisodeId: Int) : ViewModel()
 
     fun open(newEpisodeId: Int) {
         if (newEpisodeId == episodeId) return
-        playsWhenLoaded = player.wantsToPlay
+        playsWhenLoaded = startsPlaying || player.wantsToPlay
         player.stop()
         episodeId = newEpisodeId
         translation = null

@@ -35,6 +35,7 @@ import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.list.ListEditorState
+import io.github.m201200.anime365.shared.list.episodesText
 import io.github.m201200.anime365.shared.statusText
 import kotlin.math.roundToInt
 
