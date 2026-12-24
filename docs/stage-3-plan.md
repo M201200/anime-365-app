@@ -1,0 +1,86 @@
+# Stage 3: TV UI
+
+Implements stage 3 of [v1-design.md](v1-design.md): the `tv` module. Main device: Homatics Box R 4K Plus (Android 14, 32-bit, 1920×1080 at 320 dpi, so 960×540 dp).
+
+## Constraints
+
+- Screens in `tv`, one folder per feature, built with `androidx.tv:tv-material`; view models, player and texts come from `shared`
+- `tv` never depends on `mobile`. Code moves to `shared` only when both apps use it unchanged
+- Same colours and small corners as the phone app
+- Something is always focused, and the focused item is obvious
+- Content keeps 48 dp from the sides and 24 dp from the top and bottom
+- No requests for screens the user only passes over in the menu
+- No back button or exit confirmation on the screen
+- No comments in code, no speculative abstractions
+- Tokens and signed links never appear in logs
+
+## Remote
+
+| Where | Button | Action |
+|---|---|---|
+| Menu | ↑ ↓ | Choose a screen; it opens after a short pause |
+| Menu | → or OK | Enter the screen, on the item focused last |
+| Menu | Back | Go to Главная; on Главная close the app |
+| Main screen | ← on the leftmost item | Menu |
+| Main screen | Back | Menu |
+| Anime page | Back | Previous screen, on the same card |
+| Player, controls hidden | OK | Pause or play, and show the controls |
+| Player, controls hidden | ↑ ↓ | Show the controls without pausing |
+| Player, controls hidden | ← → | Seek |
+| Player, controls shown | ← → | Move between buttons; seek when the time bar is focused |
+| Player, seeking | Back | Return to the position before seeking |
+| Player, panel or controls open | Back | Close them |
+| Player | Back | Leave the player |
+
+Media buttons of the remote (play, pause, rewind, fast forward, next, previous) work everywhere in the player.
+
+### Seeking
+
+- A quick press jumps 10 seconds. It counts on release, which tells it apart from a hold
+- A hold moves about 4 steps a second: 1 second each for the first 2 seconds, then 5, 10 and 30
+- 60-second steps only in videos longer than an hour
+- Releasing or changing direction starts the next hold from 1 second
+- The time bar shows the target time; the video jumps once, about half a second after the last press
+- Playing or paused stays as it was
+
+The timings are tuned on the box.
+
+## Part A: foundation and Главная
+
+- [ ] `tv` module: manifest for TV launchers without a touchscreen requirement, banner, icon, theme
+- [ ] Вход: email and password with the on-screen keyboard, guest mode
+- [x] Menu: Главная, Каталог, Мой список, and Профиль or Вход at the bottom; icons only until focused
+- [x] Главная: "Серии к просмотру", "Новые онгоинги" and "Новые серии" as rows that scroll sideways
+- [ ] Skeletons, errors with "Повторить", empty states
+- [x] Previews of the screens
+
+## Part B: anime page and player
+
+- [ ] Аниме: poster, details, description, watch button, list entry, row of episodes with watched marks
+- [ ] An episode opens the player at once with the preferred translation; guests see why it cannot play
+- [ ] Controls: time bar, play, previous and next episode, and buttons for translations, subtitles and quality
+- [ ] Panel on the right: translations by type, subtitle switch, offset and size, quality
+- [ ] Seeking as described above, with unit tests for the steps
+- [ ] "Продолжить с ..." offer that dismisses itself
+- [ ] Media buttons of the remote
+- [ ] Find out why video starts slowly on the box
+
+`EpisodeViewModel` in `shared` gets a way to start playing as soon as the episode has loaded.
+
+## Part C: the rest
+
+- [ ] Каталог: grid of posters, title search, loading further pages
+- [ ] Filters in a panel on the right: genres and types with include and exclude, seasons, years, rating, list status, airing, available
+- [ ] Genre and season from the anime page open the catalog with that filter
+- [ ] Мой список: statuses on top, grid of posters without an edit button
+- [ ] List editor in a panel on the right of the anime page: status, episodes, score, comment, removal
+- [ ] Профиль: name, ID, subscription, app version, logout
+
+## Checks
+
+A box above is ticked once the item has been checked on the TV.
+
+- [ ] Every control can be reached with the arrows alone
+- [ ] Focus returns to the same item after Back
+- [ ] Scrolling is smooth on the box
+- [ ] Release build starts and works on the box

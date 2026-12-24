@@ -38,7 +38,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.Loaded
 import io.github.m201200.anime365.components.Poster
 import io.github.m201200.anime365.components.Skeleton
-import io.github.m201200.anime365.components.withColoredStars
 import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.Series
@@ -51,6 +50,7 @@ import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.list.ListEntryViewModel
 import io.github.m201200.anime365.shared.rating
 import io.github.m201200.anime365.shared.series.isWatched
+import io.github.m201200.anime365.shared.withColoredStars
 
 private const val MAX_VISIBLE_EPISODES = 24
 private val episodeRowHeight = 56.dp

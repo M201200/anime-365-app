@@ -45,6 +45,7 @@
     <string name="tab_home">Главная</string>
     <string name="tab_catalog">Каталог</string>
     <string name="tab_list">Мой список</string>
+    <string name="screen_in_progress">Этот экран ещё в разработке</string>
 
     <string name="home_watch_next">Серии к просмотру</string>
     <string name="home_watch_next_empty">Добавьте аниме в список, и новые серии появятся здесь</string>

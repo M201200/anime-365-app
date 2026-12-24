@@ -65,7 +65,6 @@ import io.github.m201200.anime365.components.Poster
 import io.github.m201200.anime365.components.hasSideRail
 import io.github.m201200.anime365.components.hasTwoPanes
 import io.github.m201200.anime365.components.isTabletSize
-import io.github.m201200.anime365.components.withColoredStars
 import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.Series
@@ -81,6 +80,7 @@ import io.github.m201200.anime365.shared.series.SeriesViewModel
 import io.github.m201200.anime365.shared.series.isWatched
 import io.github.m201200.anime365.shared.series.nextEpisode
 import io.github.m201200.anime365.shared.statusText
+import io.github.m201200.anime365.shared.withColoredStars
 
 private const val COLLAPSED_DESCRIPTION_LINES = 5
 internal const val INFO_SHARE = 0.7f

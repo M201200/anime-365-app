@@ -17,12 +17,8 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -44,7 +40,6 @@ import io.github.m201200.anime365.components.MessageBox
 import io.github.m201200.anime365.components.Poster
 import io.github.m201200.anime365.components.episodePosterWidth
 import io.github.m201200.anime365.components.hasSideRail
-import io.github.m201200.anime365.components.withColoredStars
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.shared.AppServices
@@ -53,6 +48,7 @@ import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.list.ListViewModel
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.statusText
+import io.github.m201200.anime365.shared.withColoredStars
 
 private const val SKELETON_ROWS = 20
 private val columns = GridCells.Adaptive(340.dp)
@@ -76,9 +72,7 @@ fun ListScreen(services: AppServices, onSeries: (Int) -> Unit) {
         onSelect = model::select,
         onRetry = model.entries::refresh,
         onSeries = onSeries,
-        onEdit = model::edit,
     )
-    model.editor?.let { ListEditor(it, model::closeEditor) }
 }
 
 @Composable
@@ -117,7 +111,6 @@ internal fun ListContent(
     onSelect: (ListStatus?) -> Unit,
     onRetry: () -> Unit,
     onSeries: (Int) -> Unit,
-    onEdit: (ListEntry) -> Unit,
 ) {
     ListPage {
         LazyRow(
@@ -133,7 +126,7 @@ internal fun ListContent(
             }
         }
         Loaded(entries, onRetry, Modifier.fillMaxSize(), loading = { ListSkeleton() }) { loaded ->
-            key(selected) { ListRows(selected, loaded, episodeTotals, onSeries, onEdit) }
+            key(selected) { ListRows(selected, loaded, episodeTotals, onSeries) }
         }
     }
 }
@@ -156,7 +149,6 @@ private fun ListRows(
     entries: List<ListEntry>,
     episodeTotals: Map<Int, Int>,
     onSeries: (Int) -> Unit,
-    onEdit: (ListEntry) -> Unit,
 ) {
     val sections = remember(entries) {
         val statuses = if (selected == null) statusTabs + ListStatus.REWATCHING else listOf(selected)
@@ -180,7 +172,7 @@ private fun ListRows(
                 }
             }
             items(sectionEntries, key = { it.seriesId }) { entry ->
-                ListRow(entry, episodeTotals[entry.seriesId] ?: 0, { onSeries(entry.seriesId) }, { onEdit(entry) })
+                ListRow(entry, episodeTotals[entry.seriesId] ?: 0) { onSeries(entry.seriesId) }
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.navigationBarsPadding()) }
@@ -188,9 +180,9 @@ private fun ListRows(
 }
 
 @Composable
-private fun ListRow(entry: ListEntry, episodeTotal: Int, onClick: () -> Unit, onEdit: () -> Unit) {
+private fun ListRow(entry: ListEntry, episodeTotal: Int, onClick: () -> Unit) {
     Row(
-        Modifier.clickable(onClick = onClick).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        Modifier.clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -203,7 +195,6 @@ private fun ListRow(entry: ListEntry, episodeTotal: Int, onClick: () -> Unit, on
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        IconButton(onEdit) { Icon(Icons.Default.Edit, stringResource(R.string.list_edit)) }
     }
 }
 

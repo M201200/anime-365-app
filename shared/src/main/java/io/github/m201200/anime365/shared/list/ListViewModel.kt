@@ -14,13 +14,11 @@ import java.text.Collator
 import java.util.Locale
 import kotlinx.coroutines.launch
 
-class ListViewModel(private val services: AppServices) : ViewModel() {
+class ListViewModel(services: AppServices) : ViewModel() {
     private val core = services.core
     private var wasShown = false
 
     var status by mutableStateOf<ListStatus?>(ListStatus.WATCHING)
-        private set
-    var editor by mutableStateOf<ListEditorState?>(null)
         private set
     var episodeTotals by mutableStateOf(emptyMap<Int, Int>())
         private set
@@ -35,20 +33,6 @@ class ListViewModel(private val services: AppServices) : ViewModel() {
 
     fun select(newStatus: ListStatus?) {
         status = newStatus
-    }
-
-    fun edit(entry: ListEntry) {
-        val findTotal = { episodeTotals[entry.seriesId] ?: 0 }
-        editor = ListEditorState(services, viewModelScope, entry, findTotal) { changed ->
-            entries.update(
-                entries.value.orEmpty().mapNotNull { if (it.seriesId == entry.seriesId) changed else it },
-            )
-            if (editor?.entry === entry) closeEditor()
-        }
-    }
-
-    fun closeEditor() {
-        editor = null
     }
 
     private fun loadEpisodeTotals(entries: List<ListEntry>) {

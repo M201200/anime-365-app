@@ -342,7 +342,6 @@ private fun ListSample(entries: LoadState<List<ListEntry>>) {
         onSelect = {},
         onRetry = {},
         onSeries = {},
-        onEdit = {},
     )
 }
 

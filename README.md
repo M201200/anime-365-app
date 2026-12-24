@@ -2,26 +2,29 @@
 
 # Anime 365 for Android
 
-An unofficial Android client for [Anime 365](https://smotret-anime.com), not affiliated with the site. The interface is in Russian. A phone app comes first, then an Android TV app.
+An unofficial Android client for [Anime 365](https://smotret-anime.com), not affiliated with the site. The interface is in Russian. There is one app for phones and tablets and another for Android TV.
 
-**Status:** in development. Browsing, search and list editing are written; video playback and the TV app are not there yet.
+**Status:** in development.
+
+- **Phone and tablet:** browsing, catalog filters, list editing and video playback with subtitles work
+- **TV:** sign-in, the menu and the home screen work; the other screens and the player are [in progress](docs/stage-3-plan.md)
 
 ## Requirements
 
 - Android Studio with JDK 25 (the version it bundles works)
 - Android SDK Platform 37.1
-- A device or emulator with Android 8.0 or newer
+- A phone, tablet, TV or emulator with Android 8.0 or newer
 - An Anime 365 account; watching video needs a subscription
 
 ## Build and run
 
-Open the folder in Android Studio, choose the `mobile` configuration and press Run. From a terminal:
+Open the folder in Android Studio, choose the `mobile` or `tv` configuration and press Run. From a terminal:
 
 ```
 ./gradlew assembleDebug
 ```
 
-The APK appears in `mobile/build/outputs/apk/debug/`.
+The APKs appear in `mobile/build/outputs/apk/debug/` and `tv/build/outputs/apk/debug/`.
 
 ## Before you push
 

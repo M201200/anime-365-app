@@ -41,7 +41,7 @@ class ListEntryViewModel(private val services: AppServices, private val seriesId
     }
 
     fun edit(current: ListEntry, episodeTotal: Int) {
-        editor = ListEditorState(services, viewModelScope, current, { episodeTotal }) { changed ->
+        editor = ListEditorState(services, viewModelScope, current, episodeTotal) { changed ->
             entry.update(changed)
             if (editor?.entry === current) closeEditor()
         }

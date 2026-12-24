@@ -7,7 +7,7 @@
 | `core` | API client, login, list, watching progress. No UI. | |
 | `shared` | View models, Russian texts and everything else both apps need | `core` |
 | `mobile` | Phone screens, navigation and theme | `shared` |
-| `tv` | TV screens (planned) | `shared` |
+| `tv` | TV screens, navigation and theme (in progress, see [stage-3-plan.md](stage-3-plan.md)) | `shared` |
 
 ## How data reaches the screen
 
@@ -70,7 +70,7 @@ A screen file has two parts: `HomeScreen` connects the view model, and `HomeCont
 
 ## Common changes
 
-- **Change a colour or the corners:** `mobile/Theme.kt`. Buttons are in `mobile/components/Buttons.kt`, because Material does not take their corners from the theme. The launch screen background is in `mobile/res/values/colors.xml`
+- **Change a colour or the corners:** colours for both apps are in `shared/Palette.kt`, corners in `mobile/Theme.kt` and `tv/Theme.kt`. Buttons are in `components/Buttons.kt` of each app, because Material does not take their corners from the theme. The launch screen background is in `shared/src/main/res/values/colors.xml`
 - **Change a text:** `shared/src/main/res/values/strings.xml`
 - **Change or add a genre icon:** `shared/GenreIcons.kt` and the `genre_*.xml` files in `shared/src/main/res/drawable`
 - **Add an API request:** `core/api/AnimeApi.kt`, then a function in `Catalog` or `UserList`, then a test with a saved response
@@ -91,6 +91,14 @@ Layouts depend on the window size, never on the device type. The limits are in `
 - `hasSideRail` (600 dp wide, so a sideways phone too): the tabs and Профиль move from the bottom bar and the headers to a rail on the left, and the main screens lose their titles; on the anime page the buttons stand beside the poster and episodes go in columns, and a sideways phone shows the title only in the top bar
 - `isTabletSize` (also 480 dp high): larger posters and the logo in the rail
 - `hasTwoPanes` (840 dp wide and 480 dp high): other titles and links always open beside the description on the anime page, a narrower player with the translations under it and the anime, its list entry and its episodes beside it (`episode/EpisodeSide.kt`) on the episode page
+
+## TV
+
+The screens in `tv` use the same view models as the phone, drawn with `androidx.tv:tv-material`.
+
+- `navigation/MainScreen.kt` holds the menu and the selected screen. Focusing a menu item opens its screen after 0.3 seconds, so screens that are only passed over send no requests. Back goes from a screen to the menu, then to Главная, then out of the app.
+- Something must always be focused. `Loaded` in `components/Loading.kt` moves the focus to the new content when the focused skeleton, error or button disappears. The home screen remembers the last focused row and the last card of each row, because Compose loses them when another screen is opened from the menu.
+- A text field opens the keyboard only on OK: it gets `showKeyboardOnFocus` at that moment, since Compose starts no input without it.
 
 ## Conventions
 

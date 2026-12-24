@@ -170,7 +170,7 @@ internal fun HomeContent(
                 cardSkeleton = {
                     if (isOngoingCards) PosterCardSkeleton(it, detailLines = 2) else SeriesCardSkeleton(it)
                 },
-                hasTopPageBar = true,
+                hasTopPageBar = isOngoingCards,
             ) { series, modifier ->
                 if (isOngoingCards) {
                     PosterCard(
@@ -200,7 +200,7 @@ internal fun HomeContent(
                 cardSkeleton = {
                     if (isRecentCards) PosterCardSkeleton(it, detailLines = 2) else EpisodeCardSkeleton(it)
                 },
-                hasTopPageBar = true,
+                hasTopPageBar = isRecentCards,
                 groupTitle = { it.episode?.uploadDate.orEmpty() },
             ) { translation, modifier ->
                 if (isRecentCards) {

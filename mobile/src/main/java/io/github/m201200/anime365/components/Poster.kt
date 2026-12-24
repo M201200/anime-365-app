@@ -28,6 +28,7 @@ import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.rating
+import io.github.m201200.anime365.shared.withColoredStars
 
 internal const val POSTER_RATIO = 2f / 3f
 internal val episodePosterWidth = 56.dp

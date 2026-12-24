@@ -31,6 +31,7 @@ dependencies {
     api(libs.androidx.media3.exoplayer)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.runtime)
+    implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.media3.ui)
     implementation(libs.ass.media)
     testImplementation(libs.junit)
