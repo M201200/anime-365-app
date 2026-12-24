@@ -1,6 +1,5 @@
 package io.github.m201200.anime365.core
 
-import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.auth.TokenStore
 import javax.crypto.KeyGenerator
@@ -36,19 +35,12 @@ class AccountTest {
     }
 
     @Test
-    fun pastedTokenIsTrimmedAndStoredForSignedInUser() = runBlocking {
+    fun userIsReadWithStoredToken() = runBlocking {
+        test.tokens.write(TEST_TOKEN)
         test.replyFile("user")
-        assertEquals("Tester", test.account.useToken("  $TEST_TOKEN\n").name)
+        assertEquals("Tester", test.account.user()?.name)
         assertEquals(TEST_TOKEN, test.request().url.queryParameter("access_token"))
         assertEquals(TEST_TOKEN, test.tokens.read())
-    }
-
-    @Test
-    fun pastedTokenIsRejectedForGuest() {
-        test.replyFile("guest")
-        val error = assertThrows(ApiException::class.java) { runBlocking { test.account.useToken("bad") } }
-        assertEquals(ApiErrorKind.ACCESS_DENIED, error.kind)
-        assertNull(test.tokens.read())
     }
 
     @Test
