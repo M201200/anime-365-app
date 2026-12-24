@@ -8,11 +8,13 @@ import io.github.m201200.anime365.MobileTheme
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.api.ListStatus
+import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.episode.EpisodeContent
 import io.github.m201200.anime365.home.HomeContent
 import io.github.m201200.anime365.list.GuestListScreen
 import io.github.m201200.anime365.list.ListContent
 import io.github.m201200.anime365.login.LoginContent
+import io.github.m201200.anime365.profile.ProfileContent
 import io.github.m201200.anime365.search.GenrePicker
 import io.github.m201200.anime365.search.SearchBar
 import io.github.m201200.anime365.search.SearchResults
@@ -43,7 +45,6 @@ private fun HomePreview() = PreviewTheme {
         ongoing = LoadState.Ready(sampleSeries),
         onRetry = {},
         onAccount = {},
-        onLogin = {},
         onSeries = {},
         onEpisode = {},
     )
@@ -59,7 +60,6 @@ private fun HomeProblemsPreview() = PreviewTheme {
         ongoing = LoadState.Failed(ApiException(ApiErrorKind.NETWORK)),
         onRetry = {},
         onAccount = {},
-        onLogin = {},
         onSeries = {},
         onEpisode = {},
     )
@@ -94,6 +94,18 @@ private fun EpisodePreview() = PreviewTheme {
 @Composable
 private fun ListPreview() = PreviewTheme {
     ListContent(ListStatus.WATCHING, sampleEntries, onSelect = {}, onSeries = {}, onEdit = {}, footer = {})
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun ProfilePreview() = PreviewTheme {
+    ProfileContent(
+        user = LoadState.Ready(User(12345, "Имя", isPremium = true, premiumUntil = "2030-03-02 12:15:00")),
+        version = "1.0",
+        onRetry = {},
+        onLink = {},
+        onLogout = {},
+    )
 }
 
 @Preview(locale = "ru")

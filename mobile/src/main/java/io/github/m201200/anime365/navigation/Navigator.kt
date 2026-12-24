@@ -22,6 +22,9 @@ data object SearchRoute : NavKey
 data object ListRoute : NavKey
 
 @Serializable
+data object ProfileRoute : NavKey
+
+@Serializable
 data class SeriesRoute(val id: Int) : NavKey
 
 @Serializable

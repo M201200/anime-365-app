@@ -27,6 +27,7 @@ import io.github.m201200.anime365.episode.EpisodeScreen
 import io.github.m201200.anime365.home.HomeScreen
 import io.github.m201200.anime365.list.GuestListScreen
 import io.github.m201200.anime365.list.ListScreen
+import io.github.m201200.anime365.profile.ProfileScreen
 import io.github.m201200.anime365.search.SearchScreen
 import io.github.m201200.anime365.series.SeriesScreen
 import io.github.m201200.anime365.shared.AppServices
@@ -85,7 +86,15 @@ private fun RouteScreen(route: NavKey, services: AppServices, navigator: Navigat
     val openSeries = { id: Int -> navigator.open(SeriesRoute(id)) }
     val openEpisode = { id: Int -> navigator.open(EpisodeRoute(id)) }
     when (route) {
-        HomeRoute -> HomeScreen(services, openSeries, openEpisode, onLogin)
+        HomeRoute -> HomeScreen(
+            services = services,
+            onSeries = openSeries,
+            onEpisode = openEpisode,
+            onProfile = { navigator.open(ProfileRoute) },
+            onLogin = onLogin,
+        )
+
+        ProfileRoute -> ProfileScreen(services, navigator::back)
 
         SearchRoute -> SearchScreen(services, openSeries)
 

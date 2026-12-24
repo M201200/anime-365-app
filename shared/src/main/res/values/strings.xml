@@ -3,7 +3,6 @@
     <string name="app_name">Anime 365</string>
     <string name="retry">Повторить</string>
     <string name="back">Назад</string>
-    <string name="close">Закрыть</string>
     <string name="save">Сохранить</string>
     <string name="error_network">Нет соединения с интернетом</string>
     <string name="error_server">Сайт временно недоступен</string>
@@ -19,9 +18,24 @@
     <string name="login_guest">Войти без авторизации</string>
     <string name="login_failed">Неверный e-mail или пароль</string>
 
-    <string name="account">Аккаунт</string>
-    <string name="account_premium">Подписка до %1$s</string>
-    <string name="account_no_premium">Подписки нет, просмотр видео недоступен</string>
+    <string name="profile">Профиль</string>
+    <string name="profile_account">Аккаунт</string>
+    <string name="profile_id">ID: %1$d</string>
+    <string name="profile_subscription">Подписка</string>
+    <string name="profile_premium">Оплачена до %1$s</string>
+    <string name="profile_premium_left">Осталось: %1$s</string>
+    <string name="profile_no_premium">Подписки нет, просмотр видео недоступен</string>
+    <string name="profile_extend">Продлить</string>
+    <string name="profile_subscribe">Оформить</string>
+    <string name="profile_manage">Управление аккаунтом</string>
+    <string name="profile_manage_details">E-mail, пароль, аватар, синхронизация и уведомления меняются на сайте</string>
+    <string name="profile_manage_action">Открыть настройки на сайте</string>
+    <string name="profile_about">О приложении</string>
+    <string name="profile_version">Версия %1$s</string>
+    <string name="profile_source_code">Исходный код</string>
+    <string name="period_years">%1$d г.</string>
+    <string name="period_months">%1$d мес.</string>
+    <string name="period_days">%1$d дн.</string>
     <string name="logout">Выйти</string>
 
     <string name="tab_home">Главная</string>

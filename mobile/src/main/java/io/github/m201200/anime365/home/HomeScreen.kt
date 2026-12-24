@@ -14,21 +14,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,9 +45,15 @@ private val rowHeight = 236.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(services: AppServices, onSeries: (Int) -> Unit, onEpisode: (Int) -> Unit, onLogin: () -> Unit) {
+fun HomeScreen(
+    services: AppServices,
+    onSeries: (Int) -> Unit,
+    onEpisode: (Int) -> Unit,
+    onProfile: () -> Unit,
+    onLogin: () -> Unit,
+) {
     val model = viewModel { HomeViewModel(services) }
-    var isAccountOpen by rememberSaveable { mutableStateOf(false) }
+    val isGuest = !services.session.isSignedIn
 
     LifecycleResumeEffect(Unit) {
         model.onShown()
@@ -67,23 +65,14 @@ fun HomeScreen(services: AppServices, onSeries: (Int) -> Unit, onEpisode: (Int) 
         onRefresh = model::refresh,
     ) {
         HomeContent(
-            isGuest = !services.session.isSignedIn,
+            isGuest = isGuest,
             watchNext = model.watchNext?.state,
             recent = model.recent.state,
             ongoing = model.ongoing.state,
             onRetry = model::refresh,
-            onAccount = { isAccountOpen = true },
-            onLogin = onLogin,
+            onAccount = if (isGuest) onLogin else onProfile,
             onSeries = onSeries,
             onEpisode = onEpisode,
-        )
-    }
-    if (isAccountOpen) {
-        AccountDialog(
-            user = model.user.state,
-            onRetry = model.user::refresh,
-            onLogout = model::logout,
-            onDismiss = { isAccountOpen = false },
         )
     }
 }
@@ -97,7 +86,6 @@ internal fun HomeContent(
     ongoing: LoadState<List<Series>>,
     onRetry: () -> Unit,
     onAccount: () -> Unit,
-    onLogin: () -> Unit,
     onSeries: (Int) -> Unit,
     onEpisode: (Int) -> Unit,
 ) {
@@ -107,10 +95,8 @@ internal fun HomeContent(
                 Image(painterResource(R.drawable.logo), stringResource(R.string.app_name), Modifier.height(28.dp))
             },
             actions = {
-                if (isGuest) {
-                    TextButton(onLogin) { Text(stringResource(R.string.login_action)) }
-                } else {
-                    IconButton(onAccount) { Icon(Icons.Default.AccountCircle, stringResource(R.string.account)) }
+                TextButton(onAccount) {
+                    Text(stringResource(if (isGuest) R.string.login_action else R.string.profile))
                 }
             },
         )

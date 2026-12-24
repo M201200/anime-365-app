@@ -24,6 +24,7 @@ The code is written and passes the automated checks. A box is ticked once the it
 
 - [ ] Session: login by email and password, logout, return to login when the token is revoked
 - [ ] Guest mode: browsing without an account, login offered for the list
+- [ ] Профиль: name, ID, subscription, site settings link, app version, logout
 - [ ] Bottom navigation: Главная, Поиск, Мой список
 - [ ] Главная: "Серии к просмотру", new ongoing translations (one card per episode), top ongoing anime, refresh
 - [ ] Поиск: catalog by rating when empty, title search, genre filter, loading further pages

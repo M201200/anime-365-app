@@ -36,6 +36,7 @@ Each feature has a folder with the same name in `shared` and `mobile`:
 |---|---|---|
 | Login | `shared/login/LoginViewModel.kt` | `mobile/login/LoginScreen.kt` |
 | Home | `shared/home/HomeViewModel.kt` | `mobile/home/HomeScreen.kt` |
+| Profile | `shared/profile/ProfileViewModel.kt` | `mobile/profile/ProfileScreen.kt` |
 | Search | `shared/search/SearchViewModel.kt` | `mobile/search/SearchScreen.kt` |
 | Anime page | `shared/series/SeriesViewModel.kt` | `mobile/series/SeriesScreen.kt` |
 | Episode page | `shared/episode/EpisodeViewModel.kt` | `mobile/episode/EpisodeScreen.kt` |

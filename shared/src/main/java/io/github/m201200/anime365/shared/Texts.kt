@@ -7,6 +7,9 @@ import io.github.m201200.anime365.core.api.ListSeries
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.User
+import java.time.LocalDate
+import java.time.Period
+import java.time.format.DateTimeParseException
 import java.util.Locale
 
 val Series.displayTitle: String
@@ -20,6 +23,12 @@ val Series.rating: String?
 
 val User.premiumEndDate: String
     get() = premiumUntil.orEmpty().substringBefore(" ").split("-").reversed().joinToString(".")
+
+fun User.premiumLeft(today: LocalDate): Period? = try {
+    Period.between(today, LocalDate.parse(premiumUntil.orEmpty().substringBefore(" ")))
+} catch (_: DateTimeParseException) {
+    null
+}
 
 @StringRes
 fun errorText(error: ApiException): Int = when (error.kind) {

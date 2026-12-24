@@ -10,6 +10,8 @@ import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.search.withGenres
 import io.github.m201200.anime365.shared.series.isWatched
+import java.time.LocalDate
+import java.time.Period
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -37,6 +39,14 @@ class RulesTest {
     fun premiumDateIsReadable() {
         assertEquals("05.01.2027", User(premiumUntil = "2027-01-05 10:00:00").premiumEndDate)
         assertEquals("", User().premiumEndDate)
+    }
+
+    @Test
+    fun premiumTimeLeftIsCounted() {
+        val today = LocalDate.of(2026, 12, 24)
+        assertEquals(Period.of(3, 2, 6), User(premiumUntil = "2030-03-02 12:15:00").premiumLeft(today))
+        assertNull(User(premiumUntil = "").premiumLeft(today))
+        assertNull(User().premiumLeft(today))
     }
 
     @Test
