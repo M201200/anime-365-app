@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.m201200.anime365.core.CatalogTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-24T07:51:09.827Z" hostname="DESKTOP-ECOMLFR" time="0.101">
+  <properties/>
+  <testcase name="voicedVideoHasNoSubtitles" classname="io.github.m201200.anime365.core.CatalogTest" time="0.012"/>
+  <testcase name="severalGenresAreCombined" classname="io.github.m201200.anime365.core.CatalogTest" time="0.017"/>
+  <testcase name="genreListMatchesSite" classname="io.github.m201200.anime365.core.CatalogTest" time="0.001"/>
+  <testcase name="parsesOngoingFeed" classname="io.github.m201200.anime365.core.CatalogTest" time="0.015"/>
+  <testcase name="videoIsOrderedAndSubtitleLinkIsAbsolute" classname="io.github.m201200.anime365.core.CatalogTest" time="0.01"/>
+  <testcase name="searchEncodesCyrillic" classname="io.github.m201200.anime365.core.CatalogTest" time="0.006"/>
+  <testcase name="ongoingAsksForAiringSeries" classname="io.github.m201200.anime365.core.CatalogTest" time="0.014"/>
+  <testcase name="parsesEpisodeWithTranslations" classname="io.github.m201200.anime365.core.CatalogTest" time="0.008"/>
+  <testcase name="parsesSeries" classname="io.github.m201200.anime365.core.CatalogTest" time="0.017"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

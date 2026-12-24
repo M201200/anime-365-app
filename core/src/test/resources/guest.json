@@ -1,0 +1,9 @@
+{
+  "data": {
+    "isLogined": false,
+    "id": 0,
+    "name": "",
+    "isPremium": false,
+    "premiumUntil": ""
+  }
+}

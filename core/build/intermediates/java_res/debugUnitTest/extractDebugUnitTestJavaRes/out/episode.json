@@ -1,0 +1,71 @@
+{
+  "data": {
+    "id": 385481,
+    "episodeFull": "1 серия",
+    "episodeInt": 1,
+    "episodeTitle": "",
+    "episodeType": "tv",
+    "firstUploadedDateTime": "2026-09-14 13:12:30",
+    "isActive": 1,
+    "isFirstUploaded": 1,
+    "seriesId": 43686,
+    "translations": [
+      {
+        "id": 6163888,
+        "addedDateTime": "2026-12-20 18:55:28",
+        "activeDateTime": "2026-12-20 18:57:02",
+        "authorsList": [
+          "Crunchyroll"
+        ],
+        "fansubsTranslationId": 0,
+        "isActive": 1,
+        "priority": 113631,
+        "qualityType": "tv",
+        "type": "subRu",
+        "typeKind": "sub",
+        "typeLang": "ru",
+        "updatedDateTime": "2026-12-20 18:57:02",
+        "title": "1 серия Во всеоружии: Сила артефактов / Tempal: Item no Chikara русские субтитры от Crunchyroll",
+        "seriesId": 43686,
+        "episodeId": 385481,
+        "url": "https://smotret-anime.co/catalog/tempal-item-no-chikara-43686/1-seriya-385481/russkie-subtitry-6163888",
+        "embedUrl": "https://smotret-anime.co/translations/embed/6163888",
+        "authorsSummary": "Crunchyroll",
+        "duration": 1420.045,
+        "width": 1920,
+        "height": 1080
+      },
+      {
+        "id": 6025168,
+        "addedDateTime": "2026-10-06 21:55:59",
+        "activeDateTime": "2026-10-06 21:58:12",
+        "authorsList": [
+          "JAM CLUB",
+          "Berserk",
+          "Jam",
+          "Kokuretsu",
+          "NastyhaGrizli",
+          "Viki",
+          "Баяна Ляпина"
+        ],
+        "fansubsTranslationId": 0,
+        "isActive": 1,
+        "priority": 113450,
+        "qualityType": "tv",
+        "type": "voiceRu",
+        "typeKind": "voice",
+        "typeLang": "ru",
+        "updatedDateTime": "2026-10-06 21:58:12",
+        "title": "1 серия Во всеоружии: Сила артефактов / Tempal: Item no Chikara озвучка от JAM CLUB (Berserk & Jam & Kokuretsu & NastyhaGrizli & Viki & Баяна Ляпина)",
+        "seriesId": 43686,
+        "episodeId": 385481,
+        "url": "https://smotret-anime.co/catalog/tempal-item-no-chikara-43686/1-seriya-385481/ozvuchka-6025168",
+        "embedUrl": "https://smotret-anime.co/translations/embed/6025168",
+        "authorsSummary": "JAM CLUB (Berserk & Jam & Kokuretsu & NastyhaGrizli & Viki & Баяна Ляпина)",
+        "duration": 1442.1921,
+        "width": 1920,
+        "height": 1080
+      }
+    ]
+  }
+}

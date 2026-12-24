@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.m201200.anime365.core.ApiCallTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-24T07:51:09.681Z" hostname="DESKTOP-ECOMLFR" time="0.143">
+  <properties/>
+  <testcase name="unreachableServerIsNetworkError" classname="io.github.m201200.anime365.core.ApiCallTest" time="0.032"/>
+  <testcase name="retriesGetOnceAfterServerError" classname="io.github.m201200.anime365.core.ApiCallTest" time="0.007"/>
+  <testcase name="errorBodyWithErrorStatusFails" classname="io.github.m201200.anime365.core.ApiCallTest" time="0.004"/>
+  <testcase name="neverRetriesPost" classname="io.github.m201200.anime365.core.ApiCallTest" time="0.02"/>
+  <testcase name="unwrapsData" classname="io.github.m201200.anime365.core.ApiCallTest" time="0.015"/>
+  <testcase name="failuresDoNotLeakToken" classname="io.github.m201200.anime365.core.ApiCallTest" time="0.028"/>
+  <testcase name="errorBodyWithSuccessStatusFails" classname="io.github.m201200.anime365.core.ApiCallTest" time="0.014"/>
+  <testcase name="sendsAppNameAsUserAgent" classname="io.github.m201200.anime365.core.ApiCallTest" time="0.005"/>
+  <testcase name="secondServerErrorFails" classname="io.github.m201200.anime365.core.ApiCallTest" time="0.004"/>
+  <testcase name="malformedResponseDoesNotLeakItsContent" classname="io.github.m201200.anime365.core.ApiCallTest" time="0.014"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

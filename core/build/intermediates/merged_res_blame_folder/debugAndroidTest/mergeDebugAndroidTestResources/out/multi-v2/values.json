@@ -1,0 +1,38 @@
+{
+    "logs": [
+        {
+            "outputFile": "io.github.m201200.anime365.core.test.core-mergeDebugAndroidTestResources-5:/values/values.xml",
+            "map": [
+                {
+                    "source": "D:\\Android\\.gradle\\caches\\9.6.0\\transforms\\29e1f01b818d70bf829b9d69842affe5\\transformed\\core-1.7.0\\res\\values\\values.xml",
+                    "from": {
+                        "startLines": "4,11",
+                        "startColumns": "0,0",
+                        "startOffsets": "142,510",
+                        "endLines": "10,17",
+                        "endColumns": "8,8",
+                        "endOffsets": "509,875"
+                    },
+                    "to": {
+                        "startLines": "3,10",
+                        "startColumns": "4,4",
+                        "startOffsets": "138,510",
+                        "endLines": "9,16",
+                        "endColumns": "8,8",
+                        "endOffsets": "505,875"
+                    }
+                },
+                {
+                    "source": "D:\\Android\\.gradle\\caches\\9.6.0\\transforms\\2d9d8f2c27e9f2b29d3550e4cd8290cb\\transformed\\startup-runtime-1.2.0\\res\\values\\values.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "82",
+                        "endOffsets": "133"
+                    }
+                }
+            ]
+        }
+    ]
+}

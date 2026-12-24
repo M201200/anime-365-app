@@ -1,0 +1,14 @@
+{
+  "data": {
+    "stream": [
+      {
+        "height": 720,
+        "urls": [
+          "https://video.example/720"
+        ]
+      }
+    ],
+    "subtitlesUrl": null,
+    "subtitlesVttUrl": null
+  }
+}

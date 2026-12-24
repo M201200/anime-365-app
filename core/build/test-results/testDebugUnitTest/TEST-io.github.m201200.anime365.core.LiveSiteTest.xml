@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.m201200.anime365.core.LiveSiteTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-24T07:51:09.932Z" hostname="DESKTOP-ECOMLFR" time="5.95">
+  <properties/>
+  <testcase name="readsUserList" classname="io.github.m201200.anime365.core.LiveSiteTest" time="1.179"/>
+  <testcase name="readsCatalog" classname="io.github.m201200.anime365.core.LiveSiteTest" time="1.704"/>
+  <testcase name="changesOnlyTheTestSeries" classname="io.github.m201200.anime365.core.LiveSiteTest" time="1.64"/>
+  <testcase name="readsAccount" classname="io.github.m201200.anime365.core.LiveSiteTest" time="0.496"/>
+  <testcase name="readsVideoLinks" classname="io.github.m201200.anime365.core.LiveSiteTest" time="0.559"/>
+  <testcase name="rejectsUnknownLogin" classname="io.github.m201200.anime365.core.LiveSiteTest" time="0.371"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

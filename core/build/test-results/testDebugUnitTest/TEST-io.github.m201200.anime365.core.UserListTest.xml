@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.m201200.anime365.core.UserListTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-24T07:51:15.957Z" hostname="DESKTOP-ECOMLFR" time="0.086">
+  <properties/>
+  <testcase name="filtersEntriesByStatus" classname="io.github.m201200.anime365.core.UserListTest" time="0.016"/>
+  <testcase name="missingEntryIsNull" classname="io.github.m201200.anime365.core.UserListTest" time="0.015"/>
+  <testcase name="sendsOnlyChangedFields" classname="io.github.m201200.anime365.core.UserListTest" time="0.005"/>
+  <testcase name="otherEntryErrorsAreReported" classname="io.github.m201200.anime365.core.UserListTest" time="0.006"/>
+  <testcase name="signedOutUserSendsNothing" classname="io.github.m201200.anime365.core.UserListTest" time="0.002"/>
+  <testcase name="addsSeriesWithStatus" classname="io.github.m201200.anime365.core.UserListTest" time="0.005"/>
+  <testcase name="removesSeries" classname="io.github.m201200.anime365.core.UserListTest" time="0.014"/>
+  <testcase name="parsesWatchNext" classname="io.github.m201200.anime365.core.UserListTest" time="0.015"/>
+  <testcase name="emptyCommentClearsIt" classname="io.github.m201200.anime365.core.UserListTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

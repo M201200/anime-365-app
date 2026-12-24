@@ -1,0 +1,22 @@
+#Thu Dec 24 09:51:08 EET 2026
+base.0=D\:\\Programs\\_Projects\\anime-365-app\\core\\build\\intermediates\\dex\\debugAndroidTest\\mergeExtDexDebugAndroidTest\\classes.dex
+base.1=D\:\\Programs\\_Projects\\anime-365-app\\core\\build\\intermediates\\dex\\debugAndroidTest\\mergeLibDexDebugAndroidTest\\10\\classes.dex
+base.2=D\:\\Programs\\_Projects\\anime-365-app\\core\\build\\intermediates\\dex\\debugAndroidTest\\mergeLibDexDebugAndroidTest\\11\\classes.dex
+base.3=D\:\\Programs\\_Projects\\anime-365-app\\core\\build\\intermediates\\dex\\debugAndroidTest\\mergeLibDexDebugAndroidTest\\14\\classes.dex
+base.4=D\:\\Programs\\_Projects\\anime-365-app\\core\\build\\intermediates\\dex\\debugAndroidTest\\mergeProjectDexDebugAndroidTest\\0\\classes.dex
+base.5=D\:\\Programs\\_Projects\\anime-365-app\\core\\build\\intermediates\\dex\\debugAndroidTest\\mergeProjectDexDebugAndroidTest\\14\\classes.dex
+base.6=D\:\\Programs\\_Projects\\anime-365-app\\core\\build\\intermediates\\global_synthetics_dex\\debugAndroidTest\\generateDebugAndroidTestGlobalSynthetics\\classes.dex
+path.0=classes.dex
+path.1=10/classes.dex
+path.2=11/classes.dex
+path.3=14/classes.dex
+path.4=0/classes.dex
+path.5=14/classes.dex
+path.6=classes.dex
+renamed.0=classes.dex
+renamed.1=classes2.dex
+renamed.2=classes3.dex
+renamed.3=classes4.dex
+renamed.4=classes5.dex
+renamed.5=classes6.dex
+renamed.6=classes7.dex
