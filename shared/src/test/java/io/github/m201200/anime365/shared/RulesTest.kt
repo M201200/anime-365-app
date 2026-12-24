@@ -2,7 +2,6 @@ package io.github.m201200.anime365.shared
 
 import io.github.m201200.anime365.core.api.DisplayDate
 import io.github.m201200.anime365.core.api.Episode
-import io.github.m201200.anime365.core.api.Genre
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListSeries
 import io.github.m201200.anime365.core.api.Series
@@ -10,7 +9,6 @@ import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.core.api.WatchNextItem
 import io.github.m201200.anime365.core.api.genres
-import io.github.m201200.anime365.shared.catalog.withGenres
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.home.newEpisodes
 import io.github.m201200.anime365.shared.home.newestFirst
@@ -152,12 +150,5 @@ class RulesTest {
         val icons = genres.map { genreIcon(it.id) }.toSet()
         assertEquals(genres.size, icons.size)
         assertFalse(R.drawable.genre_other in icons)
-    }
-
-    @Test
-    fun localGenreFilterNeedsEveryGenre() {
-        val both = Series(1, genres = listOf(Genre(1, "a"), Genre(2, "b")))
-        val one = Series(2, genres = listOf(Genre(1, "a")))
-        assertEquals(listOf(both), listOf(both, one).withGenres(setOf(1, 2)))
     }
 }

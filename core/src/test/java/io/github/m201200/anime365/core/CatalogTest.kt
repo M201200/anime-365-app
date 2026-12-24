@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.core
 
+import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.genres
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -27,10 +28,18 @@ class CatalogTest {
     }
 
     @Test
-    fun severalGenresAreCombined() = runBlocking {
-        test.reply("""{"data":[]}""")
-        catalog.byGenres(listOf(8, 35))
-        assertEquals("genre@=8,35;genre_op=and", test.request().url.queryParameter("chips"))
+    fun tokenIsSentOnlyWithTheListFilter() = runBlocking {
+        test.tokens.write(TEST_TOKEN)
+        repeat(2) { test.reply("""{"data":[]}""") }
+        catalog.filtered(CatalogFilters(genres = setOf(8, 35)), offset = 50)
+        val byGenre = test.request().url
+        assertEquals("genre@=8,35;genre_op=and", byGenre.queryParameter("chips"))
+        assertEquals("50", byGenre.queryParameter("offset"))
+        assertNull(byGenre.queryParameter("access_token"))
+        catalog.filtered(CatalogFilters(statuses = setOf(ListStatus.WATCHING)))
+        val byStatus = test.request().url
+        assertEquals("status=1", byStatus.queryParameter("chips"))
+        assertEquals(TEST_TOKEN, byStatus.queryParameter("access_token"))
     }
 
     @Test

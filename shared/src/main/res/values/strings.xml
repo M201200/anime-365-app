@@ -57,11 +57,48 @@
 
     <string name="search_hint">Название аниме</string>
     <string name="search_clear">Очистить</string>
-    <string name="search_genres">Жанры</string>
-    <string name="search_genres_selected">Жанры: %1$d</string>
-    <string name="search_genres_reset">Сбросить</string>
-    <string name="search_genres_apply">Показать</string>
     <string name="search_further">Искать дальше</string>
+
+    <string name="filters">Фильтры</string>
+    <string name="filters_count">Фильтры · %1$d</string>
+    <string name="filter_genres">Жанры</string>
+    <string name="filter_genres_any">Любые</string>
+    <string name="filter_find_genre">Найти жанр</string>
+    <string name="filter_type">Тип</string>
+    <string name="filter_type_any">Любой</string>
+    <string name="filter_season">Сезон</string>
+    <string name="filter_year">Год</string>
+    <string name="filter_year_from">с %1$d</string>
+    <string name="filter_year_from_any">с любого</string>
+    <string name="filter_year_to">по %1$d</string>
+    <string name="filter_year_to_any">по любой</string>
+    <string name="filter_year_any">Любой</string>
+    <string name="filter_rating">Рейтинг</string>
+    <string name="filter_rating_from">от %1$d</string>
+    <string name="filter_rating_min">От</string>
+    <string name="filter_rating_max">До</string>
+    <string name="filter_rating_up_to">★ до %1$s</string>
+    <string name="filter_list">В моём списке</string>
+    <string name="filter_airing">Онгоинг</string>
+    <string name="filter_available">Доступен</string>
+    <string name="filter_include">Включить: %1$s</string>
+    <string name="filter_exclude">Исключить: %1$s</string>
+    <string name="filter_excluded">не %1$s</string>
+
+    <string name="filter_remove">Убрать фильтр</string>
+    <string name="filter_reset">Сбросить</string>
+    <string name="filter_apply">Показать</string>
+    <string name="filter_done">Готово</string>
+
+    <string name="type_tv">ТВ сериал</string>
+    <string name="type_movie">Фильм</string>
+    <string name="type_ova">OVA</string>
+    <string name="type_ona">ONA</string>
+    <string name="type_special">Special</string>
+    <string name="type_tv_special">TV Special</string>
+    <string name="type_music">Клип</string>
+    <string name="type_promo">Проморолик</string>
+    <string name="type_commercial">Реклама</string>
 
     <string name="series_ongoing">Онгоинг</string>
     <string name="series_episode_count">Серий: %1$d</string>

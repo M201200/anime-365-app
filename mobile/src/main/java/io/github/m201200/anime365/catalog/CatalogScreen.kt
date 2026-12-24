@@ -3,7 +3,6 @@ package io.github.m201200.anime365.catalog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,7 +16,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -29,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -41,7 +38,7 @@ import io.github.m201200.anime365.components.PosterCard
 import io.github.m201200.anime365.components.PosterCardSkeleton
 import io.github.m201200.anime365.components.SeriesCard
 import io.github.m201200.anime365.components.SeriesCardSkeleton
-import io.github.m201200.anime365.components.ViewToggle
+import io.github.m201200.anime365.core.CatalogFilters
 import io.github.m201200.anime365.core.api.PAGE_SIZE
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.shared.AppServices
@@ -53,15 +50,16 @@ import io.github.m201200.anime365.shared.rating
 @Composable
 fun CatalogScreen(services: AppServices, onSeries: (Int) -> Unit) {
     val model = viewModel { CatalogViewModel(services) }
-    var isGenreSheetOpen by remember { mutableStateOf(false) }
+    var isFilterSheetOpen by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         CatalogHeader(
             query = model.query,
-            genreCount = model.genreIds.size,
+            filters = model.filters,
             isCards = model.isShownAsCards,
             onType = model::type,
-            onGenres = { isGenreSheetOpen = true },
+            onOpenFilters = { isFilterSheetOpen = true },
+            onFilter = model::filter,
             onToggleView = model::toggleView,
         )
         SeriesGrid(model.series, model.isShownAsCards, model.pages.isLoading, onSeries) {
@@ -75,16 +73,19 @@ fun CatalogScreen(services: AppServices, onSeries: (Int) -> Unit) {
             }
         }
     }
-    if (isGenreSheetOpen) GenreSheet(model.genreIds, model::selectGenres) { isGenreSheetOpen = false }
+    if (isFilterSheetOpen) {
+        FilterSheet(model.filters, services.session.isSignedIn, model::filter) { isFilterSheetOpen = false }
+    }
 }
 
 @Composable
 internal fun CatalogHeader(
     query: String,
-    genreCount: Int,
+    filters: CatalogFilters,
     isCards: Boolean,
     onType: (String) -> Unit,
-    onGenres: () -> Unit,
+    onOpenFilters: () -> Unit,
+    onFilter: (CatalogFilters) -> Unit,
     onToggleView: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
@@ -103,29 +104,16 @@ internal fun CatalogHeader(
         keyboardActions = KeyboardActions { focus.clearFocus() },
         singleLine = true,
     )
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        FilterChip(
-            selected = genreCount > 0,
-            onClick = {
-                focus.clearFocus()
-                onGenres()
-            },
-            label = {
-                Text(
-                    if (genreCount == 0) {
-                        stringResource(R.string.search_genres)
-                    } else {
-                        stringResource(R.string.search_genres_selected, genreCount)
-                    },
-                )
-            },
-        )
-        ViewToggle(isCards, onToggleView)
-    }
+    FilterRow(
+        filters = filters,
+        isCards = isCards,
+        onOpen = {
+            focus.clearFocus()
+            onOpenFilters()
+        },
+        onFilter = onFilter,
+        onToggleView = onToggleView,
+    )
 }
 
 @Composable
@@ -151,6 +139,7 @@ internal fun SeriesGrid(
                     title = item.displayTitle,
                     details = listOfNotNull(item.rating?.let { "★ $it" }, year).joinToString(" · "),
                     onClick = { onSeries(item.id) },
+                    fullPosterUrl = item.posterUrl,
                 )
             } else {
                 SeriesCard(item, onClick = { onSeries(item.id) })

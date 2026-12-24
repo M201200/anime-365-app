@@ -62,11 +62,7 @@ class LiveSiteTest {
     @Test
     fun readsCatalog() = runBlocking {
         assertTrue(catalog.search("Фрирен").any { "Фрирен" in it.title })
-        assertTrue(
-            catalog.byGenres(listOf(8, 35)).all { series ->
-                series.genres.map { it.id }.containsAll(listOf(8, 35))
-            },
-        )
+
         val newOngoing = catalog.newOngoing(LocalDate.now().year)
         assertTrue(newOngoing.isNotEmpty())
         assertTrue(newOngoing.all { it.isAiring == 1 })
@@ -74,6 +70,35 @@ class LiveSiteTest {
         assertEquals(12, catalog.series(TEST_SERIES).numberOfEpisodes)
         val error = assertThrows(ApiException::class.java) { runBlocking { catalog.series(999_999_999) } }
         assertEquals(ApiErrorKind.NOT_FOUND, error.kind)
+    }
+
+    @Test
+    fun siteFiltersMatchLocalOnes() = runBlocking {
+        val statuses = userList.entries().associate { it.seriesId to it.status }
+        val everyFilter = listOf(
+            CatalogFilters(genres = setOf(8, 35)),
+            CatalogFilters(genres = setOf(8), excludedGenres = setOf(1)),
+            CatalogFilters(types = setOf(SeriesType.MOVIE, SeriesType.TV_SPECIAL)),
+            CatalogFilters(excludedTypes = setOf(SeriesType.TV, SeriesType.MOVIE)),
+            CatalogFilters(seasons = setOf(Season.WINTER)),
+            CatalogFilters(seasons = Season.entries.toSet(), minRating = 6.0),
+            CatalogFilters(seasons = setOf(Season.WINTER, Season.AUTUMN), firstYear = 2025, lastYear = 2025),
+            CatalogFilters(firstYear = 2024, lastYear = 2024),
+            CatalogFilters(lastYear = 1980),
+            CatalogFilters(firstYear = 2026),
+            CatalogFilters(minRating = 8.0),
+            CatalogFilters(minRating = 7.5, maxRating = 8.0),
+            CatalogFilters(maxRating = 5.0),
+            CatalogFilters(statuses = setOf(ListStatus.WATCHING, ListStatus.ON_HOLD)),
+            CatalogFilters(isAiring = true),
+            CatalogFilters(isAvailable = true, types = setOf(SeriesType.OVA), firstYear = 2010),
+        )
+        everyFilter.forEach { filters ->
+            val found = catalog.filtered(filters)
+            assertTrue("$filters found nothing", found.isNotEmpty())
+            val wrong = found.filterNot { filters.matches(it, statuses[it.id]) }
+            assertEquals("$filters", emptyList<String>(), wrong.map { "${it.id} ${it.season} ${it.year}" })
+        }
     }
 
     @Test

@@ -45,6 +45,7 @@ data class Series(
     val type: String = "",
     val typeTitle: String = "",
     val isAiring: Int = 0,
+    val isActive: Int = 0,
     val posterUrl: String = "",
     val posterUrlSmall: String = "",
     val url: String = "",

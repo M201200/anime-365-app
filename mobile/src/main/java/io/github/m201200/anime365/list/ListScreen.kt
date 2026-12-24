@@ -48,7 +48,7 @@ import io.github.m201200.anime365.shared.statusText
 
 private const val SKELETON_ROWS = 20
 
-private val statusTabs =
+internal val statusTabs =
     listOf(ListStatus.WATCHING, ListStatus.PLANNED, ListStatus.COMPLETED, ListStatus.ON_HOLD, ListStatus.DROPPED)
 
 @Composable

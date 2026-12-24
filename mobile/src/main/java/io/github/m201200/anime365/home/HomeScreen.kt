@@ -174,6 +174,7 @@ internal fun HomeContent(
                         onClick = { onSeries(series.id) },
                         modifier = modifier,
                         genres = series.genres,
+                        fullPosterUrl = series.posterUrl,
                     )
                 } else {
                     SeriesCard(series, onClick = { onSeries(series.id) }, modifier = modifier)
@@ -204,6 +205,7 @@ internal fun HomeContent(
                         onClick = { onEpisode(translation.episodeId) },
                         modifier = modifier,
                         extra = translation.episode?.uploadTime.orEmpty(),
+                        fullPosterUrl = translation.series?.posterUrl.orEmpty(),
                     )
                 } else {
                     EpisodeCard(
@@ -217,6 +219,7 @@ internal fun HomeContent(
                         ),
                         onClick = { onEpisode(translation.episodeId) },
                         modifier = modifier,
+                        fullPosterUrl = translation.series?.posterUrl.orEmpty(),
                     )
                 }
             }

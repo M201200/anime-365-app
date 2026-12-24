@@ -1,6 +1,7 @@
 package io.github.m201200.anime365.shared
 
 import androidx.annotation.StringRes
+import io.github.m201200.anime365.core.SeriesType
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.api.Episode
@@ -62,6 +63,19 @@ fun statusText(status: ListStatus): Int = when (status) {
     ListStatus.ON_HOLD -> R.string.list_status_on_hold
     ListStatus.DROPPED -> R.string.list_status_dropped
     ListStatus.REWATCHING -> R.string.list_status_rewatching
+}
+
+@StringRes
+fun typeText(type: SeriesType): Int = when (type) {
+    SeriesType.TV -> R.string.type_tv
+    SeriesType.MOVIE -> R.string.type_movie
+    SeriesType.OVA -> R.string.type_ova
+    SeriesType.ONA -> R.string.type_ona
+    SeriesType.SPECIAL -> R.string.type_special
+    SeriesType.TV_SPECIAL -> R.string.type_tv_special
+    SeriesType.MUSIC -> R.string.type_music
+    SeriesType.PROMO -> R.string.type_promo
+    SeriesType.COMMERCIAL -> R.string.type_commercial
 }
 
 @StringRes

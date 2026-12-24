@@ -26,6 +26,7 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigation3.ui.defaultPopTransitionSpec
 import io.github.m201200.anime365.catalog.CatalogScreen
 import io.github.m201200.anime365.episode.EpisodeScreen
 import io.github.m201200.anime365.home.HomeScreen
@@ -35,6 +36,8 @@ import io.github.m201200.anime365.profile.ProfileScreen
 import io.github.m201200.anime365.series.SeriesScreen
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
+
+private val fadeBack = defaultPopTransitionSpec<NavKey>()
 
 private val Tab.icon: ImageVector
     get() = when (this) {
@@ -76,6 +79,7 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
         ),
+        predictivePopTransitionSpec = { fadeBack() },
     ) { route ->
         NavEntry(route) {
             if (it == ProfileRoute) ProfileScreen(services, closeProfile) else TabsScreen(navigator, tabEntries)
@@ -104,6 +108,7 @@ private fun TabsScreen(navigator: Navigator, entries: Map<Tab, List<NavEntry<Nav
         NavDisplay(
             entries = if (navigator.tab == Tab.HOME) home else home + entries.getValue(navigator.tab),
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            predictivePopTransitionSpec = { fadeBack() },
             onBack = navigator::back,
         )
     }

@@ -12,6 +12,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,13 +34,19 @@ internal val episodePosterWidth = 56.dp
 internal val seriesPosterWidth = 72.dp
 
 @Composable
-fun Poster(url: String, modifier: Modifier = Modifier) {
+fun Poster(url: String, modifier: Modifier = Modifier, fullUrl: String = url) {
+    var hasFailed by remember(url, fullUrl) { mutableStateOf(false) }
     Surface(
         modifier.aspectRatio(POSTER_RATIO),
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
-        AsyncImage(url, contentDescription = null, contentScale = ContentScale.Crop)
+        AsyncImage(
+            if (hasFailed) fullUrl else url,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            onError = { hasFailed = true },
+        )
     }
 }
 
@@ -49,9 +59,10 @@ fun PosterCard(
     modifier: Modifier = Modifier,
     extra: String = "",
     genres: List<Genre> = emptyList(),
+    fullPosterUrl: String = posterUrl,
 ) {
     Column(modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onClick)) {
-        Poster(posterUrl, Modifier.fillMaxWidth())
+        Poster(posterUrl, Modifier.fillMaxWidth(), fullPosterUrl)
         Text(
             title,
             Modifier.padding(top = 6.dp),
@@ -90,13 +101,14 @@ fun EpisodeCard(
     details: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    fullPosterUrl: String = posterUrl,
 ) {
     Row(
         modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Poster(posterUrl, Modifier.width(episodePosterWidth))
+        Poster(posterUrl, Modifier.width(episodePosterWidth), fullPosterUrl)
         Column {
             Text(
                 title,
@@ -131,7 +143,7 @@ fun SeriesCard(series: Series, onClick: () -> Unit, modifier: Modifier = Modifie
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Poster(series.posterUrlSmall, Modifier.width(seriesPosterWidth))
+        Poster(series.posterUrlSmall, Modifier.width(seriesPosterWidth), series.posterUrl)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 series.displayTitle,

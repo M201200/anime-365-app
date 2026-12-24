@@ -14,7 +14,7 @@ const val MAX_PAGE_SIZE = 1000
 const val MAX_PERSONAL_PAGE_SIZE = 100
 
 private const val SERIES_LIST_FIELDS =
-    "id,title,titles,titleLines,myAnimeListScore,worldArtScore,numberOfEpisodes,season,year,type,typeTitle,isAiring,posterUrl,posterUrlSmall,genres"
+    "id,title,titles,titleLines,myAnimeListScore,worldArtScore,numberOfEpisodes,season,year,type,typeTitle,isAiring,isActive,posterUrl,posterUrlSmall,genres"
 
 private const val TRANSLATION_FEED_FIELDS =
     "id,seriesId,episodeId,type,typeKind,typeLang,authorsSummary,title,addedDateTime,activeDateTime,isActive,episode,series"
@@ -38,6 +38,7 @@ interface AnimeApi {
         @Query("offset") offset: Int = 0,
         @Query("limit") limit: Int = PAGE_SIZE,
         @Query("fields") fields: String = SERIES_LIST_FIELDS,
+        @Query("access_token") token: String? = null,
     ): ApiResponse<List<Series>>
 
     @GET("series/{id}")

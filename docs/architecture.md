@@ -32,6 +32,8 @@ The home sections are loaded whole with `Loader`, because the API does not repor
 
 "Мой список" is also loaded whole, because the API sorts it only by last update and the app sorts it by title. `UserList.entries` keeps the last result: a refresh stops at the first page that ends with an unchanged entry, so it usually takes one request. An anime removed on the site may stay visible until the app restarts if it is not among the 100 entries updated last. The list has no episode totals, so `Catalog.episodeTotals` asks for them by ID, up to 400 anime per request, once per app start. The `id[]` parameter it uses is not in the API documentation.
 
+`CatalogFilters` in `core` holds the catalog filters. `chips` turns them into the filter text the API understands. The API ignores that text in a title search, so then `matches` filters the results in the app; for "В моём списке" it also loads the user's list. The API accepts a season only together with a year, so a season alone is sent as that season of every year. In a rating range the API reads a whole maximum as the whole point (`8` lets 8.99 through), so the maximum is sent with hundredths (`8.04`), which covers everything shown as 8.0. The studio filter of the site is left out: the API returns neither the list of studios nor the studio of an anime.
+
 While anime cards load, the home sections, the catalog and the list show the skeletons from `components/Skeletons.kt`, sized like the real cards. Other pages show a spinner.
 
 The phone app shows them with `Loaded` and `PagerStatus` from `components/Loading.kt`, including the "Повторить" button.

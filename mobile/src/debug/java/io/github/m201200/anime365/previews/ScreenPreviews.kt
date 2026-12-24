@@ -6,8 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.m201200.anime365.MobileTheme
 import io.github.m201200.anime365.catalog.CatalogHeader
-import io.github.m201200.anime365.catalog.GenrePicker
+import io.github.m201200.anime365.catalog.FilterPicker
+import io.github.m201200.anime365.catalog.GenreList
 import io.github.m201200.anime365.catalog.SeriesGrid
+import io.github.m201200.anime365.catalog.TypeList
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.api.ListEntry
@@ -105,14 +107,30 @@ private fun CatalogListPreview() = PreviewTheme { CatalogSample(isCards = false)
 @Composable
 private fun CatalogSample(isCards: Boolean) {
     Column {
-        CatalogHeader("название", genreCount = 2, isCards = isCards, onType = {}, onGenres = {}, onToggleView = {})
+        CatalogHeader(
+            query = "название",
+            filters = sampleFilters,
+            isCards = isCards,
+            onType = {},
+            onOpenFilters = {},
+            onFilter = {},
+            onToggleView = {},
+        )
         SeriesGrid(sampleSeries.take(4), isCards, isLoading = true, onSeries = {}, footer = {})
     }
 }
 
-@Preview(locale = "ru", heightDp = 1700)
+@Preview(locale = "ru", heightDp = 1000)
 @Composable
-private fun GenresPreview() = PreviewTheme { GenrePicker(initial = setOf(8), onApply = {}) }
+private fun FiltersPreview() = PreviewTheme { FilterPicker(sampleFilters, isSignedIn = true, onApply = {}) }
+
+@Preview(locale = "ru")
+@Composable
+private fun GenresPreview() = PreviewTheme { GenreList(sampleFilters, onChange = {}, onBack = {}) }
+
+@Preview(locale = "ru")
+@Composable
+private fun TypesPreview() = PreviewTheme { TypeList(sampleFilters, onChange = {}, onBack = {}) }
 
 @Preview(locale = "ru")
 @Composable

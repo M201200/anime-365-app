@@ -20,8 +20,11 @@ class Catalog(private val api: AnimeApi, private val account: Account) {
     suspend fun search(query: String, offset: Int = 0): List<Series> =
         apiCall { api.seriesList(query = query.trim().ifEmpty { null }, offset = offset) }
 
-    suspend fun byGenres(genreIds: List<Int>, offset: Int = 0): List<Series> =
-        apiCall { api.seriesList(chips = "genre@=${genreIds.joinToString(",")};genre_op=and", offset = offset) }
+    suspend fun filtered(filters: CatalogFilters, offset: Int = 0): List<Series> {
+        val token = if (filters.statuses.isEmpty()) null else account.token()
+        val chips = filters.chips(newestYear = catalogYears().last)
+        return apiCall { api.seriesList(chips = chips, offset = offset, token = token) }
+    }
 
     suspend fun newOngoing(currentYear: Int): List<Series> {
         val chips = listOf(

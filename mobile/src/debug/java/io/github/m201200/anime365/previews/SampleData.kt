@@ -1,5 +1,8 @@
 package io.github.m201200.anime365.previews
 
+import io.github.m201200.anime365.core.CatalogFilters
+import io.github.m201200.anime365.core.Season
+import io.github.m201200.anime365.core.SeriesType
 import io.github.m201200.anime365.core.api.Description
 import io.github.m201200.anime365.core.api.DisplayDate
 import io.github.m201200.anime365.core.api.Episode
@@ -46,6 +49,18 @@ internal val sampleSeries = (1..6).map {
         episodes = sampleEpisodes,
     )
 }
+
+internal val sampleFilters = CatalogFilters(
+    genres = setOf(8),
+    excludedGenres = setOf(35),
+    types = setOf(SeriesType.TV),
+    excludedTypes = setOf(SeriesType.MUSIC),
+    seasons = setOf(Season.AUTUMN),
+    firstYear = 2020,
+    minRating = 7.0,
+    maxRating = 8.5,
+    isAvailable = true,
+)
 
 internal val sampleEntries = (1..6).map {
     ListEntry(
