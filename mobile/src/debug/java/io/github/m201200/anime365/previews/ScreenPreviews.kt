@@ -1,9 +1,14 @@
 package io.github.m201200.anime365.previews
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import io.github.m201200.anime365.MobileTheme
 import io.github.m201200.anime365.catalog.CatalogHeader
 import io.github.m201200.anime365.catalog.FilterPicker
@@ -16,6 +21,12 @@ import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.episode.EpisodeContent
+import io.github.m201200.anime365.episode.PlayerActions
+import io.github.m201200.anime365.episode.PlayerControls
+import io.github.m201200.anime365.episode.ResumeOffer
+import io.github.m201200.anime365.episode.SubtitleMenuContent
+import io.github.m201200.anime365.episode.SubtitleOptions
+import io.github.m201200.anime365.episode.SubtitlesFailure
 import io.github.m201200.anime365.home.HomeContent
 import io.github.m201200.anime365.list.GuestListScreen
 import io.github.m201200.anime365.list.ListContent
@@ -152,7 +163,77 @@ private fun SeriesLoadingPreview() = PreviewTheme { SeriesSkeleton(hasActions = 
 @Preview(locale = "ru")
 @Composable
 private fun EpisodePreview() = PreviewTheme {
-    EpisodeContent(EpisodePage(sampleSeries[0], sampleEpisodes[0]), onOtherEpisode = {})
+    EpisodeContent(
+        page = EpisodePage(sampleSeries[0], sampleEpisodes[1]),
+        selected = sampleTranslations[1],
+        onTranslation = {},
+        onOtherEpisode = {},
+    )
+}
+
+@Preview(locale = "ru", widthDp = 411, heightDp = 231)
+@Composable
+private fun PlayerPreview() = PreviewTheme { PlayerSample(isFullscreen = false) }
+
+@Preview(locale = "ru", widthDp = 411, heightDp = 231)
+@Composable
+private fun PlayerBeforeStartPreview() = PreviewTheme { PlayerSample(isFullscreen = false, isStarted = false) }
+
+@Preview(locale = "ru", widthDp = 800, heightDp = 360)
+@Composable
+private fun PlayerFullscreenPreview() = PreviewTheme { PlayerSample(isFullscreen = true) }
+
+@Preview(locale = "ru", widthDp = 411, heightDp = 231)
+@Composable
+private fun PlayerResumePreview() = PreviewTheme {
+    PlayerSample(isFullscreen = false)
+    Box(contentAlignment = Alignment.BottomCenter) {
+        ResumeOffer(resumeMs = 754_000, onResume = {}, onDismiss = {}, modifier = Modifier.padding(bottom = 48.dp))
+    }
+}
+
+@Preview(locale = "ru", widthDp = 411, heightDp = 231)
+@Composable
+private fun PlayerSubtitlesFailurePreview() = PreviewTheme {
+    PlayerSample(isFullscreen = false)
+    Box(contentAlignment = Alignment.BottomCenter) {
+        SubtitlesFailure(onRetry = {}, modifier = Modifier.padding(bottom = 48.dp))
+    }
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun SubtitleMenuPreview() = PreviewTheme {
+    SubtitleMenuContent(isShown = true, onShow = {}, offsetMs = -300, onOffset = {}, size = 120, onSize = {})
+}
+
+@Composable
+private fun PlayerSample(isFullscreen: Boolean, isStarted: Boolean = true) {
+    PlayerControls(
+        title = "Фрирен · 5 серия",
+        isStarted = isStarted,
+        isPlaying = isStarted,
+        isBuffering = false,
+        positionMs = if (isStarted) 754_000 else 0,
+        durationMs = 1_420_000,
+        heights = listOf(1080, 720, 480),
+        heightsError = null,
+        height = 1080,
+        isFullscreen = isFullscreen,
+        subtitles = SubtitleOptions(isShown = true, offsetMs = 0, size = 100, onShow = {}, onAdjust = { _, _ -> }),
+        actions = PlayerActions(
+            onTogglePlaying = {},
+            onSeekBy = {},
+            onSeekTo = {},
+            onOpenHeights = {},
+            onHeight = {},
+            onFullscreen = {},
+            onPrevious = null,
+            onNext = {},
+            onShowTracks = if (isFullscreen) ({}) else null,
+            onHide = {},
+        ),
+    )
 }
 
 @Preview(locale = "ru")

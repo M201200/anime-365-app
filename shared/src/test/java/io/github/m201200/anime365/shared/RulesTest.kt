@@ -8,9 +8,13 @@ import io.github.m201200.anime365.core.api.ListSeries
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.User
+import io.github.m201200.anime365.core.api.VideoQuality
 import io.github.m201200.anime365.core.api.WatchNextItem
 import io.github.m201200.anime365.core.api.genres
 import io.github.m201200.anime365.shared.episode.EpisodePage
+import io.github.m201200.anime365.shared.episode.preferredQuality
+import io.github.m201200.anime365.shared.episode.preferredTranslation
+import io.github.m201200.anime365.shared.episode.preferredType
 import io.github.m201200.anime365.shared.home.newEpisodes
 import io.github.m201200.anime365.shared.home.newestFirst
 import io.github.m201200.anime365.shared.list.sortedByTitle
@@ -186,9 +190,66 @@ class RulesTest {
     }
 
     @Test
+    fun translationTypesFollowDefaultOrder() {
+        val types = listOf("raw", "subUk", "subJa", "voiceEn", "subEn", "voiceRu", "subRu")
+        val translations = types.mapIndexed { id, type -> Translation(id, type = type, isActive = 1) }
+        val page = EpisodePage(Series(1), Episode(1, translations = translations))
+        assertEquals(
+            listOf("subRu", "voiceRu", "subEn", "voiceEn", "subJa", "raw", "subUk"),
+            page.translations.keys.toList(),
+        )
+    }
+
+    @Test
+    fun translationTypeOfTheSeriesWins() {
+        val available = linkedSetOf("subRu", "voiceRu", "raw")
+        assertEquals("subRu", preferredType(available, seriesType = null, lastType = null))
+        assertEquals("voiceRu", preferredType(available, seriesType = null, lastType = "voiceRu"))
+        assertEquals("raw", preferredType(available, seriesType = "raw", lastType = "voiceRu"))
+        assertEquals("voiceRu", preferredType(available, seriesType = "subJa", lastType = "voiceRu"))
+        assertEquals("subRu", preferredType(available, seriesType = "subJa", lastType = "subEn"))
+        assertNull(preferredType(emptySet(), seriesType = "raw", lastType = "raw"))
+    }
+
+    @Test
+    fun chosenTeamIsKeptWhileItExists() {
+        val teams = listOf("AniLiberty", "Dream Cast [A & B]", "", "Dream Cast (A & C)")
+        val translations = teams.mapIndexed { id, team -> Translation(id, authorsSummary = team) }
+        assertEquals(0, preferredTranslation(translations, team = null)?.id)
+        assertEquals(3, preferredTranslation(translations, "Dream Cast (A & C)")?.id)
+        assertEquals(1, preferredTranslation(translations, "Dream Cast (D)")?.id)
+        assertEquals(2, preferredTranslation(translations, "")?.id)
+        assertEquals(0, preferredTranslation(translations, "AniDUB")?.id)
+        assertNull(preferredTranslation(emptyList(), "AniDUB"))
+    }
+
+    @Test
     fun everyGenreHasItsOwnIcon() {
         val icons = genres.map { genreIcon(it.id) }.toSet()
         assertEquals(genres.size, icons.size)
         assertFalse(R.drawable.genre_other in icons)
+    }
+
+    @Test
+    fun qualityFallsBackToTheNearestLowerOne() {
+        val qualities = listOf(1080, 720, 480).map { VideoQuality(it, listOf("link")) }
+        assertEquals(1080, preferredQuality(qualities, 2160)?.height)
+        assertEquals(720, preferredQuality(qualities, 720)?.height)
+        assertEquals(480, preferredQuality(qualities, 360)?.height)
+        assertNull(preferredQuality(emptyList(), 1080))
+    }
+
+    @Test
+    fun subtitleOffsetIsShownInSeconds() {
+        assertEquals("0,0", offsetSeconds(0))
+        assertEquals("+0,1", offsetSeconds(100))
+        assertEquals("−12,3", offsetSeconds(-12_300))
+    }
+
+    @Test
+    fun playbackTimeShowsHoursOnlyWhenNeeded() {
+        assertEquals("0:00", playbackTime(0))
+        assertEquals("23:40", playbackTime(1_420_999))
+        assertEquals("1:02:03", playbackTime(3_723_000))
     }
 }

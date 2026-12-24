@@ -1,17 +1,25 @@
 package io.github.m201200.anime365.core
 
+import io.github.m201200.anime365.core.api.ApiErrorKind
+import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.genres
+import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class CatalogTest {
     @get:Rule
     val test = TestServer()
+
+    @get:Rule
+    val folder = TemporaryFolder()
 
     private val catalog by lazy { Catalog(test.api, test.account) }
 
@@ -119,5 +127,34 @@ class CatalogTest {
         assertEquals(genres.size, genres.map { it.id }.toSet().size)
         assertEquals("Экшен", genres.single { it.id == 1 }.title)
         assertEquals("Исекай", genres.single { it.id == 62 }.title)
+    }
+
+    @Test
+    fun subtitlesAreDownloadedOnceAndOldOnesRemoved() = runBlocking {
+        val old = File(folder.root, "1.ass").apply { writeText("old") }
+        old.setLastModified(System.currentTimeMillis() - TimeUnit.DAYS.toMillis(2))
+        test.reply("[Script Info]")
+        val url = test.server.url("/2.ass").toString()
+        repeat(2) { assertEquals("[Script Info]", catalog.subtitles(url, folder.root, "2.ass").readText()) }
+        assertEquals(1, test.server.requestCount)
+        assertEquals(listOf("2.ass"), folder.root.list().orEmpty().toList())
+    }
+
+    @Test
+    fun adjustedSubtitlesKeepTheirTextAndTheSourceFile() = runBlocking {
+        val source = File(folder.root, "2.ass").apply { writeText("Dialogue: 0,0:00:01.00,0:00:02.00,Main,Привет") }
+        val shifted = catalog.adjustedSubtitles(source, 300, 100)
+        assertEquals("Dialogue: 0,0:00:01.30,0:00:02.30,Main,Привет", shifted.readText())
+        assertEquals("Dialogue: 0,0:00:01.00,0:00:02.00,Main,Привет", source.readText())
+        assertEquals(source, catalog.adjustedSubtitles(source, 0, 100))
+    }
+
+    @Test
+    fun failedSubtitlesAreNotKept() = runBlocking {
+        test.reply("", 404)
+        val url = test.server.url("/2.ass").toString()
+        val failure = runCatching { catalog.subtitles(url, folder.root, "2.ass") }.exceptionOrNull() as ApiException
+        assertEquals(ApiErrorKind.NOT_FOUND, failure.kind)
+        assertTrue(folder.root.list().orEmpty().isEmpty())
     }
 }

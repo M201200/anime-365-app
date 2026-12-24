@@ -28,8 +28,11 @@ android {
 dependencies {
     api(project(":core"))
     api(libs.androidx.lifecycle.viewmodel.compose)
+    api(libs.androidx.media3.exoplayer)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.runtime)
+    implementation(libs.androidx.media3.ui)
+    implementation(libs.ass.media)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

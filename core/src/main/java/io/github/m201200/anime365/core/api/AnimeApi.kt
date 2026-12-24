@@ -1,6 +1,7 @@
 package io.github.m201200.anime365.core.api
 
 import kotlinx.serialization.json.JsonObject
+import okhttp3.ResponseBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -8,6 +9,8 @@ import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Streaming
+import retrofit2.http.Url
 
 const val PAGE_SIZE = 50
 const val MAX_PAGE_SIZE = 1000
@@ -57,6 +60,10 @@ interface AnimeApi {
 
     @GET("translations/embed/{id}")
     suspend fun embed(@Path("id") translationId: Int, @Query("access_token") token: String): ApiResponse<Embed>
+
+    @Streaming
+    @GET
+    suspend fun file(@Url url: String): ResponseBody
 
     @POST("translations/{id}/watched")
     suspend fun markWatched(

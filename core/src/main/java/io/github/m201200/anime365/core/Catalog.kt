@@ -1,6 +1,7 @@
 package io.github.m201200.anime365.core
 
 import io.github.m201200.anime365.core.api.AnimeApi
+import io.github.m201200.anime365.core.api.ApiResponse
 import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.MAX_PAGE_SIZE
 import io.github.m201200.anime365.core.api.SITE_URL
@@ -9,10 +10,15 @@ import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.VideoQuality
 import io.github.m201200.anime365.core.api.apiCall
 import io.github.m201200.anime365.core.auth.Account
+import java.io.File
 import java.net.URI
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private const val KIDS_GENRE_ID = 15
 private const val SERIES_IDS_PER_REQUEST = 400
+private val SUBTITLES_LIFETIME_MS = TimeUnit.DAYS.toMillis(1)
 
 data class Video(val qualities: List<VideoQuality>, val assUrl: String?, val vttUrl: String?)
 
@@ -57,6 +63,35 @@ class Catalog(private val api: AnimeApi, private val account: Account) {
             assUrl = embed.subtitlesUrl?.let(::siteUrl),
             vttUrl = embed.subtitlesVttUrl?.let(::siteUrl),
         )
+    }
+
+    suspend fun subtitles(url: String, folder: File, name: String): File = withContext(Dispatchers.IO) {
+        val oldestAllowed = System.currentTimeMillis() - SUBTITLES_LIFETIME_MS
+        folder.listFiles().orEmpty().filter { it.lastModified() < oldestAllowed }.forEach { it.delete() }
+        val target = File(folder, name)
+        if (target.exists()) return@withContext target
+        apiCall {
+            api.file(url).use { body ->
+                folder.mkdirs()
+                val unfinished = File(folder, "$name.part")
+                unfinished.outputStream().use { body.byteStream().copyTo(it) }
+                unfinished.renameTo(target)
+            }
+            ApiResponse(target)
+        }
+    }
+
+    suspend fun adjustedSubtitles(source: File, offsetMs: Long, sizePercent: Int): File = withContext(Dispatchers.IO) {
+        if (offsetMs == 0L && sizePercent == 100) return@withContext source
+        val name = "${source.nameWithoutExtension}_${offsetMs}_$sizePercent.${source.extension}"
+        val target = File(source.parentFile, name)
+        apiCall {
+            var text = source.readText(Charsets.ISO_8859_1)
+            if (sizePercent != 100) text = resizeSubtitles(text, sizePercent)
+            if (offsetMs != 0L) text = shiftSubtitles(text, offsetMs)
+            target.writeText(text, Charsets.ISO_8859_1)
+            ApiResponse(target)
+        }
     }
 
     private fun siteUrl(link: String): String? =

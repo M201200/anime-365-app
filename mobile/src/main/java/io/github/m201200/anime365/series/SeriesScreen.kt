@@ -5,11 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -135,7 +137,10 @@ internal fun SeriesContent(
     val description = series.descriptions.firstOrNull { it.value.isNotBlank() }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = WindowInsets.navigationBars.add(WindowInsets(bottom = 16.dp)).asPaddingValues(),
+        contentPadding = WindowInsets.navigationBars
+            .only(WindowInsetsSides.Bottom)
+            .add(WindowInsets(bottom = 16.dp))
+            .asPaddingValues(),
     ) {
         item { SeriesHeader(series) }
         item { SeriesTags(series, onGenre, onSeason) }

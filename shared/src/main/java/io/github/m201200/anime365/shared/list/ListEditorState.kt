@@ -12,10 +12,13 @@ import io.github.m201200.anime365.shared.errorText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+private const val MAX_EPISODES = 9999
+
 class ListEditorState(
     private val services: AppServices,
     private val scope: CoroutineScope,
     val entry: ListEntry,
+    private val findEpisodeTotal: () -> Int,
     private val onChanged: (ListEntry?) -> Unit,
 ) {
     private val initialComment = entry.comment.orEmpty()
@@ -28,6 +31,10 @@ class ListEditorState(
         private set
     var error by mutableStateOf<Int?>(null)
         private set
+    val episodeTotal: Int
+        get() = findEpisodeTotal()
+    val canAddEpisode: Boolean
+        get() = episodes < if (episodeTotal > 0) episodeTotal else MAX_EPISODES
     val hasChanges: Boolean
         get() = status != entry.status ||
             score != entry.score ||

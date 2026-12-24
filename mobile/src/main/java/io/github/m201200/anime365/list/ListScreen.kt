@@ -188,10 +188,13 @@ private fun ListRow(entry: ListEntry, episodeTotal: Int, onClick: () -> Unit, on
 
 @Composable
 internal fun listEntryDetails(entry: ListEntry, episodeTotal: Int): String {
-    val episodes = if (episodeTotal > 0) {
-        stringResource(R.string.list_episodes_of_total, entry.episodes, episodeTotal)
-    } else {
-        stringResource(R.string.list_episodes, entry.episodes)
-    }
+    val episodes = episodesText(entry.episodes, episodeTotal)
     return if (entry.score > 0) "$episodes · ★ ${entry.score}" else episodes
+}
+
+@Composable
+internal fun episodesText(episodes: Int, total: Int): String = if (total > 0) {
+    stringResource(R.string.list_episodes_of_total, episodes, total)
+} else {
+    stringResource(R.string.list_episodes, episodes)
 }

@@ -15,6 +15,7 @@ import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeParseException
 import java.util.Locale
+import kotlin.math.abs
 
 val Series.displayTitle: String
     get() = titles["ru"] ?: titleLines.firstOrNull() ?: title
@@ -52,6 +53,15 @@ val Episode.uploadTime: String
 val User.premiumEndDate: String
     get() = readableDate(premiumUntil.orEmpty())
 
+fun playbackTime(timeMs: Long): String {
+    val seconds = timeMs / 1000
+    return if (seconds < 3600) {
+        String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)
+    } else {
+        String.format(Locale.ROOT, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+    }
+}
+
 private fun readableDate(dateTime: String) = dateTime.substringBefore(" ").split("-").reversed().joinToString(".")
 
 fun User.premiumLeft(today: LocalDate): Period? = try {
@@ -67,6 +77,18 @@ fun errorText(error: ApiException): Int = when (error.kind) {
     ApiErrorKind.ACCESS_DENIED -> R.string.error_access
     ApiErrorKind.NOT_FOUND -> R.string.error_not_found
     ApiErrorKind.REJECTED, ApiErrorKind.UNEXPECTED -> R.string.error_unexpected
+}
+
+fun offsetSeconds(offsetMs: Long): String {
+    val sign = if (offsetMs > 0) {
+        "+"
+    } else if (offsetMs < 0) {
+        "−"
+    } else {
+        ""
+    }
+    val tenths = abs(offsetMs) / 100
+    return "$sign${tenths / 10},${tenths % 10}"
 }
 
 @StringRes

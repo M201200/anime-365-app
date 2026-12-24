@@ -61,11 +61,11 @@ private fun ListEditorForm(state: ListEditorState) {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.list_episodes, state.episodes), Modifier.weight(1f))
+            Text(episodesText(state.episodes, state.episodeTotal), Modifier.weight(1f))
             OutlinedIconButton({ state.episodes-- }, enabled = state.episodes > 0) {
                 Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.list_less))
             }
-            OutlinedIconButton({ state.episodes++ }) {
+            OutlinedIconButton({ state.episodes++ }, enabled = state.canAddEpisode) {
                 Icon(Icons.Default.KeyboardArrowUp, stringResource(R.string.list_more))
             }
         }

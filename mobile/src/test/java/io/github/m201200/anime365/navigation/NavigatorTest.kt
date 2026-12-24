@@ -20,8 +20,26 @@ class NavigatorTest {
     fun otherEpisodeReplacesCurrentOne() {
         navigator.open(SeriesRoute(1))
         navigator.open(EpisodeRoute(2))
-        navigator.openInstead(EpisodeRoute(3))
+        navigator.open(EpisodeRoute(3))
         assertEquals(listOf(TabsRoute, SeriesRoute(1), EpisodeRoute(3)), navigator.screens.toList())
+    }
+
+    @Test
+    fun onlyOneEpisodeIsOpen() {
+        navigator.open(EpisodeRoute(2))
+        navigator.open(SeriesRoute(1))
+        navigator.open(EpisodeRoute(3))
+        assertEquals(listOf(TabsRoute, SeriesRoute(1), EpisodeRoute(3)), navigator.screens.toList())
+    }
+
+    @Test
+    fun episodeArrowOpensTheAnime() {
+        navigator.open(EpisodeRoute(2))
+        navigator.openInstead(SeriesRoute(1))
+        assertEquals(listOf(TabsRoute, SeriesRoute(1)), navigator.screens.toList())
+        navigator.open(EpisodeRoute(2))
+        navigator.openInstead(SeriesRoute(1))
+        assertEquals(listOf(TabsRoute, SeriesRoute(1)), navigator.screens.toList())
     }
 
     @Test

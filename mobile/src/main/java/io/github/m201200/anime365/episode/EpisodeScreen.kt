@@ -1,44 +1,69 @@
 package io.github.m201200.anime365.episode
 
+import android.content.pm.ActivityInfo
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.add
-import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.Loaded
 import io.github.m201200.anime365.components.MessageBox
+import io.github.m201200.anime365.components.sideInsetsPadding
 import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.shared.AppServices
@@ -46,9 +71,10 @@ import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.episode.EpisodeViewModel
+import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.translationTypeText
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EpisodeScreen(
     services: AppServices,
@@ -59,81 +85,267 @@ fun EpisodeScreen(
 ) {
     val model = viewModel { EpisodeViewModel(services, episodeId) }
     val page = model.page.value
+    var isFullscreenChosen by rememberSaveable { mutableStateOf(false) }
+    var orientation by rememberSaveable { mutableIntStateOf(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) }
+    val isSideways = isPhoneSideways()
+    val canBeFullscreen =
+        services.session.isSignedIn && (model.page.state == LoadState.Loading || model.translation != null)
+    val isFullscreen = canBeFullscreen && (isFullscreenChosen || isSideways)
+    val enterFullscreen = {
+        isFullscreenChosen = true
+        orientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
+    val exitFullscreen = {
+        isFullscreenChosen = false
+        orientation =
+            if (isSideways) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+    val scope = rememberCoroutineScope()
+    val fullscreenScroll = rememberScrollState()
 
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                Column {
-                    Text(
-                        page?.series?.displayTitle.orEmpty(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(page?.episode?.episodeFull.orEmpty(), style = MaterialTheme.typography.bodyMedium)
-                }
-            },
-            navigationIcon = {
-                IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-            },
-            actions = {
-                if (page != null) {
-                    TextButton({ onSeries(page.series.id) }) { Text(stringResource(R.string.episode_open_series)) }
-                }
-            },
+    LaunchedEffect(episodeId) { model.open(episodeId) }
+    LaunchedEffect(isFullscreen, episodeId, model.translation) { fullscreenScroll.animateScrollTo(0) }
+    LaunchedEffect(canBeFullscreen) {
+        if (!canBeFullscreen && isFullscreenChosen) {
+            isFullscreenChosen = false
+            orientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+    LifecycleStartEffect(model) { onStopOrDispose { model.pause() } }
+    BackHandler(isFullscreen) {
+        if (fullscreenScroll.value > 0) scope.launch { fullscreenScroll.animateScrollTo(0) } else exitFullscreen()
+    }
+    ScreenOrientation(orientation) {
+        if (isSideways) isFullscreenChosen = false
+        orientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+    if (isFullscreen) HiddenSystemBars()
+
+    Column(
+        if (isFullscreen) {
+            Modifier.fillMaxSize().verticalScroll(fullscreenScroll, overscrollEffect = null, enabled = page != null)
+        } else {
+            Modifier.fillMaxSize().sideInsetsPadding()
+        },
+    ) {
+        if (!isFullscreen) EpisodeBar(page) { if (page == null) onBack() else onSeries(page.series.id) }
+        PlayerArea(
+            player = model.player,
+            title = listOfNotNull(page?.series?.displayTitle, page?.episode?.episodeFull).joinToString(" · "),
+            isGuest = !services.session.isSignedIn,
+            isFullscreen = isFullscreen,
+            onPlay = model::play.takeIf { model.translation != null },
+            onFullscreen = if (isFullscreen) exitFullscreen else enterFullscreen,
+            onPrevious = page?.previous?.let { { onOtherEpisode(it.id) } },
+            onNext = page?.next?.let { { onOtherEpisode(it.id) } },
+            onShowTracks = {
+                scope.launch { fullscreenScroll.animateScrollTo(fullscreenScroll.viewportSize) }
+                Unit
+            }.takeIf { isFullscreen && page != null },
+            modifier = Modifier.fillMaxWidth().height(playerHeight(isFullscreen)),
         )
-        Loaded(model.page.state, model.page::refresh, Modifier.fillMaxSize()) { EpisodeContent(it, onOtherEpisode) }
+        if (!isFullscreen) {
+            Loaded(model.page.state, model.page::refresh, Modifier.fillMaxSize()) {
+                EpisodeContent(
+                    page = it,
+                    selected = model.translation,
+                    onTranslation = model::select,
+                    onOtherEpisode = onOtherEpisode,
+                    menusScroll = rememberScrollState(),
+                )
+            }
+        } else if (page != null) {
+            Box(Modifier.sideInsetsPadding()) {
+                EpisodeContent(page, model.translation, model::select, onOtherEpisode)
+            }
+        }
     }
 }
 
 @Composable
-internal fun EpisodeContent(page: EpisodePage, onOtherEpisode: (Int) -> Unit) {
-    var selectedType by rememberSaveable { mutableStateOf(page.translations.keys.firstOrNull()) }
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            NeighbourButton(R.string.episode_previous, page.previous, onOtherEpisode, Modifier.weight(1f))
-            NeighbourButton(R.string.episode_next, page.next, onOtherEpisode, Modifier.weight(1f))
-        }
+private fun playerHeight(isFullscreen: Boolean): Dp {
+    val window = LocalWindowInfo.current.containerDpSize
+    return if (isFullscreen) window.height else minOf(window.width * 9 / 16, window.height * 0.6f)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EpisodeBar(page: EpisodePage?, onBack: () -> Unit) {
+    TopAppBar(
+        title = {
+            Column {
+                Text(
+                    page?.series?.displayTitle.orEmpty(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(page?.episode?.episodeFull.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+            }
+        },
+        navigationIcon = {
+            IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+        },
+    )
+}
+
+@Composable
+internal fun EpisodeContent(
+    page: EpisodePage,
+    selected: Translation?,
+    onTranslation: (Translation) -> Unit,
+    onOtherEpisode: (Int) -> Unit,
+    menusScroll: ScrollState? = null,
+) {
+    Column {
+        if (page.previous != null || page.next != null) NeighbourButtons(page, onOtherEpisode)
         if (page.translations.isEmpty()) {
             MessageBox(stringResource(R.string.episode_no_translations), Modifier.fillMaxWidth())
         } else {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(page.translations.keys.toList()) { type ->
-                    FilterChip(
-                        selected = type == selectedType,
-                        onClick = { selectedType = type },
-                        label = { Text(stringResource(translationTypeText(type))) },
-                    )
-                }
+            val modifier = if (menusScroll == null) Modifier else Modifier.fillMaxSize().verticalScroll(menusScroll)
+            TranslationMenus(page, selected, onTranslation, modifier)
+        }
+    }
+}
+
+@Composable
+private fun TranslationMenus(
+    page: EpisodePage,
+    selected: Translation?,
+    onTranslation: (Translation) -> Unit,
+    modifier: Modifier,
+) {
+    var expandedType by rememberSaveable(page.episode.id) { mutableStateOf(selected?.type) }
+    var openedType by remember(page.episode.id) { mutableStateOf<String?>(null) }
+
+    Column(
+        modifier
+            .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+            .padding(top = 8.dp, bottom = 16.dp),
+    ) {
+        page.translations.forEach { (type, translations) ->
+            val isExpanded = type == expandedType
+            val header = remember(type) { BringIntoViewRequester() }
+            LaunchedEffect(openedType == type) {
+                if (openedType != type) return@LaunchedEffect
+                withFrameNanos {}
+                header.bringIntoView()
             }
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = WindowInsets.navigationBars.add(WindowInsets(bottom = 16.dp)).asPaddingValues(),
+            Surface(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainer,
             ) {
-                items(page.translations[selectedType].orEmpty(), key = { it.id }) { TranslationRow(it) }
+                Column {
+                    TranslationMenuHeader(
+                        title = stringResource(translationTypeText(type)),
+                        count = translations.size,
+                        selected = selected?.takeIf { it.type == type && !isExpanded },
+                        isExpanded = isExpanded,
+                        modifier = Modifier.bringIntoViewRequester(header),
+                        onClick = {
+                            expandedType = if (isExpanded) null else type
+                            openedType = expandedType
+                        },
+                    )
+                    if (isExpanded) {
+                        HorizontalDivider()
+                        Column(Modifier.padding(4.dp)) {
+                            translations.forEach { translation ->
+                                TranslationRow(translation, translation.id == selected?.id) {
+                                    onTranslation(translation)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun NeighbourButton(title: Int, episode: Episode?, onOpen: (Int) -> Unit, modifier: Modifier) {
-    OutlinedButton({ if (episode != null) onOpen(episode.id) }, modifier, enabled = episode != null) {
-        Text(stringResource(title))
+private fun TranslationMenuHeader(
+    title: String,
+    count: Int,
+    selected: Translation?,
+    isExpanded: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val action = stringResource(if (isExpanded) R.string.collapse else R.string.expand)
+    Row(
+        modifier
+            .clickable(onClickLabel = action, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("$title · $count", style = MaterialTheme.typography.titleSmall)
+            if (selected != null) {
+                Text(
+                    authorsText(selected),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+        Icon(if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, action)
     }
 }
 
 @Composable
-private fun TranslationRow(translation: Translation) {
-    val quality: @Composable () -> Unit = { Text("${translation.height}p") }
-    ListItem(trailingContent = quality.takeIf { translation.height > 0 }) {
-        Text(translation.authorsSummary.ifBlank { stringResource(R.string.translation_unknown_author) })
+private fun authorsText(translation: Translation): String =
+    translation.authorsSummary.ifBlank { stringResource(R.string.translation_unknown_author) }
+
+@Composable
+private fun NeighbourButtons(page: EpisodePage, onOpen: (Int) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.weight(1f)) {
+            page.previous?.let { episode ->
+                FilledTonalButton({ onOpen(episode.id) }, Modifier.fillMaxWidth()) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.episode_previous))
+                    EpisodeName(episode)
+                }
+            }
+        }
+        Box(Modifier.weight(1f)) {
+            page.next?.let { episode ->
+                FilledTonalButton({ onOpen(episode.id) }, Modifier.fillMaxWidth()) {
+                    EpisodeName(episode)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.episode_next))
+                }
+            }
+        }
     }
-    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+}
+
+@Composable
+private fun RowScope.EpisodeName(episode: Episode) {
+    Text(
+        episode.episodeFull,
+        Modifier.weight(1f, fill = false).padding(horizontal = 4.dp),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun TranslationRow(translation: Translation, isSelected: Boolean, onClick: () -> Unit) {
+    val quality: @Composable () -> Unit = { Text("${translation.height}p") }
+    ListItem(
+        selected = isSelected,
+        onClick = onClick,
+        leadingContent = { RadioButton(isSelected, onClick = null) },
+        trailingContent = quality.takeIf { translation.height > 0 },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    ) {
+        Text(authorsText(translation))
+    }
 }

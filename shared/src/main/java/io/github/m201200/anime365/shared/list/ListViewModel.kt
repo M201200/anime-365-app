@@ -38,7 +38,8 @@ class ListViewModel(private val services: AppServices) : ViewModel() {
     }
 
     fun edit(entry: ListEntry) {
-        editor = ListEditorState(services, viewModelScope, entry) { changed ->
+        val findTotal = { episodeTotals[entry.seriesId] ?: 0 }
+        editor = ListEditorState(services, viewModelScope, entry, findTotal) { changed ->
             entries.update(
                 entries.value.orEmpty().mapNotNull { if (it.seriesId == entry.seriesId) changed else it },
             )

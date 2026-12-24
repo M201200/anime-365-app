@@ -34,6 +34,18 @@ The home sections are loaded whole with `Loader`, because the API does not repor
 
 `CatalogFilters` in `core` holds the catalog filters. `chips` turns them into the filter text the API understands. The API ignores that text in a title search, so then `matches` filters the results in the app; for "В моём списке" it also loads the user's list. The API accepts a season only together with a year, so a season alone is sent as that season of every year. In a rating range the API reads a whole maximum as the whole point (`8` lets 8.99 through), so the maximum is sent with hundredths (`8.04`), which covers everything shown as 8.0. The studio filter of the site is left out: the API returns neither the list of studios nor the studio of an anime.
 
+The episode page opens with a translation already selected. `preferredType` takes the type chosen for this anime, then the type chosen last in any anime, then the first available in the default order (`typeOrder`). `preferredTranslation` takes the team chosen for this anime in that type, then the first one. Teams are compared by name without the cast in brackets, because the cast changes between episodes. `Settings` keeps these choices on the device. The types are shown as menus with one open at a time; opening a menu changes nothing until a translation is tapped.
+
+`EpisodePlayer` in `shared` plays the selected translation; `mobile/episode/PlayerArea.kt` and `PlayerControls.kt` draw it, and the TV app will reuse the same class.
+
+- Video links are signed, so they are requested only when the user presses play, opens the quality menu (play then reuses that answer for ten minutes), changes the translation or presses "Повторить". Changing the quality reuses them.
+- The player has no subtitle delay, so the offset is applied by writing a copy of the cached subtitle file with changed times and starting the player again at the same position. The size of ASS subtitles is changed the same way, only in styles whose lines are mostly not positioned, so signs stay in place; VTT is resized by `SubtitleView`. The offset is kept per translation; size and hiding are settings for all videos.
+- In fullscreen the player fills the first screen of a scrolling page, with the episode buttons and tracks below it. Choosing either scrolls back to the video.
+- On a phone, landscape always means fullscreen for signed-in users. The fullscreen button locks the orientation, and the lock is released once the phone is held that way for a second with auto-rotate on, so turning it back works.
+- If an address of the chosen quality fails, the next one is tried. After the last one the player stops and shows an error, so it never retries in a loop.
+- ASS subtitles are downloaded to the cache first and kept there for a day, because the player stalls on large files read from the network. `ass-media` draws them with `EFFECTS_ATLAS`. It finds the track by its ID, so the subtitle file must have one: without it playback goes on with no subtitles and no error. If they cannot be loaded or drawn, the player switches to VTT once. If that cannot be loaded either, the video plays without subtitles and "Повторить" over the player loads them again.
+- `Progress` in `core` keeps positions in a Room database: every 10 seconds, on pause and on exit. An episode is marked watched on the site at 90%. An unfinished episode starts from the beginning and offers "Продолжить с ..." for 10 seconds of playback. Until the offer is used or gone, the old position is not overwritten. Marks that could not be sent wait in the database until the next app start or the next mark.
+
 While anime cards load, the home sections, the catalog and the list show the skeletons from `components/Skeletons.kt`, sized like the real cards. The anime page (`series/SeriesSkeleton.kt`) and the account part of Профиль have skeletons of their own. The episode page shows a spinner.
 
 The phone app shows them with `Loaded` and `PagerStatus` from `components/Loading.kt`, including the "Повторить" button.
@@ -64,7 +76,7 @@ A screen file has two parts: `HomeScreen` connects the view model, and `HomeCont
 
 ## Navigation
 
-`Navigator` holds the selected bottom tab and one stack of screens over `TabsRoute`. Everything opened from a tab (an anime, an episode, a genre, a season, Профиль) covers the bottom bar, so the only way out is Back, which returns to the same tab. Back on a tab returns to Главная. Opening a screen that is already in the stack goes back to it.
+`Navigator` holds the selected bottom tab and one stack of screens over `TabsRoute`. Everything opened from a tab (an anime, an episode, a genre, a season, Профиль) covers the bottom bar, so the only way out is Back, which returns to the same tab. Back on a tab returns to Главная. Opening a screen that is already in the stack goes back to it. Only one episode page can be open: opening another episode moves it to the top and reuses it, so the player and fullscreen survive "Следующая". The arrow on the episode page always opens the anime page in place of the episode, while the system Back returns to the previous screen.
 
 A genre or season tapped on an anime page opens a separate catalog screen (`GenreRoute`, `SeasonRoute`), so Back returns to the anime and the filters in the Каталог tab stay as they were.
 

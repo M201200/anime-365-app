@@ -49,6 +49,11 @@ class Loader<T>(
         }
     }
 
+    fun reload() {
+        state = LoadState.Loading
+        refresh()
+    }
+
     fun update(value: T) {
         job?.cancel()
         isRefreshing = false

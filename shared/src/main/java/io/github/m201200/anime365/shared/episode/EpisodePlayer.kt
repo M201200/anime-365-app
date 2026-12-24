@@ -1,0 +1,467 @@
+package io.github.m201200.anime365.shared.episode
+
+import android.net.Uri
+import android.os.SystemClock
+import androidx.annotation.OptIn
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import io.github.m201200.anime365.core.Video
+import io.github.m201200.anime365.core.api.ApiErrorKind
+import io.github.m201200.anime365.core.api.ApiException
+import io.github.m201200.anime365.core.api.Translation
+import io.github.m201200.anime365.core.api.USER_AGENT
+import io.github.m201200.anime365.core.api.VideoQuality
+import io.github.m201200.anime365.shared.AppServices
+import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.errorText
+import io.github.peerless2012.ass.media.AssHandlerConfig
+import io.github.peerless2012.ass.media.kt.buildWithAssSupport
+import io.github.peerless2012.ass.media.type.AssRenderType
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private const val POSITION_UPDATE_MS = 500L
+private const val UPDATES_PER_SAVE = 20
+private const val RESUME_OFFER_UPDATES = 20
+private const val MIN_RESUME_MS = 10_000L
+private const val MAX_SUBTITLE_PIXELS = 1920 * 1080
+private const val SUBTITLE_TRACK_ID = "subtitles"
+private const val MAX_PREPARED_AGE_MS = 10 * 60_000L
+
+sealed interface PlayerState {
+    data object Idle : PlayerState
+
+    data object Loading : PlayerState
+
+    data class Failed(@param:StringRes val message: Int) : PlayerState
+
+    data class Ready(val player: ExoPlayer) : PlayerState
+}
+
+private class Subtitles(val file: File, val mimeType: String)
+
+private class PreparedVideo(val translationId: Int, val video: Deferred<Video>) {
+    private val requestedAt = SystemClock.elapsedRealtime()
+    val isFresh: Boolean
+        get() = SystemClock.elapsedRealtime() - requestedAt < MAX_PREPARED_AGE_MS
+}
+
+@OptIn(UnstableApi::class)
+class EpisodePlayer(private val services: AppServices, private val scope: CoroutineScope) {
+    private val core = services.core
+    private var episodeId = 0
+    private var translationId = 0
+    private var video: Video? = null
+    private var prepared: PreparedVideo? = null
+    private var loadedSubtitles: Subtitles? = null
+    private var subtitles: Subtitles? = null
+    private var address = 0
+    private var startPositionMs: Long? = null
+    private var playsWhenReady = false
+    private var loading: Job? = null
+    private var updating: Job? = null
+
+    var state by mutableStateOf<PlayerState>(PlayerState.Idle)
+        private set
+    var isPlaying by mutableStateOf(false)
+        private set
+    var isBuffering by mutableStateOf(false)
+        private set
+    var positionMs by mutableLongStateOf(0)
+        private set
+    var durationMs by mutableLongStateOf(0)
+        private set
+    var resumeMs by mutableLongStateOf(0)
+        private set
+    var heights by mutableStateOf(emptyList<Int>())
+        private set
+    var height by mutableIntStateOf(0)
+        private set
+    var heightsError by mutableStateOf<Int?>(null)
+        private set
+    var hasSubtitles by mutableStateOf(false)
+        private set
+    var haveSubtitlesFailed by mutableStateOf(false)
+        private set
+    var showsSubtitles by mutableStateOf(services.settings.showsSubtitles)
+        private set
+    var subtitleOffsetMs by mutableLongStateOf(0)
+        private set
+    var subtitleSize by mutableIntStateOf(services.settings.subtitleSize)
+        private set
+
+    val isOpen: Boolean
+        get() = state != PlayerState.Idle
+    val wantsToPlay: Boolean
+        get() = isOpen && playsWhenReady
+    private val current: ExoPlayer?
+        get() = (state as? PlayerState.Ready)?.player
+
+    fun prepare(translation: Translation) {
+        loading?.cancel()
+        prepared?.video?.cancel()
+        prepared = null
+        translationId = translation.id
+        positionMs = 0
+        durationMs = (translation.duration * 1000).toLong()
+        heights = emptyList()
+        heightsError = null
+        showSubtitleInfo(translation)
+        val preferred = services.settings.videoHeight
+        height = if (translation.height > 0) minOf(preferred, translation.height) else preferred
+    }
+
+    fun loadHeights() {
+        if (isOpen || prepared != null) return
+        heightsError = null
+        val request = PreparedVideo(translationId, scope.async { loadVideo(translationId) })
+        prepared = request
+        loading = scope.launch {
+            try {
+                val loaded = request.video.await()
+                val qualities = loaded.qualities
+                hasSubtitles = loaded.assUrl != null || loaded.vttUrl != null
+                heights = qualities.map { it.height }
+                height = preferredQuality(qualities, services.settings.videoHeight)?.height ?: height
+            } catch (error: ApiException) {
+                prepared = null
+                heightsError = failureText(error)
+                if (error.kind == ApiErrorKind.ACCESS_DENIED) services.session.verify()
+            }
+        }
+    }
+
+    fun play(episodeId: Int, translationId: Int) {
+        close()
+        this.episodeId = episodeId
+        this.translationId = translationId
+        startPositionMs = null
+        resumeMs = 0
+        playsWhenReady = true
+        load()
+    }
+
+    fun changeTranslation(translation: Translation) {
+        close()
+        translationId = translation.id
+        showSubtitleInfo(translation)
+        load()
+    }
+
+    fun changeHeight(newHeight: Int) {
+        if (newHeight == height) return
+        services.settings.videoHeight = newHeight
+        if (current == null) {
+            height = newHeight
+            return
+        }
+        close()
+        address = 0
+        start()
+    }
+
+    fun showSubtitles(isShown: Boolean) {
+        services.settings.showsSubtitles = isShown
+        showsSubtitles = isShown
+        current?.let(::applySubtitleVisibility)
+    }
+
+    fun adjustSubtitles(offsetMs: Long, size: Int) {
+        val isShifted = offsetMs != subtitleOffsetMs
+        val isResized = size != subtitleSize
+        if (isShifted) services.settings.setSubtitleOffset(translationId, offsetMs)
+        if (isResized) services.settings.subtitleSize = size
+        subtitleOffsetMs = offsetMs
+        subtitleSize = size
+        val loaded = loadedSubtitles ?: return
+        val changesFile = isShifted || (isResized && loaded.mimeType == MimeTypes.TEXT_SSA)
+        if (current == null || !changesFile) return
+        close()
+        startWithSubtitles { loaded }
+    }
+
+    fun retrySubtitles() {
+        val loaded = video ?: return
+        close()
+        startWithSubtitles { loadSubtitles(loaded) }
+    }
+
+    fun retry() {
+        playsWhenReady = true
+        load()
+    }
+
+    fun stop() {
+        close()
+        state = PlayerState.Idle
+    }
+
+    fun pause() {
+        playsWhenReady = false
+        current?.pause()
+    }
+
+    fun togglePlaying() {
+        Util.handlePlayPauseButtonAction(current ?: return)
+    }
+
+    fun seekBy(offsetMs: Long) {
+        seekTo((current ?: return).currentPosition + offsetMs)
+    }
+
+    fun resume() {
+        positionMs = resumeMs
+        current?.seekTo(resumeMs)
+        resumeMs = 0
+    }
+
+    fun dismissResume() {
+        resumeMs = 0
+    }
+
+    fun seekTo(newPositionMs: Long) {
+        if (durationMs <= 0) return
+        resumeMs = 0
+        positionMs = newPositionMs.coerceIn(0, durationMs)
+        current?.seekTo(positionMs)
+    }
+
+    private fun load() {
+        loading?.cancel()
+        state = PlayerState.Loading
+        address = 0
+        heightsError = null
+        val known = prepared?.takeIf { it.translationId == translationId && it.isFresh }
+        prepared = null
+        loading = scope.launch {
+            try {
+                val loaded = known?.video?.await() ?: loadVideo(translationId)
+                video = loaded
+                useSubtitles { loadSubtitles(loaded) }
+                if (startPositionMs == null) {
+                    resumeMs = core.progress.resumePosition(episodeId).takeIf { it >= MIN_RESUME_MS } ?: 0
+                }
+                start()
+            } catch (error: ApiException) {
+                fail(error)
+            }
+        }
+    }
+
+    private suspend fun loadVideo(id: Int): Video {
+        val loaded = core.catalog.video(id)
+        if (loaded.qualities.isEmpty()) throw ApiException(ApiErrorKind.NOT_FOUND)
+        return loaded
+    }
+
+    private suspend fun loadSubtitles(video: Video): Subtitles? {
+        val assUrl = video.assUrl ?: return loadPlainSubtitles(video)
+        return try {
+            Subtitles(download(assUrl, "ass"), MimeTypes.TEXT_SSA)
+        } catch (error: ApiException) {
+            loadPlainSubtitles(video) ?: throw error
+        }
+    }
+
+    private fun showSubtitleInfo(translation: Translation) {
+        hasSubtitles = translation.type.startsWith("sub")
+        subtitleOffsetMs = services.settings.subtitleOffset(translation.id)
+    }
+
+    private fun startWithSubtitles(load: suspend () -> Subtitles?) {
+        loading = scope.launch {
+            useSubtitles(load)
+            start()
+        }
+    }
+
+    private suspend fun useSubtitles(load: suspend () -> Subtitles?) {
+        try {
+            val loaded = load()
+            do {
+                val offsetMs = subtitleOffsetMs
+                val size = subtitleSize
+                subtitles =
+                    loaded?.let { Subtitles(core.catalog.adjustedSubtitles(it.file, offsetMs, size), it.mimeType) }
+            } while (offsetMs != subtitleOffsetMs || size != subtitleSize)
+            loadedSubtitles = loaded
+            haveSubtitlesFailed = false
+        } catch (_: ApiException) {
+            loadedSubtitles = null
+            subtitles = null
+            haveSubtitlesFailed = true
+        }
+        hasSubtitles = subtitles != null || haveSubtitlesFailed
+    }
+
+    private fun applySubtitleVisibility(player: ExoPlayer) {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !showsSubtitles)
+            .build()
+    }
+
+    private suspend fun loadPlainSubtitles(video: Video): Subtitles? =
+        video.vttUrl?.let { Subtitles(download(it, "vtt"), MimeTypes.TEXT_VTT) }
+
+    private suspend fun download(url: String, extension: String): File =
+        core.catalog.subtitles(url, File(services.context.cacheDir, "subtitles"), "$translationId.$extension")
+
+    private suspend fun fail(error: ApiException) {
+        state = PlayerState.Failed(failureText(error))
+        if (error.kind == ApiErrorKind.ACCESS_DENIED) services.session.verify()
+    }
+
+    private fun start() {
+        val quality = preferredQuality(video?.qualities.orEmpty(), services.settings.videoHeight) ?: return
+        val player = createPlayer()
+        state = PlayerState.Ready(player)
+        heights = video?.qualities.orEmpty().map { it.height }
+        height = quality.height
+        isPlaying = playsWhenReady
+        isBuffering = true
+        positionMs = startPositionMs ?: 0
+        player.addListener(PlaybackListener(player))
+        applySubtitleVisibility(player)
+        player.setMediaItem(mediaItem(quality.urls[address]), positionMs)
+        player.playWhenReady = playsWhenReady
+        player.prepare()
+        updating = scope.launch { updatePosition(player) }
+    }
+
+    private fun createPlayer(): ExoPlayer {
+        val context = services.context
+        val http = DefaultHttpDataSource.Factory().setUserAgent(USER_AGENT)
+        val sources = DefaultDataSource.Factory(context, http)
+        val movie = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+            .build()
+        val builder = ExoPlayer.Builder(context)
+            .setAudioAttributes(movie, true)
+            .setHandleAudioBecomingNoisy(true)
+        if (subtitles?.mimeType != MimeTypes.TEXT_SSA) {
+            return builder.setMediaSourceFactory(DefaultMediaSourceFactory(sources)).build()
+        }
+        val config = AssHandlerConfig(maxRenderPixels = MAX_SUBTITLE_PIXELS)
+        return builder.buildWithAssSupport(context, AssRenderType.EFFECTS_ATLAS, config, null, sources)
+    }
+
+    private fun mediaItem(url: String): MediaItem {
+        val tracks = listOfNotNull(subtitles).map {
+            MediaItem.SubtitleConfiguration.Builder(Uri.fromFile(it.file))
+                .setId(SUBTITLE_TRACK_ID)
+                .setMimeType(it.mimeType)
+                .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                .build()
+        }
+        return MediaItem.Builder().setUri(url).setSubtitleConfigurations(tracks).build()
+    }
+
+    private suspend fun updatePosition(player: ExoPlayer) {
+        var updates = 0
+        var offerUpdates = 0
+        while (true) {
+            positionMs = player.currentPosition
+            if (player.duration > 0) durationMs = player.duration
+            updates++
+            if (updates % UPDATES_PER_SAVE == 0 && player.isPlaying) savePosition(player)
+            if (resumeMs > 0 && player.isPlaying && ++offerUpdates >= RESUME_OFFER_UPDATES) dismissResume()
+            delay(POSITION_UPDATE_MS)
+        }
+    }
+
+    private fun savePosition(player: ExoPlayer) {
+        if (resumeMs > 0) return
+        val episode = episodeId
+        val translation = translationId
+        val position = player.currentPosition
+        val duration = player.duration
+        services.scope.launch { core.progress.save(episode, translation, position, duration) }
+    }
+
+    private fun close() {
+        loading?.cancel()
+        updating?.cancel()
+        val player = current ?: return
+        savePosition(player)
+        startPositionMs = player.currentPosition.takeIf { player.playbackState != Player.STATE_ENDED }
+        state = PlayerState.Loading
+        isPlaying = false
+        player.release()
+    }
+
+    private fun recover(error: PlaybackException) {
+        close()
+        val quality = preferredQuality(video?.qualities.orEmpty(), services.settings.videoHeight)
+        val isSourceProblem = error.errorCode in 2000..3999
+        when {
+            isSourceProblem && address < quality?.urls.orEmpty().lastIndex -> {
+                address++
+                start()
+            }
+
+            !isSourceProblem && subtitles?.mimeType == MimeTypes.TEXT_SSA -> replaceStyledSubtitles()
+
+            else -> state = PlayerState.Failed(playbackErrorText(error))
+        }
+    }
+
+    private fun replaceStyledSubtitles() {
+        val loaded = video ?: return
+        startWithSubtitles { loadPlainSubtitles(loaded) }
+    }
+
+    private inner class PlaybackListener(private val player: ExoPlayer) : Player.Listener {
+        override fun onEvents(source: Player, events: Player.Events) {
+            if (current !== player) return
+            playsWhenReady = player.playWhenReady
+            isPlaying = player.playWhenReady && player.playbackState != Player.STATE_ENDED
+            isBuffering = player.playbackState == Player.STATE_BUFFERING
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (!isPlaying && current === player) savePosition(player)
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            if (current === player) recover(error)
+        }
+    }
+}
+
+fun preferredQuality(qualities: List<VideoQuality>, height: Int): VideoQuality? =
+    qualities.firstOrNull { it.height <= height } ?: qualities.lastOrNull()
+
+@StringRes
+private fun failureText(error: ApiException): Int =
+    if (error.kind == ApiErrorKind.ACCESS_DENIED) R.string.player_subscription else errorText(error)
+
+@StringRes
+private fun playbackErrorText(error: PlaybackException): Int = when (error.errorCode) {
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+    -> R.string.error_network
+
+    else -> R.string.player_failed
+}

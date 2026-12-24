@@ -37,13 +37,13 @@ The API ignores the title when a genre filter is present. When both are set, the
 
 ## Part B: player
 
-- [ ] Shared playback code in `shared`, reused later by the TV app
-- [ ] ASS file downloaded first and rendered with `EFFECTS_ATLAS`, VTT as fallback
-- [ ] Quality selection, next address when a stream fails
-- [ ] Last quality, translation type and author remembered
-- [ ] Previous and next episode with the same translation where possible
-- [ ] Position saved every 10 seconds, on pause and on exit; resume; 90% rule
-- [ ] Queued watched marks sent at app start
+- [x] Shared playback code in `shared`, reused later by the TV app
+- [x] ASS file downloaded first and rendered with `EFFECTS_ATLAS`, VTT as fallback
+- [x] Quality selection, next address when a stream fails
+- [x] Last quality, translation type and author remembered
+- [x] Previous and next episode with the same translation where possible
+- [x] Position saved every 10 seconds, on pause and on exit; resume; 90% rule
+- [x] Queued watched marks sent at app start
 - [ ] Picture-in-picture
 - [ ] Find out why video starts slowly on the Homatics box
 

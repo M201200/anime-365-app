@@ -1,6 +1,7 @@
 package io.github.m201200.anime365.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.ui.defaultPopTransitionSpec
 import io.github.m201200.anime365.catalog.CatalogScreen
+import io.github.m201200.anime365.components.sideInsetsPadding
 import io.github.m201200.anime365.core.CatalogFilters
 import io.github.m201200.anime365.core.seasonFilters
 import io.github.m201200.anime365.episode.EpisodeScreen
@@ -39,6 +41,7 @@ import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
 
 private val fadeBack = defaultPopTransitionSpec<NavKey>()
+private const val EPISODE_ENTRY = "episode"
 
 private val Tab.icon: ImageVector
     get() = when (this) {
@@ -77,8 +80,16 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
         ),
         predictivePopTransitionSpec = { fadeBack() },
     ) { route ->
-        NavEntry(route) {
-            if (it == TabsRoute) TabsScreen(navigator, tabEntries) else RouteScreen(it, services, navigator)
+        if (route is EpisodeRoute) {
+            NavEntry(route, EPISODE_ENTRY) { RouteScreen(it, services, navigator) }
+        } else {
+            NavEntry(route) {
+                if (it == TabsRoute) {
+                    TabsScreen(navigator, tabEntries)
+                } else {
+                    Box(Modifier.sideInsetsPadding()) { RouteScreen(it, services, navigator) }
+                }
+            }
         }
     }
 }
@@ -103,7 +114,7 @@ private fun TabsScreen(navigator: Navigator, entries: Map<Tab, List<NavEntry<Nav
         val home = entries.getValue(Tab.HOME)
         NavDisplay(
             entries = if (navigator.tab == Tab.HOME) home else home + entries.getValue(navigator.tab),
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding).sideInsetsPadding(),
             predictivePopTransitionSpec = { fadeBack() },
             onBack = { navigator.select(Tab.HOME) },
         )
@@ -153,8 +164,8 @@ private fun RouteScreen(route: NavKey, services: AppServices, navigator: Navigat
         is EpisodeRoute -> EpisodeScreen(
             services = services,
             episodeId = route.id,
-            onSeries = openSeries,
-            onOtherEpisode = { navigator.openInstead(EpisodeRoute(it)) },
+            onSeries = { navigator.openInstead(SeriesRoute(it)) },
+            onOtherEpisode = { navigator.open(EpisodeRoute(it)) },
             onBack = navigator::back,
         )
     }

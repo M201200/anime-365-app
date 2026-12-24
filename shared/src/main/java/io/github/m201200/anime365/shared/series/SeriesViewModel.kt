@@ -39,7 +39,8 @@ class SeriesViewModel(private val services: AppServices, private val id: Int) : 
     }
 
     fun edit(entry: ListEntry) {
-        editor = ListEditorState(services, viewModelScope, entry) { changed ->
+        val findTotal = { series.value?.numberOfEpisodes ?: 0 }
+        editor = ListEditorState(services, viewModelScope, entry, findTotal) { changed ->
             listEntry.update(changed)
             if (editor?.entry === entry) closeEditor()
         }

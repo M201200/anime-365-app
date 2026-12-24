@@ -52,6 +52,7 @@ class Navigator(val screens: NavBackStack<NavKey>, selectedTab: MutableState<Tab
     }
 
     fun open(route: NavKey) {
+        if (route is EpisodeRoute) screens.removeAll { it is EpisodeRoute }
         val index = screens.indexOf(route)
         if (index < 0) screens.add(route) else returnTo(index)
     }
