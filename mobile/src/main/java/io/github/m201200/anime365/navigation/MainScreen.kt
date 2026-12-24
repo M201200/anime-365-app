@@ -14,6 +14,8 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -21,14 +23,15 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
+import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import io.github.m201200.anime365.catalog.CatalogScreen
 import io.github.m201200.anime365.episode.EpisodeScreen
 import io.github.m201200.anime365.home.HomeScreen
 import io.github.m201200.anime365.list.GuestListScreen
 import io.github.m201200.anime365.list.ListScreen
 import io.github.m201200.anime365.profile.ProfileScreen
-import io.github.m201200.anime365.search.SearchScreen
 import io.github.m201200.anime365.series.SeriesScreen
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
@@ -36,7 +39,7 @@ import io.github.m201200.anime365.shared.R
 private val Tab.icon: ImageVector
     get() = when (this) {
         Tab.HOME -> Icons.Default.Home
-        Tab.SEARCH -> Icons.Default.Search
+        Tab.CATALOG -> Icons.Default.Search
         Tab.LIST -> Icons.AutoMirrored.Filled.List
     }
 
@@ -44,19 +47,44 @@ private val Tab.icon: ImageVector
 private val Tab.title: Int
     get() = when (this) {
         Tab.HOME -> R.string.tab_home
-        Tab.SEARCH -> R.string.tab_search
+        Tab.CATALOG -> R.string.tab_catalog
         Tab.LIST -> R.string.tab_list
     }
 
 @Composable
 fun MainScreen(services: AppServices, onLogin: () -> Unit) {
     val navigator = rememberNavigator()
-    val entries = navigator.stacks.mapValues { (tab, stack) ->
-        rememberDecoratedNavEntries(
-            stack,
-            listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
-        ) { route -> NavEntry(route, contentKey = "$tab $route") { RouteScreen(it, services, navigator, onLogin) } }
+    val screens = rememberNavBackStack(TabsRoute)
+    val openProfile: () -> Unit = { if (ProfileRoute !in screens) screens.add(ProfileRoute) }
+    val closeProfile: () -> Unit = { screens.remove(ProfileRoute) }
+    val tabEntries by rememberUpdatedState(
+        navigator.stacks.mapValues { (tab, stack) ->
+            rememberDecoratedNavEntries(
+                stack,
+                listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
+            ) { route ->
+                NavEntry(route, contentKey = "$tab $route") {
+                    RouteScreen(it, services, navigator, openProfile, onLogin)
+                }
+            }
+        },
+    )
+    NavDisplay(
+        backStack = screens,
+        onBack = closeProfile,
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+    ) { route ->
+        NavEntry(route) {
+            if (it == ProfileRoute) ProfileScreen(services, closeProfile) else TabsScreen(navigator, tabEntries)
+        }
     }
+}
+
+@Composable
+private fun TabsScreen(navigator: Navigator, entries: Map<Tab, List<NavEntry<NavKey>>>) {
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
@@ -82,7 +110,13 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
 }
 
 @Composable
-private fun RouteScreen(route: NavKey, services: AppServices, navigator: Navigator, onLogin: () -> Unit) {
+private fun RouteScreen(
+    route: NavKey,
+    services: AppServices,
+    navigator: Navigator,
+    onProfile: () -> Unit,
+    onLogin: () -> Unit,
+) {
     val openSeries = { id: Int -> navigator.open(SeriesRoute(id)) }
     val openEpisode = { id: Int -> navigator.open(EpisodeRoute(id)) }
     when (route) {
@@ -90,13 +124,11 @@ private fun RouteScreen(route: NavKey, services: AppServices, navigator: Navigat
             services = services,
             onSeries = openSeries,
             onEpisode = openEpisode,
-            onProfile = { navigator.open(ProfileRoute) },
+            onProfile = onProfile,
             onLogin = onLogin,
         )
 
-        ProfileRoute -> ProfileScreen(services, navigator::back)
-
-        SearchRoute -> SearchScreen(services, openSeries)
+        CatalogRoute -> CatalogScreen(services, openSeries)
 
         ListRoute ->
             if (services.session.isSignedIn) ListScreen(services, openSeries) else GuestListScreen(onLogin)

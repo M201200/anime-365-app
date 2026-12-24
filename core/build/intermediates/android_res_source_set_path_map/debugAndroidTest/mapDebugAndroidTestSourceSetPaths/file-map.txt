@@ -1,5 +1,0 @@
-io.github.m201200.anime365.core.test.core-updated_navigation_xml-0 D:\Programs\_Projects\anime-365-app\core\build\generated\updated_navigation_xml\debugAndroidTest
-io.github.m201200.anime365.core.test.core-packageDebugAndroidTestResources-1 D:\Programs\_Projects\anime-365-app\core\build\intermediates\incremental\debugAndroidTest\packageDebugAndroidTestResources\merged.dir
-io.github.m201200.anime365.core.test.core-packageDebugAndroidTestResources-2 D:\Programs\_Projects\anime-365-app\core\build\intermediates\incremental\debugAndroidTest\packageDebugAndroidTestResources\stripped.dir
-io.github.m201200.anime365.core.test.core-debugAndroidTest-3 D:\Programs\_Projects\anime-365-app\core\build\intermediates\merged_res\debugAndroidTest\mergeDebugAndroidTestResources
-gradleHome-0 D:\Android\.gradle

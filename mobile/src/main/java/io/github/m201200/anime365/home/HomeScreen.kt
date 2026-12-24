@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.EpisodeCard
 import io.github.m201200.anime365.components.PosterCard
+import io.github.m201200.anime365.components.SeriesCard
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.WatchNextItem
@@ -143,6 +144,7 @@ internal fun HomeContent(
                     }
                 }
             }
+            val isOngoingCards = HomeSection.ONGOING in shownAsCards
             PagedSection(
                 title = R.string.home_ongoing,
                 state = ongoing,
@@ -150,18 +152,23 @@ internal fun HomeContent(
                 isCollapsed = HomeSection.ONGOING in collapsed,
                 onToggle = { onToggle(HomeSection.ONGOING) },
                 onRetry = onRetry,
-                rows = 4,
-                isCards = true,
+                rows = 5,
+                isCards = isOngoingCards,
+                onToggleView = { onToggleView(HomeSection.ONGOING) },
                 hasTopPageBar = true,
             ) { series, modifier ->
-                PosterCard(
-                    posterUrl = series.posterUrlSmall,
-                    title = series.displayTitle,
-                    details = listOfNotNull(series.rating?.let { "★ $it" }, series.season).joinToString(" · "),
-                    onClick = { onSeries(series.id) },
-                    modifier = modifier,
-                    extra = series.genres.joinToString { it.title },
-                )
+                if (isOngoingCards) {
+                    PosterCard(
+                        posterUrl = series.posterUrlSmall,
+                        title = series.displayTitle,
+                        details = listOfNotNull(series.rating?.let { "★ $it" }, series.season).joinToString(" · "),
+                        onClick = { onSeries(series.id) },
+                        modifier = modifier,
+                        genres = series.genres,
+                    )
+                } else {
+                    SeriesCard(series, onClick = { onSeries(series.id) }, modifier = modifier)
+                }
             }
             val isRecentCards = HomeSection.RECENT in shownAsCards
             PagedSection(

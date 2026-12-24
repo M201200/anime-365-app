@@ -9,10 +9,11 @@ import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.WatchNextItem
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.loading.Loader
+import java.time.LocalDate
 
-enum class HomeSection(val key: String) {
+enum class HomeSection(val key: String, val isCardsByDefault: Boolean = false) {
     WATCH_NEXT("watch_next"),
-    ONGOING("ongoing"),
+    ONGOING("ongoing", isCardsByDefault = true),
     RECENT("recent"),
 }
 
@@ -28,7 +29,7 @@ class HomeViewModel(services: AppServices) : ViewModel() {
         } else {
             null
         }
-    val ongoing = Loader(viewModelScope, session::verify) { core.catalog.ongoing() }
+    val ongoing = Loader(viewModelScope, session::verify) { core.catalog.newOngoing(LocalDate.now().year) }
     val recent = Loader(viewModelScope, session::verify) { newEpisodes(core.catalog.recentTranslations()) }
 
     var collapsed by mutableStateOf(
@@ -42,13 +43,13 @@ class HomeViewModel(services: AppServices) : ViewModel() {
     }
 
     var shownAsCards by mutableStateOf(
-        settings.homeSectionsShownAsCards.let { keys -> HomeSection.entries.filter { it.key in keys }.toSet() },
+        HomeSection.entries.filter { settings.isShownAsCards(it.key, it.isCardsByDefault) }.toSet(),
     )
         private set
 
     fun toggleView(section: HomeSection) {
         shownAsCards = if (section in shownAsCards) shownAsCards - section else shownAsCards + section
-        settings.homeSectionsShownAsCards = shownAsCards.map { it.key }.toSet()
+        settings.setShownAsCards(section.key, section in shownAsCards)
     }
 
     fun onShown() {

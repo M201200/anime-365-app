@@ -26,7 +26,9 @@ site API -> core (Catalog, UserList, Account) -> view model in shared -> screen 
 | `Loader` | One value, such as a series page. Its `state` is `Loading`, `Failed` or `Ready`. |
 | `Pager` | A long list loaded in pages of 50. |
 
-The home sections are loaded whole with `Loader`, because the API does not report how many items there are. `mobile/home/PagedSection.kt` splits them into numbered pages. `Settings` remembers which sections are collapsed, and the view (list or cards) of "Серии к просмотру" and "Новые серии".
+The home sections are loaded whole with `Loader`, because the API does not report how many items there are. `mobile/home/PagedSection.kt` splits them into numbered pages. `Settings` remembers which sections are collapsed, and the view (list or cards) of each section and of the catalog.
+
+`Catalog.newOngoing` fills "Новые онгоинги" with the same list as "Рейтинг новых аниме" on the site: airing TV and ONA series of this and last year that have episodes, without the kids genre. The API has no such list, so the filters were worked out by comparing results on 2026-12-24.
 
 The phone app shows them with `Loaded` and `PagerStatus` from `components/Loading.kt`, including the "Повторить" button.
 
@@ -39,7 +41,7 @@ Each feature has a folder with the same name in `shared` and `mobile`:
 | Login | `shared/login/LoginViewModel.kt` | `mobile/login/LoginScreen.kt` |
 | Home | `shared/home/HomeViewModel.kt` | `mobile/home/HomeScreen.kt` |
 | Profile | `shared/profile/ProfileViewModel.kt` | `mobile/profile/ProfileScreen.kt` |
-| Search | `shared/search/SearchViewModel.kt` | `mobile/search/SearchScreen.kt` |
+| Catalog and search | `shared/catalog/CatalogViewModel.kt` | `mobile/catalog/CatalogScreen.kt` |
 | Anime page | `shared/series/SeriesViewModel.kt` | `mobile/series/SeriesScreen.kt` |
 | Episode page | `shared/episode/EpisodeViewModel.kt` | `mobile/episode/EpisodeScreen.kt` |
 | My list | `shared/list/ListViewModel.kt` | `mobile/list/ListScreen.kt` |
@@ -50,12 +52,15 @@ A screen file has two parts: `HomeScreen` connects the view model, and `HomeCont
 
 - **Change a colour or the theme:** `mobile/Theme.kt`
 - **Change a text:** `shared/src/main/res/values/strings.xml`
+- **Change or add a genre icon:** `shared/GenreIcons.kt` and the `genre_*.xml` files in `shared/src/main/res/drawable`
 - **Add an API request:** `core/api/AnimeApi.kt`, then a function in `Catalog` or `UserList`, then a test with a saved response
 - **Add a screen:** a route in `navigation/Navigator.kt`, a branch in `RouteScreen` in `navigation/MainScreen.kt`, a view model in `shared` and a screen in `mobile`
 
 ## Navigation
 
 Each bottom tab keeps its own stack of screens in `Navigator`. Back at the start of a tab returns to Главная. Opening a screen that is already in the stack goes back to it.
+
+Профиль opens full screen above the tabs, so it does not belong to any tab's stack. `MainScreen` keeps it in a separate stack over `TabsRoute`.
 
 ## Conventions
 

@@ -1,9 +1,0 @@
-io.github.m201200.anime365.core-pngs-0 D:\Programs\_Projects\anime-365-app\core\build\generated\res\pngs\debug
-io.github.m201200.anime365.core-updated_navigation_xml-1 D:\Programs\_Projects\anime-365-app\core\build\generated\updated_navigation_xml\debug
-io.github.m201200.anime365.core-mergeDebugResources-2 D:\Programs\_Projects\anime-365-app\core\build\intermediates\incremental\debug\mergeDebugResources\merged.dir
-io.github.m201200.anime365.core-mergeDebugResources-3 D:\Programs\_Projects\anime-365-app\core\build\intermediates\incremental\debug\mergeDebugResources\stripped.dir
-io.github.m201200.anime365.core-debug-4 D:\Programs\_Projects\anime-365-app\core\build\intermediates\merged_res\debug\mergeDebugResources
-io.github.m201200.anime365.core-debug-5 D:\Programs\_Projects\anime-365-app\core\build\intermediates\packaged_res\debug\packageDebugResources
-io.github.m201200.anime365.core-debug-6 D:\Programs\_Projects\anime-365-app\core\src\debug\res
-io.github.m201200.anime365.core-main-7 D:\Programs\_Projects\anime-365-app\core\src\main\res
-gradleHome-0 D:\Android\.gradle

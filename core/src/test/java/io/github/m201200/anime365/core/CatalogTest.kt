@@ -34,10 +34,13 @@ class CatalogTest {
     }
 
     @Test
-    fun ongoingAsksForAiringSeries() = runBlocking {
+    fun newOngoingMatchesTheSiteRating() = runBlocking {
         test.reply("""{"data":[]}""")
-        catalog.ongoing()
-        assertEquals("1", test.request().url.queryParameter("isAiring"))
+        catalog.newOngoing(currentYear = 2026)
+        assertEquals(
+            "isAiring=1;isActive=1;type=tv,ona;genre!=15;yearseason=2025-2026",
+            test.request().url.queryParameter("chips"),
+        )
     }
 
     @Test

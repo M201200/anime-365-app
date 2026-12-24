@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.m201200.anime365.components.GenreNames
 import io.github.m201200.anime365.components.Loaded
 import io.github.m201200.anime365.components.Poster
 import io.github.m201200.anime365.core.api.Episode
@@ -143,7 +144,7 @@ private fun SeriesHeader(series: Series) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(series.genres.joinToString(", ") { it.title }, style = MaterialTheme.typography.bodySmall)
+            GenreNames(series.genres)
         }
     }
 }

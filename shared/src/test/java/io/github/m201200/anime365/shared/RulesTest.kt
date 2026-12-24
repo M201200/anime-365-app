@@ -9,10 +9,11 @@ import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.core.api.WatchNextItem
+import io.github.m201200.anime365.core.api.genres
+import io.github.m201200.anime365.shared.catalog.withGenres
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.home.newEpisodes
 import io.github.m201200.anime365.shared.home.newestFirst
-import io.github.m201200.anime365.shared.search.withGenres
 import io.github.m201200.anime365.shared.series.isWatched
 import java.time.LocalDate
 import java.time.Period
@@ -133,6 +134,13 @@ class RulesTest {
         assertEquals(listOf("subRu", "voiceRu", "raw", "newType"), page.translations.keys.toList())
         assertEquals(listOf(3, 2), page.translations["voiceRu"]?.map { it.id })
         assertEquals(listOf(4), page.translations["subRu"]?.map { it.id })
+    }
+
+    @Test
+    fun everyGenreHasItsOwnIcon() {
+        val icons = genres.map { genreIcon(it.id) }.toSet()
+        assertEquals(genres.size, icons.size)
+        assertFalse(R.drawable.genre_other in icons)
     }
 
     @Test

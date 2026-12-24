@@ -31,10 +31,10 @@ class NavigatorTest {
 
     @Test
     fun tabsKeepTheirOwnScreens() {
-        navigator.select(Tab.SEARCH)
+        navigator.select(Tab.CATALOG)
         navigator.open(SeriesRoute(1))
         navigator.select(Tab.LIST)
-        assertEquals(listOf(SearchRoute, SeriesRoute(1)), routes(Tab.SEARCH))
+        assertEquals(listOf(CatalogRoute, SeriesRoute(1)), routes(Tab.CATALOG))
         assertEquals(listOf(ListRoute), routes(Tab.LIST))
     }
 
@@ -48,12 +48,12 @@ class NavigatorTest {
 
     @Test
     fun backFromTabStartGoesHome() {
-        navigator.select(Tab.SEARCH)
+        navigator.select(Tab.CATALOG)
         navigator.open(SeriesRoute(1))
         navigator.back()
-        assertEquals(Tab.SEARCH, navigator.tab)
+        assertEquals(Tab.CATALOG, navigator.tab)
         navigator.back()
         assertEquals(Tab.HOME, navigator.tab)
-        assertEquals(listOf(SearchRoute), routes(Tab.SEARCH))
+        assertEquals(listOf(CatalogRoute), routes(Tab.CATALOG))
     }
 }

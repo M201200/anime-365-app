@@ -1,3 +1,0 @@
-io.github.m201200.anime365.core.test:style/WhiteBackgroundTheme = 0x7f020001
-io.github.m201200.anime365.core.test:style/WhiteBackgroundDialogTheme = 0x7f020000
-io.github.m201200.anime365.core.test:string/androidx_startup = 0x7f010000

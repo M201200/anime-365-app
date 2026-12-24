@@ -1,1 +1,0 @@
-io.github.m201200.anime365.core.test

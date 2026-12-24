@@ -42,7 +42,7 @@ internal val sampleSeries = (1..6).map {
         typeTitle = "ТВ сериал",
         isAiring = 1,
         descriptions = listOf(Description(value = "Описание сюжета в несколько предложений. ".repeat(12))),
-        genres = listOf(Genre(1, "Приключения"), Genre(2, "Фэнтези")),
+        genres = listOf(Genre(2, "Приключения"), Genre(10, "Фэнтези")),
         episodes = sampleEpisodes,
     )
 }

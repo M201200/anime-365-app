@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -36,11 +35,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.m201200.anime365.components.Loaded
 import io.github.m201200.anime365.components.MessageBox
+import io.github.m201200.anime365.components.ViewToggle
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.loading.LoadState
 import kotlinx.coroutines.launch
@@ -61,7 +60,7 @@ internal fun <T> PagedSection(
     onRetry: () -> Unit,
     rows: Int,
     isCards: Boolean,
-    onToggleView: (() -> Unit)? = null,
+    onToggleView: () -> Unit,
     hasTopPageBar: Boolean = false,
     groupTitle: (T) -> String = { "" },
     card: @Composable (T, Modifier) -> Unit,
@@ -75,11 +74,9 @@ internal fun <T> PagedSection(
     ) {
         Column {
             SectionHeader(title, isCollapsed, onToggle) {
-                if (onToggleView != null) {
-                    ViewToggle(isCards) {
-                        selectedPage = 0
-                        onToggleView()
-                    }
+                ViewToggle(isCards) {
+                    selectedPage = 0
+                    onToggleView()
                 }
             }
             if (isCollapsed) return@Column
@@ -140,18 +137,6 @@ private fun SectionHeader(
         Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
         if (!isCollapsed) actions()
         Icon(if (isCollapsed) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp, action)
-    }
-}
-
-@Composable
-private fun ViewToggle(isCards: Boolean, onToggle: () -> Unit) {
-    IconButton(onToggle) {
-        Icon(
-            painterResource(if (isCards) R.drawable.view_list else R.drawable.view_cards),
-            stringResource(if (isCards) R.string.home_view_list else R.string.home_view_cards),
-            Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

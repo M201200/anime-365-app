@@ -43,17 +43,17 @@
     <string name="logout">Выйти</string>
 
     <string name="tab_home">Главная</string>
-    <string name="tab_search">Поиск</string>
+    <string name="tab_catalog">Каталог</string>
     <string name="tab_list">Мой список</string>
 
     <string name="home_watch_next">Серии к просмотру</string>
     <string name="home_watch_next_empty">Добавьте аниме в список, и новые серии появятся здесь</string>
     <string name="home_watch_next_episode">%1$s (%2$s)</string>
-    <string name="home_ongoing">Онгоинги</string>
+    <string name="home_ongoing">Новые онгоинги</string>
     <string name="home_recent">Новые серии</string>
     <string name="home_recent_episode">%1$s в %2$s</string>
-    <string name="home_view_list">Показать списком</string>
-    <string name="home_view_cards">Показать карточками</string>
+    <string name="view_list">Показать списком</string>
+    <string name="view_cards">Показать карточками</string>
 
     <string name="search_hint">Название аниме</string>
     <string name="search_clear">Очистить</string>

@@ -19,6 +19,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import io.github.m201200.anime365.core.api.Genre
+import io.github.m201200.anime365.core.api.Series
+import io.github.m201200.anime365.shared.displayTitle
+import io.github.m201200.anime365.shared.originalTitle
+import io.github.m201200.anime365.shared.rating
 
 @Composable
 fun Poster(url: String, modifier: Modifier = Modifier) {
@@ -39,6 +44,7 @@ fun PosterCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     extra: String = "",
+    genres: List<Genre> = emptyList(),
 ) {
     Column(modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onClick)) {
         Poster(posterUrl, Modifier.fillMaxWidth())
@@ -68,6 +74,7 @@ fun PosterCard(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        if (genres.isNotEmpty()) GenreIcons(genres, Modifier.padding(bottom = 4.dp))
     }
 }
 
@@ -106,6 +113,48 @@ fun EpisodeCard(
                 details,
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+fun SeriesCard(series: Series, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val details = listOfNotNull(series.rating?.let { "★ $it" }, series.typeTitle, series.season)
+    Row(
+        modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Poster(series.posterUrlSmall, Modifier.width(72.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                series.displayTitle,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (series.originalTitle.isNotEmpty()) {
+                Text(
+                    series.originalTitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                details.filter { it.isNotEmpty() }.joinToString(" · "),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                series.genres.joinToString { it.title },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

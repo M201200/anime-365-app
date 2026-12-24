@@ -45,4 +45,4 @@ Keep tokens out of the code. `local.properties` is ignored by Git and is a safe 
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The genre icons are [Material Design Icons](https://github.com/Templarian/MaterialDesign) by Pictogrammers, some of them combined or changed, under [Apache 2.0](licenses/apache-2.0.txt).

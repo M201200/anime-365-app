@@ -13,10 +13,13 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import kotlinx.serialization.Serializable
 
 @Serializable
+data object TabsRoute : NavKey
+
+@Serializable
 data object HomeRoute : NavKey
 
 @Serializable
-data object SearchRoute : NavKey
+data object CatalogRoute : NavKey
 
 @Serializable
 data object ListRoute : NavKey
@@ -32,7 +35,7 @@ data class EpisodeRoute(val id: Int) : NavKey
 
 enum class Tab(val root: NavKey) {
     HOME(HomeRoute),
-    SEARCH(SearchRoute),
+    CATALOG(CatalogRoute),
     LIST(ListRoute),
 }
 

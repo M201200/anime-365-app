@@ -25,9 +25,9 @@ The code is written and passes the automated checks. A box is ticked once the it
 - [ ] Session: login by email and password, logout, return to login when the token is revoked
 - [ ] Guest mode: browsing without an account, login offered for the list
 - [ ] Профиль: name, ID, subscription, site settings link, app version, logout
-- [ ] Bottom navigation: Главная, Поиск, Мой список
-- [ ] Главная: "Серии к просмотру", "Онгоинги" and "Новые серии" by date, each with numbered pages and a remembered collapsed state; list or card view for the episode sections; refresh
-- [ ] Поиск: catalog by rating when empty, title search, genre filter, loading further pages
+- [ ] Bottom navigation: Главная, Каталог, Мой список
+- [ ] Главная: "Серии к просмотру", "Новые онгоинги" and "Новые серии" by date, each with numbered pages and a remembered collapsed state; list or card view for each; refresh
+- [ ] Каталог: catalog by rating when empty, list or card view, title search, genre filter, loading further pages
 - [ ] Аниме: details, list entry, episodes with watched marks
 - [ ] Серия: translations by type and author, previous and next episode
 - [ ] Мой список: entries by status, editing, removal

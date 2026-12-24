@@ -11,6 +11,8 @@ import io.github.m201200.anime365.core.api.apiCall
 import io.github.m201200.anime365.core.auth.Account
 import java.net.URI
 
+private const val KIDS_GENRE_ID = 15
+
 data class Video(val qualities: List<VideoQuality>, val assUrl: String?, val vttUrl: String?)
 
 class Catalog(private val api: AnimeApi, private val account: Account) {
@@ -20,7 +22,16 @@ class Catalog(private val api: AnimeApi, private val account: Account) {
     suspend fun byGenres(genreIds: List<Int>, offset: Int = 0): List<Series> =
         apiCall { api.seriesList(chips = "genre@=${genreIds.joinToString(",")};genre_op=and", offset = offset) }
 
-    suspend fun ongoing(): List<Series> = apiCall { api.seriesList(isAiring = 1, limit = MAX_PAGE_SIZE) }
+    suspend fun newOngoing(currentYear: Int): List<Series> {
+        val chips = listOf(
+            "isAiring=1",
+            "isActive=1",
+            "type=tv,ona",
+            "genre!=$KIDS_GENRE_ID",
+            "yearseason=${currentYear - 1}-$currentYear",
+        )
+        return apiCall { api.seriesList(chips = chips.joinToString(";"), limit = MAX_PAGE_SIZE) }
+    }
 
     suspend fun recentTranslations(): List<Translation> =
         apiCall { api.translations(feed = "recent", limit = MAX_PAGE_SIZE) }

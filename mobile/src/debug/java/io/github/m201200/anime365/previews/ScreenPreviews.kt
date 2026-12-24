@@ -5,6 +5,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.m201200.anime365.MobileTheme
+import io.github.m201200.anime365.catalog.CatalogHeader
+import io.github.m201200.anime365.catalog.GenrePicker
+import io.github.m201200.anime365.catalog.SeriesGrid
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.api.ListStatus
@@ -15,9 +18,6 @@ import io.github.m201200.anime365.list.GuestListScreen
 import io.github.m201200.anime365.list.ListContent
 import io.github.m201200.anime365.login.LoginContent
 import io.github.m201200.anime365.profile.ProfileContent
-import io.github.m201200.anime365.search.GenrePicker
-import io.github.m201200.anime365.search.SearchBar
-import io.github.m201200.anime365.search.SearchResults
 import io.github.m201200.anime365.series.ListEntryCard
 import io.github.m201200.anime365.series.SeriesContent
 import io.github.m201200.anime365.shared.R
@@ -76,14 +76,21 @@ private fun HomeProblemsPreview() = PreviewTheme {
 
 @Preview(locale = "ru")
 @Composable
-private fun SearchPreview() = PreviewTheme {
+private fun CatalogCardsPreview() = PreviewTheme { CatalogSample(isCards = true) }
+
+@Preview(locale = "ru")
+@Composable
+private fun CatalogListPreview() = PreviewTheme { CatalogSample(isCards = false) }
+
+@Composable
+private fun CatalogSample(isCards: Boolean) {
     Column {
-        SearchBar("название", genreCount = 2, onType = {}, onGenres = {})
-        SearchResults(sampleSeries, onSeries = {}, footer = {})
+        CatalogHeader("название", genreCount = 2, isCards = isCards, onType = {}, onGenres = {}, onToggleView = {})
+        SeriesGrid(sampleSeries, isCards, onSeries = {}, footer = {})
     }
 }
 
-@Preview(locale = "ru")
+@Preview(locale = "ru", heightDp = 1700)
 @Composable
 private fun GenresPreview() = PreviewTheme { GenrePicker(initial = setOf(8), onApply = {}) }
 

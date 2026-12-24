@@ -9,6 +9,7 @@ import io.github.m201200.anime365.core.api.createAnimeApi
 import io.github.m201200.anime365.core.auth.Account
 import io.github.m201200.anime365.core.auth.TokenStore
 import java.io.File
+import java.time.LocalDate
 import javax.crypto.KeyGenerator
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -66,7 +67,9 @@ class LiveSiteTest {
                 series.genres.map { it.id }.containsAll(listOf(8, 35))
             },
         )
-        assertTrue(catalog.ongoing().all { it.isAiring == 1 })
+        val newOngoing = catalog.newOngoing(LocalDate.now().year)
+        assertTrue(newOngoing.isNotEmpty())
+        assertTrue(newOngoing.all { it.isAiring == 1 })
         assertTrue(catalog.recentTranslations().all { it.series != null && it.episode != null })
         assertEquals(12, catalog.series(TEST_SERIES).numberOfEpisodes)
         val error = assertThrows(ApiException::class.java) { runBlocking { catalog.series(999_999_999) } }

@@ -1,9 +1,0 @@
-{
-  "data": {
-    "isLogined": true,
-    "id": 1,
-    "name": "Tester",
-    "isPremium": true,
-    "premiumUntil": "2027-01-01 00:00:00"
-  }
-}
