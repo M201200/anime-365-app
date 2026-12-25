@@ -158,7 +158,7 @@ fun EpisodeCard(
 }
 
 @Composable
-fun SeriesCard(series: Series, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SeriesCard(series: Series, onClick: () -> Unit, modifier: Modifier = Modifier, genreLines: Int = 2) {
     val details = listOfNotNull(series.rating?.let { "★ $it" }, series.typeTitle, series.season)
     Row(
         modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onClick),
@@ -192,7 +192,7 @@ fun SeriesCard(series: Series, onClick: () -> Unit, modifier: Modifier = Modifie
                 series.genres.joinToString { it.title },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
+                maxLines = genreLines,
                 overflow = TextOverflow.Ellipsis,
             )
         }

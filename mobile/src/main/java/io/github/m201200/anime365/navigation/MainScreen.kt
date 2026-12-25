@@ -46,6 +46,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -62,6 +64,9 @@ import io.github.m201200.anime365.core.CatalogFilters
 import io.github.m201200.anime365.core.seasonFilters
 import io.github.m201200.anime365.episode.EpisodeScreen
 import io.github.m201200.anime365.home.HomeScreen
+import io.github.m201200.anime365.home.OngoingScreen
+import io.github.m201200.anime365.home.RecentScreen
+import io.github.m201200.anime365.home.WatchNextScreen
 import io.github.m201200.anime365.list.GuestListScreen
 import io.github.m201200.anime365.list.ListScreen
 import io.github.m201200.anime365.profile.ProfileScreen
@@ -91,13 +96,14 @@ private val Tab.title: Int
 @Composable
 fun MainScreen(services: AppServices, onLogin: () -> Unit) {
     val navigator = rememberNavigator()
+    val homeOwner = rememberViewModelStoreOwner()
     val tabEntries by rememberUpdatedState(
         Tab.entries.associateWith { tab ->
             rememberDecoratedNavEntries(
                 listOf<NavKey>(tab),
                 listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
             ) { key ->
-                NavEntry(key) { TabScreen(tab, services, navigator, onLogin) }
+                NavEntry(key) { TabScreen(tab, services, homeOwner, navigator, onLogin) }
             }
         },
     )
@@ -113,7 +119,7 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
         if (route is EpisodeRoute) {
             NavEntry(route, EPISODE_ENTRY) {
                 Box {
-                    RouteScreen(it, services, navigator)
+                    RouteScreen(it, services, homeOwner, navigator)
                     SystemButtonsBackground()
                 }
             }
@@ -123,7 +129,7 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
                     TabsScreen(services.session.isSignedIn, navigator, tabEntries, onLogin)
                 } else {
                     Box(Modifier.sideInsetsPadding()) {
-                        RouteScreen(it, services, navigator)
+                        RouteScreen(it, services, homeOwner, navigator)
                         SystemButtonsBackground()
                     }
                 }
@@ -246,13 +252,23 @@ private fun TabIcon(tab: Tab, isSelected: Boolean) {
 }
 
 @Composable
-private fun TabScreen(tab: Tab, services: AppServices, navigator: Navigator, onLogin: () -> Unit) {
+private fun TabScreen(
+    tab: Tab,
+    services: AppServices,
+    homeOwner: ViewModelStoreOwner,
+    navigator: Navigator,
+    onLogin: () -> Unit,
+) {
     val openSeries = { id: Int -> navigator.open(SeriesRoute(id)) }
     when (tab) {
         Tab.HOME -> HomeScreen(
             services = services,
+            homeOwner = homeOwner,
             onSeries = openSeries,
             onEpisode = { navigator.open(EpisodeRoute(it)) },
+            onAllWatchNext = { navigator.open(WatchNextRoute) },
+            onAllOngoing = { navigator.open(OngoingRoute) },
+            onAllRecent = { navigator.open(RecentRoute) },
             onProfile = { navigator.open(ProfileRoute) },
             onLogin = onLogin,
         )
@@ -265,10 +281,18 @@ private fun TabScreen(tab: Tab, services: AppServices, navigator: Navigator, onL
 }
 
 @Composable
-private fun RouteScreen(route: NavKey, services: AppServices, navigator: Navigator) {
+private fun RouteScreen(route: NavKey, services: AppServices, homeOwner: ViewModelStoreOwner, navigator: Navigator) {
     val openSeries = { id: Int -> navigator.open(SeriesRoute(id)) }
     when (route) {
         ProfileRoute -> ProfileScreen(services, navigator::back)
+
+        WatchNextRoute ->
+            WatchNextScreen(services, homeOwner, { navigator.open(EpisodeRoute(it)) }, navigator::back)
+
+        OngoingRoute -> OngoingScreen(services, homeOwner, openSeries, navigator::back)
+
+        RecentRoute ->
+            RecentScreen(services, homeOwner, { navigator.open(EpisodeRoute(it)) }, navigator::back)
 
         is GenreRoute ->
             CatalogScreen(services, openSeries, CatalogFilters(genres = setOf(route.id)), navigator::back)

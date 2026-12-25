@@ -19,41 +19,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.m201200.anime365.components.EpisodeCard
-import io.github.m201200.anime365.components.EpisodeCardSkeleton
 import io.github.m201200.anime365.components.PlainButton
-import io.github.m201200.anime365.components.PosterCard
-import io.github.m201200.anime365.components.PosterCardSkeleton
-import io.github.m201200.anime365.components.SeriesCard
-import io.github.m201200.anime365.components.SeriesCardSkeleton
 import io.github.m201200.anime365.components.hasSideRail
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.WatchNextItem
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
-import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.home.HomeViewModel
 import io.github.m201200.anime365.shared.loading.LoadState
-import io.github.m201200.anime365.shared.originalTitle
-import io.github.m201200.anime365.shared.rating
-import io.github.m201200.anime365.shared.uploadDate
-import io.github.m201200.anime365.shared.uploadTime
-import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     services: AppServices,
+    homeOwner: ViewModelStoreOwner,
     onSeries: (Int) -> Unit,
     onEpisode: (Int) -> Unit,
+    onAllWatchNext: () -> Unit,
+    onAllOngoing: () -> Unit,
+    onAllRecent: () -> Unit,
     onProfile: () -> Unit,
     onLogin: () -> Unit,
 ) {
-    val model = viewModel { HomeViewModel(services) }
+    val model = viewModel(homeOwner) { HomeViewModel(services) }
     val isGuest = !services.session.isSignedIn
 
     LifecycleResumeEffect(Unit) {
@@ -78,6 +71,9 @@ fun HomeScreen(
             onAccount = if (isGuest) onLogin else onProfile,
             onSeries = onSeries,
             onEpisode = onEpisode,
+            onAllWatchNext = onAllWatchNext,
+            onAllOngoing = onAllOngoing,
+            onAllRecent = onAllRecent,
         )
     }
 }
@@ -97,6 +93,9 @@ internal fun HomeContent(
     onAccount: () -> Unit,
     onSeries: (Int) -> Unit,
     onEpisode: (Int) -> Unit,
+    onAllWatchNext: () -> Unit,
+    onAllOngoing: () -> Unit,
+    onAllRecent: () -> Unit,
 ) {
     val hasRail = hasSideRail()
     Column(if (hasRail) Modifier.fillMaxSize().statusBarsPadding() else Modifier.fillMaxSize()) {
@@ -118,125 +117,51 @@ internal fun HomeContent(
         ) {
             if (watchNext != null) {
                 val isCards = HomeSection.WATCH_NEXT in shownAsCards
-                PagedSection(
+                ShelfSection(
                     title = R.string.home_watch_next,
                     state = watchNext,
                     emptyText = R.string.home_watch_next_empty,
                     isCollapsed = HomeSection.WATCH_NEXT in collapsed,
                     onToggle = { onToggle(HomeSection.WATCH_NEXT) },
                     onRetry = onRetry,
-                    rows = 3,
                     isCards = isCards,
                     onToggleView = { onToggleView(HomeSection.WATCH_NEXT) },
-                    cardSkeleton = {
-                        if (isCards) PosterCardSkeleton(it, hasExtra = true) else EpisodeCardSkeleton(it)
-                    },
+                    cardSkeleton = { WatchNextCardSkeleton(isCards, it) },
+                    onShowAll = onAllWatchNext,
                 ) { item, modifier ->
-                    if (isCards) {
-                        PosterCard(
-                            posterUrl = item.series.posterUrl,
-                            title = item.series.displayTitle,
-                            details = item.episode.episodeFull,
-                            onClick = { onEpisode(item.episode.id) },
-                            modifier = modifier,
-                            extra = item.displayDate.text,
-                        )
-                    } else {
-                        EpisodeCard(
-                            posterUrl = item.series.posterUrl,
-                            title = item.series.displayTitle,
-                            originalTitle = item.series.originalTitle,
-                            details = stringResource(
-                                R.string.home_watch_next_episode,
-                                item.episode.episodeFull,
-                                item.displayDate.text,
-                            ),
-                            onClick = { onEpisode(item.episode.id) },
-                            modifier = modifier,
-                        )
-                    }
+                    WatchNextCard(item, isCards, onEpisode, modifier)
                 }
             }
             val isOngoingCards = HomeSection.ONGOING in shownAsCards
-            PagedSection(
+            ShelfSection(
                 title = R.string.home_ongoing,
                 state = ongoing,
                 emptyText = R.string.nothing_found,
                 isCollapsed = HomeSection.ONGOING in collapsed,
                 onToggle = { onToggle(HomeSection.ONGOING) },
                 onRetry = onRetry,
-                rows = 5,
                 isCards = isOngoingCards,
                 onToggleView = { onToggleView(HomeSection.ONGOING) },
-                cardSkeleton = {
-                    if (isOngoingCards) PosterCardSkeleton(it, hasGenres = true) else SeriesCardSkeleton(it)
-                },
-                hasTopPageBar = isOngoingCards,
+                cardSkeleton = { OngoingCardSkeleton(isOngoingCards, it) },
+                onShowAll = onAllOngoing,
             ) { series, modifier ->
-                if (isOngoingCards) {
-                    val facts = listOfNotNull(series.rating?.let { "★ $it" }, shortSeason(series))
-                    PosterCard(
-                        posterUrl = series.posterUrlSmall,
-                        title = series.displayTitle,
-                        details = facts.joinToString(" · "),
-                        onClick = { onSeries(series.id) },
-                        modifier = modifier,
-                        genres = series.genres,
-                        fullPosterUrl = series.posterUrl,
-                    )
-                } else {
-                    SeriesCard(series, onClick = { onSeries(series.id) }, modifier = modifier)
-                }
+                OngoingCard(series, isOngoingCards, onSeries, modifier, genreLines = 1)
             }
             val isRecentCards = HomeSection.RECENT in shownAsCards
-            PagedSection(
+            ShelfSection(
                 title = R.string.home_recent,
                 state = recent,
                 emptyText = R.string.nothing_found,
                 isCollapsed = HomeSection.RECENT in collapsed,
                 onToggle = { onToggle(HomeSection.RECENT) },
                 onRetry = onRetry,
-                rows = 5,
                 isCards = isRecentCards,
                 onToggleView = { onToggleView(HomeSection.RECENT) },
-                cardSkeleton = {
-                    if (isRecentCards) PosterCardSkeleton(it, hasExtra = true) else EpisodeCardSkeleton(it)
-                },
-                hasTopPageBar = isRecentCards,
-                groupTitle = { it.episode?.uploadDate.orEmpty() },
+                cardSkeleton = { RecentCardSkeleton(isRecentCards, it) },
+                onShowAll = onAllRecent,
             ) { translation, modifier ->
-                if (isRecentCards) {
-                    PosterCard(
-                        posterUrl = translation.series?.posterUrlSmall.orEmpty(),
-                        title = translation.series?.displayTitle.orEmpty(),
-                        details = translation.episode?.episodeFull.orEmpty(),
-                        onClick = { onEpisode(translation.episodeId) },
-                        modifier = modifier,
-                        extra = translation.episode?.uploadTime.orEmpty(),
-                        fullPosterUrl = translation.series?.posterUrl.orEmpty(),
-                    )
-                } else {
-                    EpisodeCard(
-                        posterUrl = translation.series?.posterUrlSmall.orEmpty(),
-                        title = translation.series?.displayTitle.orEmpty(),
-                        originalTitle = translation.series?.originalTitle.orEmpty(),
-                        details = stringResource(
-                            R.string.home_recent_episode,
-                            translation.episode?.episodeFull.orEmpty(),
-                            translation.episode?.uploadTime.orEmpty(),
-                        ),
-                        onClick = { onEpisode(translation.episodeId) },
-                        modifier = modifier,
-                        fullPosterUrl = translation.series?.posterUrl.orEmpty(),
-                    )
-                }
+                RecentCard(translation, isRecentCards, onEpisode, modifier, hasDate = true)
             }
         }
     }
-}
-
-private fun shortSeason(series: Series): String? {
-    val year = series.season.substringAfter(" ")
-    val isThisYear = year == LocalDate.now().year.toString()
-    return (if (isThisYear) series.season.substringBefore(" ") else year).ifEmpty { null }
 }

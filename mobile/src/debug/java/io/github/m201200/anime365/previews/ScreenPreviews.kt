@@ -32,6 +32,8 @@ import io.github.m201200.anime365.episode.SubtitleMenuContent
 import io.github.m201200.anime365.episode.SubtitleOptions
 import io.github.m201200.anime365.episode.SubtitlesFailure
 import io.github.m201200.anime365.home.HomeContent
+import io.github.m201200.anime365.home.RecentCard
+import io.github.m201200.anime365.home.SectionPage
 import io.github.m201200.anime365.list.GuestListScreen
 import io.github.m201200.anime365.list.ListContent
 import io.github.m201200.anime365.login.LoginContent
@@ -48,6 +50,7 @@ import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.loading.LoadState
+import io.github.m201200.anime365.shared.uploadDate
 
 private const val PHONE_SIDEWAYS = "spec:width=832dp,height=384dp,dpi=320"
 private const val TABLET_UPRIGHT = "spec:width=800dp,height=1280dp,dpi=240"
@@ -80,6 +83,9 @@ private fun HomePreview() = PreviewTheme {
         onAccount = {},
         onSeries = {},
         onEpisode = {},
+        onAllWatchNext = {},
+        onAllOngoing = {},
+        onAllRecent = {},
     )
 }
 
@@ -151,6 +157,9 @@ private fun HomeProblemsPreview() = PreviewTheme {
         onAccount = {},
         onSeries = {},
         onEpisode = {},
+        onAllWatchNext = {},
+        onAllOngoing = {},
+        onAllRecent = {},
     )
 }
 
@@ -170,7 +179,27 @@ private fun HomeLoadingPreview() = PreviewTheme {
         onAccount = {},
         onSeries = {},
         onEpisode = {},
+        onAllWatchNext = {},
+        onAllOngoing = {},
+        onAllRecent = {},
     )
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun RecentPagePreview() = PreviewTheme {
+    SectionPage(
+        title = R.string.home_recent,
+        state = LoadState.Ready(sampleRecent),
+        isCards = true,
+        onToggleView = {},
+        onRetry = {},
+        onBack = {},
+        cardSkeleton = {},
+        groupTitle = { it.episode?.uploadDate.orEmpty() },
+    ) { translation, modifier ->
+        RecentCard(translation, isCard = true, onEpisode = {}, modifier = modifier)
+    }
 }
 
 @Preview(locale = "ru")

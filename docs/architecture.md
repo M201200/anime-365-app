@@ -26,7 +26,7 @@ site API -> core (Catalog, UserList, Account) -> view model in shared -> screen 
 | `Loader` | One value, such as a series page. Its `state` is `Loading`, `Failed` or `Ready`. |
 | `Pager` | A long list loaded in pages of 50. |
 
-The home sections are loaded whole with `Loader`, because the API does not report how many items there are. `mobile/home/PagedSection.kt` splits them into numbered pages. `Settings` remembers which sections are collapsed, and the view (list or cards) of each section and of the catalog. A card shows only the title over the poster and the facts below it.
+The home sections are loaded whole with `Loader`, because the API does not report how many items there are. `mobile/home/CardShelf.kt` shows the first 24 titles of a section as a shelf that scrolls sideways: two rows of cards or three rows of the list view, which stops at each column. A longer section ends with the card «Все». `ShelfPull.kt` stretches that card while the finger pulls the row past its end and opens the full list when the finger lets go; a fast flick only stops at the end. The full lists are the pages in `SectionScreens.kt`, which use the `HomeViewModel` of the home screen, so opening one sends no request. Only «Серии к просмотру» loads again when you return to its page from an episode. `Settings` remembers which sections are collapsed, and the view (list or cards) of each section and of the catalog. A card shows only the title over the poster and the facts below it.
 
 `Catalog.newOngoing` fills "Новые онгоинги" with the same list as "Рейтинг новых аниме" on the site: airing TV and ONA series of this and last year that have episodes, without the kids genre. The API has no such list, so the filters were worked out by comparing results on 2026-12-24.
 
@@ -81,7 +81,7 @@ A screen file has two parts: `HomeScreen` connects the view model, and `HomeCont
 
 ## Navigation
 
-`Navigator` holds the selected bottom tab and one stack of screens over `TabsRoute`. Everything opened from a tab (an anime, an episode, a genre, a season, Профиль) covers the bottom bar, so the only way out is Back, which returns to the same tab. Back on a tab returns to Главная. Opening a screen that is already in the stack goes back to it. Only one episode page can be open: opening another episode moves it to the top and reuses it, so the player and fullscreen survive "Следующая". The arrow on the episode page always opens the anime page in place of the episode, while the system Back returns to the previous screen.
+`Navigator` holds the selected bottom tab and one stack of screens over `TabsRoute`. Everything opened from a tab (an anime, an episode, a genre, a season, a full home section, Профиль) covers the bottom bar, so the only way out is Back, which returns to the same tab. Back on a tab returns to Главная. Opening a screen that is already in the stack goes back to it. Only one episode page can be open: opening another episode moves it to the top and reuses it, so the player and fullscreen survive "Следующая". The arrow on the episode page always opens the anime page in place of the episode, while the system Back returns to the previous screen.
 
 A genre or season tapped on an anime page opens a separate catalog screen (`GenreRoute`, `SeasonRoute`), so Back returns to the anime and the filters in the Каталог tab stay as they were.
 

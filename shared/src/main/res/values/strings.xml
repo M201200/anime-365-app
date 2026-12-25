@@ -6,8 +6,6 @@
     <string name="save">Сохранить</string>
     <string name="expand">Развернуть</string>
     <string name="collapse">Свернуть</string>
-    <string name="page_previous">Предыдущая страница</string>
-    <string name="page_next">Следующая страница</string>
     <string name="error_network">Нет соединения с интернетом</string>
     <string name="error_server">Сайт временно недоступен</string>
     <string name="error_access">Нет доступа</string>
@@ -55,6 +53,8 @@
     <string name="home_ongoing">Новые онгоинги</string>
     <string name="home_recent">Новые серии</string>
     <string name="home_recent_episode">%1$s в %2$s</string>
+    <string name="home_all">Все</string>
+    <string name="home_open">Открыть</string>
     <string name="home_open_list">Перейти к списку</string>
     <string name="view_list">Показать списком</string>
     <string name="view_cards">Показать карточками</string>

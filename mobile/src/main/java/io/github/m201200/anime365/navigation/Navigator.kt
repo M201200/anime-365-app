@@ -19,6 +19,15 @@ data object TabsRoute : NavKey
 data object ProfileRoute : NavKey
 
 @Serializable
+data object WatchNextRoute : NavKey
+
+@Serializable
+data object OngoingRoute : NavKey
+
+@Serializable
+data object RecentRoute : NavKey
+
+@Serializable
 data class SeriesRoute(val id: Int) : NavKey
 
 @Serializable
