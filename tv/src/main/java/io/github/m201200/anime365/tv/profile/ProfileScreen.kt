@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,6 +51,9 @@ import io.github.m201200.anime365.tv.components.ConfirmDialog
 import io.github.m201200.anime365.tv.components.Loaded
 import io.github.m201200.anime365.tv.components.contentStart
 import io.github.m201200.anime365.tv.components.linkOpener
+import io.github.m201200.anime365.tv.components.screenEdge
+import io.github.m201200.anime365.tv.dimming.DimmingPanel
+import io.github.m201200.anime365.tv.dimming.dimmingText
 
 private val profileWidth = 440.dp
 private val rowInset = 16.dp
@@ -64,15 +68,44 @@ fun ProfileScreen(services: AppServices) {
             .versionName
             .orEmpty()
     }
-    ProfileContent(model.user.state, version, model.user::refresh, linkOpener(), model::logout)
+    val settings = services.settings
+    var dimmingMinutes by remember { mutableIntStateOf(settings.dimmingMinutes) }
+    var dimmingPercent by remember { mutableIntStateOf(settings.dimmingPercent) }
+    var isDimmingOpen by rememberSaveable { mutableStateOf(false) }
+    ProfileContent(
+        user = model.user.state,
+        version = version,
+        dimming = dimmingText(dimmingMinutes, dimmingPercent),
+        onRetry = model.user::refresh,
+        onLink = linkOpener(),
+        onDimming = { isDimmingOpen = true },
+        onLogout = model::logout,
+    )
+    if (isDimmingOpen) {
+        DimmingPanel(
+            minutes = dimmingMinutes,
+            percent = dimmingPercent,
+            onMinutes = {
+                dimmingMinutes = it
+                settings.dimmingMinutes = it
+            },
+            onPercent = {
+                dimmingPercent = it
+                settings.dimmingPercent = it
+            },
+            onClose = { isDimmingOpen = false },
+        )
+    }
 }
 
 @Composable
 internal fun ProfileContent(
     user: LoadState<User>,
     version: String,
+    dimming: String,
     onRetry: () -> Unit,
     onLink: (String) -> Unit,
+    onDimming: () -> Unit,
     onLogout: () -> Unit,
 ) {
     var isLoggingOut by rememberSaveable { mutableStateOf(false) }
@@ -80,12 +113,13 @@ internal fun ProfileContent(
     Column(
         Modifier
             .fillMaxSize()
-            .padding(start = contentStart, top = 24.dp)
+            .padding(start = contentStart, top = screenEdge)
             .wrapContentWidth(Alignment.Start)
             .width(profileWidth),
         Arrangement.spacedBy(4.dp),
     ) {
         Loaded(user, onRetry, loading = { AccountSkeleton() }, errorMargin) { AccountRows(it, onLink) }
+        ProfileRow(R.string.dimming, onDimming, details = { Text(dimming) })
         ProfileRow(
             title = R.string.profile_settings,
             onClick = { onLink(SITE_PROFILE_URL) },

@@ -18,6 +18,10 @@ private const val SUBTITLE_SIZE = "subtitle_size"
 private const val DEFAULT_SUBTITLE_SIZE = 100
 private const val SUBTITLE_OFFSET = "subtitle_offset_"
 private const val SCREENSHOT_FOLDER = "screenshot_folder"
+private const val DIMMING_MINUTES = "dimming_minutes"
+private const val DEFAULT_DIMMING_MINUTES = 5
+private const val DIMMING_PERCENT = "dimming_percent"
+private const val DEFAULT_DIMMING_PERCENT = 60
 
 class Settings(context: Context, private val account: Account) {
     private val storage = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -45,6 +49,14 @@ class Settings(context: Context, private val account: Account) {
     var screenshotFolder: String?
         get() = storage.getString(SCREENSHOT_FOLDER, null)
         set(value) = storage.edit { putString(SCREENSHOT_FOLDER, value) }
+
+    var dimmingMinutes: Int
+        get() = storage.getInt(DIMMING_MINUTES, DEFAULT_DIMMING_MINUTES)
+        set(value) = storage.edit { putInt(DIMMING_MINUTES, value) }
+
+    var dimmingPercent: Int
+        get() = storage.getInt(DIMMING_PERCENT, DEFAULT_DIMMING_PERCENT)
+        set(value) = storage.edit { putInt(DIMMING_PERCENT, value) }
 
     fun subtitleOffset(translationId: Int): Long = storage.getLong("$SUBTITLE_OFFSET$translationId", 0)
 

@@ -21,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +40,7 @@ import io.github.m201200.anime365.components.MessageBox
 import io.github.m201200.anime365.components.ViewToggle
 import io.github.m201200.anime365.components.isTabletSize
 import io.github.m201200.anime365.shared.AppServices
+import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.home.HomeViewModel
@@ -155,6 +157,7 @@ internal fun <T> SectionPage(
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
             },
             actions = { ViewToggle(isCards, onToggleView) },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.bar),
         )
         Loaded(state, onRetry, Modifier.fillMaxSize(), loading = {
             val pulse = rememberPulse()

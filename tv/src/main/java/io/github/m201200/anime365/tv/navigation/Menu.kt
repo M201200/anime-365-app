@@ -56,6 +56,7 @@ import androidx.tv.material3.Text
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R as SharedR
 import io.github.m201200.anime365.tv.components.icon
+import io.github.m201200.anime365.tv.components.screenEdge
 
 private val menuPadding = 12.dp
 private val closedItemWidth = 56.dp
@@ -105,8 +106,8 @@ internal fun NavigationDrawerScope.Menu(
     Column(
         modifier
             .fillMaxHeight()
-            .background(Palette.card)
-            .padding(horizontal = menuPadding, vertical = 24.dp)
+            .background(Palette.bar)
+            .padding(horizontal = menuPadding, vertical = screenEdge)
             .onPreviewKeyEvent { event ->
                 val action = when (event.key) {
                     Key.DirectionRight -> onEnter

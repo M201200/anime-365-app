@@ -72,6 +72,7 @@ import io.github.m201200.anime365.list.ListScreen
 import io.github.m201200.anime365.profile.ProfileScreen
 import io.github.m201200.anime365.series.SeriesScreen
 import io.github.m201200.anime365.shared.AppServices
+import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
 
 private val fadeBack = defaultPopTransitionSpec<NavKey>()
@@ -185,7 +186,7 @@ internal fun TabsRail(
 ) {
     val colors = NavigationRailItemDefaults.colors(indicatorColor = Color.Transparent)
     CompositionLocalProvider(LocalRippleConfiguration provides null) {
-        NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer, windowInsets = insets) {
+        NavigationRail(containerColor = Palette.bar, windowInsets = insets) {
             if (isTabletSize()) {
                 Image(
                     painterResource(R.drawable.logo),
@@ -217,7 +218,7 @@ internal fun TabsRail(
 @Composable
 internal fun TabsBar(selected: Tab, onSelect: (Tab) -> Unit) {
     CompositionLocalProvider(LocalRippleConfiguration provides null) {
-        NavigationBar {
+        NavigationBar(containerColor = Palette.bar) {
             Tab.entries.forEach { tab ->
                 NavigationBarItem(
                     selected = selected == tab,

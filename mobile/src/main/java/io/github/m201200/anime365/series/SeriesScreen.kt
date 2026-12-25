@@ -42,6 +42,7 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +73,7 @@ import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.seasonFilters
 import io.github.m201200.anime365.list.ListEditor
 import io.github.m201200.anime365.shared.AppServices
+import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.list.ListEntryViewModel
@@ -133,6 +135,7 @@ fun SeriesScreen(
             navigationIcon = {
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
             },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.bar),
         )
         Loaded(
             model.series.state,

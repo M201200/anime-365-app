@@ -46,6 +46,11 @@
     <string name="period_years">%1$d г.</string>
     <string name="period_months">%1$d мес.</string>
     <string name="period_days">%1$d дн.</string>
+    <string name="dimming">Затемнение экрана</string>
+    <string name="dimming_off">Выключено</string>
+    <string name="dimming_delay">Через %1$d мин.</string>
+    <string name="dimming_percent">Затемнение: %1$d%%</string>
+    <string name="dimming_summary">Через %1$d мин. без нажатий, на %2$d%%</string>
     <string name="exit_question">Выйти из приложения?</string>
     <string name="exit">Выйти</string>
     <string name="logout_question">Выйти из аккаунта?</string>

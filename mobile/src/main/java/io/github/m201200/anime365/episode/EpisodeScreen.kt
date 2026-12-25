@@ -43,6 +43,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,14 +69,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.m201200.anime365.components.BorderButton
 import io.github.m201200.anime365.components.Loaded
-import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.components.MessageBox
 import io.github.m201200.anime365.components.hasTwoPanes
 import io.github.m201200.anime365.components.sideInsetsPadding
 import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.shared.AppServices
+import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.episode.EpisodePage
@@ -263,6 +265,7 @@ private fun EpisodeBar(page: EpisodePage?, onBack: () -> Unit) {
         navigationIcon = {
             IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
         },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.bar),
     )
 }
 
@@ -389,7 +392,7 @@ private fun NeighbourButtons(page: EpisodePage, onOpen: (Int) -> Unit) {
     ) {
         Box(Modifier.weight(1f)) {
             page.previous?.let { episode ->
-                MainButton({ onOpen(episode.id) }, Modifier.fillMaxWidth()) {
+                BorderButton({ onOpen(episode.id) }, Modifier.fillMaxWidth()) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.episode_previous))
                     EpisodeName(episode)
                 }
@@ -397,7 +400,7 @@ private fun NeighbourButtons(page: EpisodePage, onOpen: (Int) -> Unit) {
         }
         Box(Modifier.weight(1f)) {
             page.next?.let { episode ->
-                MainButton({ onOpen(episode.id) }, Modifier.fillMaxWidth()) {
+                BorderButton({ onOpen(episode.id) }, Modifier.fillMaxWidth()) {
                     EpisodeName(episode)
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.episode_next))
                 }

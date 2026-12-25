@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.catalog
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +52,7 @@ import io.github.m201200.anime365.core.CatalogFilters
 import io.github.m201200.anime365.core.api.PAGE_SIZE
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.shared.AppServices
+import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.catalog.CatalogViewModel
 import io.github.m201200.anime365.shared.displayTitle
@@ -67,17 +69,19 @@ fun CatalogScreen(
     val model = viewModel { CatalogViewModel(services, initialFilters) }
     var isFilterSheetOpen by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        CatalogHeader(
-            query = model.query,
-            filters = model.filters,
-            isCards = model.isShownAsCards,
-            onType = model::type,
-            onOpenFilters = { isFilterSheetOpen = true },
-            onFilter = model::filter,
-            onToggleView = model::toggleView,
-            onBack = onBack,
-        )
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.background(Palette.bar).statusBarsPadding()) {
+            CatalogHeader(
+                query = model.query,
+                filters = model.filters,
+                isCards = model.isShownAsCards,
+                onType = model::type,
+                onOpenFilters = { isFilterSheetOpen = true },
+                onFilter = model::filter,
+                onToggleView = model::toggleView,
+                onBack = onBack,
+            )
+        }
         SeriesGrid(model.series, model.isShownAsCards, model.pages.isLoading, onSeries) {
             LaunchedEffect(model.pages.items.size, model.pages.isLoading) { model.loadMore() }
             if (model.isPaused) {

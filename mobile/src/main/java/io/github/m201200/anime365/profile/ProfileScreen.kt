@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.profile
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -26,6 +27,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +50,7 @@ import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.components.hasSideRail
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.shared.AppServices
+import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.TextSkeleton
 import io.github.m201200.anime365.shared.loading.LoadState
@@ -77,10 +80,15 @@ fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TopAppBar(
             title = { Text(stringResource(R.string.profile)) },
-            modifier = Modifier.widthIn(max = contentMaxWidth),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Palette.bar)
+                .wrapContentWidth()
+                .widthIn(max = contentMaxWidth),
             navigationIcon = {
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
             },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.bar),
         )
         ProfileContent(
             user = model.user.state,

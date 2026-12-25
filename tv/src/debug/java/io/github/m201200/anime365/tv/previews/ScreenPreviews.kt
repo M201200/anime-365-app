@@ -137,8 +137,10 @@ private fun ProfilePreview() = TvTheme {
     ProfileContent(
         LoadState.Ready(User(id = 1, name = "Луффи", isPremium = true, premiumUntil = "2027-03-01 00:00:00")),
         version = "1.0",
+        dimming = "Через 5 мин. без нажатий, на 60%",
         onRetry = {},
         onLink = {},
+        onDimming = {},
         onLogout = {},
     )
 }
@@ -150,7 +152,15 @@ private fun SeriesLoadingPreview() = TvTheme { SeriesSkeleton(hasActions = true)
 @Preview(device = TV_SCREEN)
 @Composable
 private fun ProfileLoadingPreview() = TvTheme {
-    ProfileContent(LoadState.Loading, version = "1.0", onRetry = {}, onLink = {}, onLogout = {})
+    ProfileContent(
+        LoadState.Loading,
+        version = "1.0",
+        dimming = "Через 5 мин. без нажатий, на 60%",
+        onRetry = {},
+        onLink = {},
+        onDimming = {},
+        onLogout = {},
+    )
 }
 
 @Preview(device = TV_SCREEN)

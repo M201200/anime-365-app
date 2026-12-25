@@ -31,7 +31,7 @@ import io.github.m201200.anime365.shared.loading.LoadState
 
 internal const val GRID_COLUMNS = 5
 internal val gridRowSpacing = 20.dp
-internal val gridPadding = PaddingValues(start = contentStart, top = 8.dp, end = contentEnd, bottom = 24.dp)
+internal val gridPadding = PaddingValues(start = contentStart, top = 8.dp, end = contentEnd, bottom = screenEdge)
 
 @Composable
 fun <T> PosterGrid(
@@ -45,7 +45,7 @@ fun <T> PosterGrid(
     hasGroups: Boolean = false,
     card: @Composable (T, Modifier) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
+    Column(Modifier.fillMaxSize().padding(top = screenEdge)) {
         SectionTitle(icon, title, Modifier.padding(start = contentStart, bottom = 8.dp))
         Loaded(state, onRetry, loading = { SkeletonGrid(hasGroups) }) { items ->
             if (items.isEmpty()) {

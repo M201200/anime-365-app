@@ -13,6 +13,7 @@ object Palette {
     val onLink = Color(0xFF00293A)
     val linkContainer = Color(0xFF0B4A63)
     val background = Color(0xFF0C0F0D)
+    val bar = Color(0xFF0C2012)
     val card = Color(0xFF161A17)
     val raised = Color(0xFF212622)
     val highest = Color(0xFF2C322D)

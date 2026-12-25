@@ -37,6 +37,8 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.tv.dimming.LocalIdleWatch
+import io.github.m201200.anime365.tv.dimming.reportPresses
 import kotlinx.coroutines.launch
 
 private const val SCROLL_STEP = 0.5f
@@ -49,7 +51,7 @@ fun TextDialog(title: String, text: AnnotatedString, source: String, onDismiss: 
     val focus = remember { FocusRequester() }
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
-            Modifier.width(640.dp).heightIn(max = 440.dp),
+            Modifier.width(640.dp).heightIn(max = 440.dp).reportPresses(LocalIdleWatch.current),
             shape = MaterialTheme.shapes.large,
             colors = SurfaceDefaults.colors(containerColor = Palette.raised, contentColor = Palette.text),
         ) {

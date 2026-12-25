@@ -23,6 +23,8 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.tv.dimming.LocalIdleWatch
+import io.github.m201200.anime365.tv.dimming.reportPresses
 
 @Composable
 fun ConfirmDialog(
@@ -34,6 +36,7 @@ fun ConfirmDialog(
     val confirmFocus = remember { FocusRequester() }
     Dialog(onDismiss) {
         Surface(
+            Modifier.reportPresses(LocalIdleWatch.current),
             shape = MaterialTheme.shapes.large,
             colors = SurfaceDefaults.colors(containerColor = Palette.raised, contentColor = Palette.text),
         ) {

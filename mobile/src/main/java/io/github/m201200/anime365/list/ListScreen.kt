@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.list
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -46,6 +48,7 @@ import io.github.m201200.anime365.components.hasSideRail
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.shared.AppServices
+import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.TextSkeleton
 import io.github.m201200.anime365.shared.displayTitle
@@ -102,9 +105,13 @@ fun GuestListScreen(onLogin: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ListPage(content: @Composable () -> Unit) {
-    val hasRail = hasSideRail()
-    Column(if (hasRail) Modifier.fillMaxSize().statusBarsPadding() else Modifier.fillMaxSize()) {
-        if (!hasRail) TopAppBar(title = { Text(stringResource(R.string.tab_list)) })
+    Column(Modifier.fillMaxSize()) {
+        if (!hasSideRail()) {
+            TopAppBar(
+                title = { Text(stringResource(R.string.tab_list)) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.bar),
+            )
+        }
         content()
     }
 }
@@ -119,7 +126,9 @@ internal fun ListContent(
     onSeries: (Int) -> Unit,
 ) {
     ListPage {
+        val headerModifier = Modifier.fillMaxWidth().background(Palette.bar)
         LazyRow(
+            if (hasSideRail()) headerModifier.statusBarsPadding() else headerModifier,
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

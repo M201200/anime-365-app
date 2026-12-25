@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import io.github.m201200.anime365.tv.dimming.KeepScreenBright
 
 private val arrows = mapOf(
     Key.DirectionUp to FocusDirection.Up,
@@ -85,6 +86,7 @@ fun InputFrame(
         withFrameNanos {}
         fieldPlace.bringIntoView()
     }
+    KeepScreenBright(isFocused && keyboardHeight > 0)
     val modifier = Modifier
         .bringIntoViewRequester(fieldPlace)
         .onFocusChanged {

@@ -1,5 +1,7 @@
 package io.github.m201200.anime365.tv.episode
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -9,16 +11,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -57,7 +57,10 @@ import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.ghostButtonColors
 
 private val buttonHeight = 40.dp
+private val buttonPadding = 12.dp
 private val iconSize = 24.dp
+private val playButtonSize = 48.dp
+private val episodeNameLift = 20.dp
 private val shade = Color.Black.copy(alpha = 0.85f)
 
 internal enum class PlayerControl(val panel: PlayerPanel? = null) {
@@ -123,14 +126,14 @@ internal fun PlayerControls(
 
     LaunchedEffect(page?.episode?.id) {
         withFrameNanos {}
-        focuses.getValue(if (lastControl in controls) lastControl else PlayerControl.TIME_BAR).requestFocus()
+        focuses.getValue(if (lastControl in controls) lastControl else PlayerControl.PLAY).requestFocus()
     }
     LaunchedEffect(canResume) {
         withFrameNanos {}
-        if (canResume && lastControl == PlayerControl.TIME_BAR) {
+        if (canResume && lastControl == PlayerControl.PLAY) {
             resumeFocus.requestFocus()
         } else if (!canResume && wasResumeFocused) {
-            focuses.getValue(PlayerControl.TIME_BAR).requestFocus()
+            focuses.getValue(PlayerControl.PLAY).requestFocus()
         }
     }
 
@@ -150,9 +153,10 @@ internal fun PlayerControls(
             if (canResume) {
                 PlainButton(
                     player::resume,
-                    rememberedAs(PlayerControl.TIME_BAR)
+                    rememberedAs(PlayerControl.PLAY)
                         .height(buttonHeight)
                         .focusRequester(resumeFocus)
+                        .focusProperties { down = focuses.getValue(PlayerControl.TIME_BAR) }
                         .onFocusChanged { isResumeFocused = it.isFocused },
                 ) { Text(stringResource(R.string.player_resume, playbackTime(player.resumeMs))) }
             }
@@ -171,48 +175,93 @@ internal fun PlayerControls(
                     .focusable(),
             )
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.focusProperties { up = focuses.getValue(PlayerControl.TIME_BAR) },
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                page?.previous?.let { episode ->
-                    ControlButton({ onEpisode(episode) }, rememberedAs(PlayerControl.TIME_BAR)) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            stringResource(R.string.episode_previous),
-                            Modifier.size(iconSize),
-                        )
-                        ButtonText(episode.episodeFull)
-                    }
-                }
-                ControlButton(
-                    onTogglePlaying,
-                    rememberedAs(PlayerControl.PLAY).focusRequester(focuses.getValue(PlayerControl.PLAY)),
-                ) {
-                    Icon(
-                        painterResource(if (player.isPlaying) R.drawable.player_pause else R.drawable.player_play),
-                        stringResource(if (player.isPlaying) R.string.player_pause else R.string.player_play),
-                        Modifier.size(iconSize),
-                    )
-                }
-                page?.next?.let { episode ->
-                    ControlButton({ onEpisode(episode) }, rememberedAs(PlayerControl.TIME_BAR)) {
-                        ButtonText(episode.episodeFull)
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            stringResource(R.string.episode_next),
-                            Modifier.size(iconSize),
-                        )
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                controls.forEach { control ->
-                    val panel = control.panel ?: return@forEach
+                val panelButton = @Composable { control: PlayerControl, panel: PlayerPanel ->
                     ControlButton(
                         { onPanel(panel) },
                         rememberedAs(control).focusRequester(focuses.getValue(control)),
                     ) { PanelButtonContent(panel, translation, player.height) }
                 }
+                val (leftControls, rightControls) = controls.partition { it == PlayerControl.TRANSLATIONS }
+                Row(Modifier.weight(1f).offset(x = -buttonPadding)) {
+                    leftControls.forEach { control -> control.panel?.let { panelButton(control, it) } }
+                }
+                NeighbourButton(
+                    page?.previous,
+                    R.drawable.player_previous,
+                    R.string.episode_previous,
+                    onEpisode,
+                    rememberedAs(PlayerControl.PLAY),
+                )
+                PlayButton(
+                    player.isPlaying,
+                    onTogglePlaying,
+                    rememberedAs(PlayerControl.PLAY).focusRequester(focuses.getValue(PlayerControl.PLAY)),
+                )
+                NeighbourButton(
+                    page?.next,
+                    R.drawable.player_next,
+                    R.string.episode_next,
+                    onEpisode,
+                    rememberedAs(PlayerControl.PLAY),
+                )
+                Row(Modifier.weight(1f).offset(x = buttonPadding), Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    rightControls.forEach { control -> control.panel?.let { panelButton(control, it) } }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun PlayButton(isPlaying: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    PlainButton(
+        onClick = onClick,
+        modifier = modifier.size(playButtonSize),
+        colors = ButtonDefaults.colors(
+            containerColor = Color.White.copy(alpha = 0.15f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        contentPadding = PaddingValues(),
+    ) {
+        Icon(
+            painterResource(if (isPlaying) R.drawable.player_pause else R.drawable.player_play),
+            stringResource(if (isPlaying) R.string.player_pause else R.string.player_play),
+            Modifier.fillMaxSize().padding(10.dp),
+        )
+    }
+}
+
+@Composable
+private fun NeighbourButton(
+    episode: Episode?,
+    @DrawableRes icon: Int,
+    @StringRes description: Int,
+    onEpisode: (Episode) -> Unit,
+    modifier: Modifier,
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    Box(Modifier.size(buttonHeight)) {
+        if (episode == null) return@Box
+        PlainButton(
+            onClick = { onEpisode(episode) },
+            modifier = modifier.fillMaxSize().onFocusChanged { isFocused = it.isFocused },
+            colors = ghostButtonColors(),
+            contentPadding = PaddingValues(),
+        ) { Icon(painterResource(icon), stringResource(description), Modifier.size(iconSize)) }
+        if (isFocused) {
+            Text(
+                episode.episodeFull,
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = -episodeNameLift)
+                    .wrapContentWidth(unbounded = true),
+                style = MaterialTheme.typography.labelMedium,
+                softWrap = false,
+            )
         }
     }
 }
@@ -224,7 +273,6 @@ private fun RowScope.PanelButtonContent(panel: PlayerPanel, translation: Transla
             val type = stringResource(translationTypeText(translation.type))
             ButtonText(
                 listOf(type, translation.authorsSummary).filter { it.isNotBlank() }.joinToString(" · "),
-                Modifier.widthIn(max = 240.dp),
             )
         }
 
@@ -248,7 +296,7 @@ private fun ControlButton(
         onClick = onClick,
         modifier = modifier.height(buttonHeight),
         colors = ghostButtonColors(),
-        contentPadding = PaddingValues(horizontal = 12.dp),
+        contentPadding = PaddingValues(horizontal = buttonPadding),
         content = content,
     )
 }

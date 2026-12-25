@@ -32,13 +32,15 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.RadioButton
 import androidx.tv.material3.Text
 import io.github.m201200.anime365.shared.Palette
+import io.github.m201200.anime365.tv.dimming.LocalIdleWatch
+import io.github.m201200.anime365.tv.dimming.reportPresses
 
 internal val panelWidth = 360.dp
 
 @Composable
 fun SidePanel(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Dialog(onBack, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.fillMaxSize().reportPresses(LocalIdleWatch.current), contentAlignment = Alignment.CenterEnd) {
             Column(
                 Modifier
                     .width(panelWidth)

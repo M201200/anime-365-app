@@ -72,6 +72,7 @@ import io.github.m201200.anime365.tv.components.SkeletonGrid
 import io.github.m201200.anime365.tv.components.contentEnd
 import io.github.m201200.anime365.tv.components.contentStart
 import io.github.m201200.anime365.tv.components.ghostButtonColors
+import io.github.m201200.anime365.tv.components.screenEdge
 
 private const val CARDS_LEFT_TO_LOAD_MORE = GRID_COLUMNS * 2
 private val controlHeight = 40.dp
@@ -134,7 +135,7 @@ internal fun CatalogContent(
     }
     if (series.isEmpty()) LaunchedEffect(loadedCount, isLoading) { onLoadMore() }
 
-    Column(Modifier.fillMaxSize().focusRestorer(resultsFocus).focusGroup().padding(top = 24.dp)) {
+    Column(Modifier.fillMaxSize().focusRestorer(resultsFocus).focusGroup().padding(top = screenEdge)) {
         CatalogHeader(query, filters, onType, onOpenFilters)
         Loaded(
             state,

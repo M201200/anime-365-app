@@ -24,6 +24,7 @@ import io.github.m201200.anime365.shared.TextSkeleton
 import io.github.m201200.anime365.shared.rememberPulse
 import io.github.m201200.anime365.tv.components.FocusableBox
 import io.github.m201200.anime365.tv.components.POSTER_RATIO
+import io.github.m201200.anime365.tv.components.screenEdge
 
 private const val EPISODE_ROWS = 2
 private val tagWidths = listOf(104.dp, 80.dp, 112.dp, 88.dp)
@@ -38,7 +39,7 @@ internal fun ActionsSkeleton(modifier: Modifier = Modifier) {
 @Composable
 internal fun SeriesSkeleton(hasActions: Boolean) {
     val pulse = rememberPulse()
-    Column(Modifier.graphicsLayer { alpha = pulse.value }.fillMaxSize().padding(vertical = 24.dp)) {
+    Column(Modifier.graphicsLayer { alpha = pulse.value }.fillMaxSize().padding(vertical = screenEdge)) {
         Row(
             Modifier.padding(start = screenSide, end = screenSide, bottom = 24.dp),
             Arrangement.spacedBy(24.dp),

@@ -43,6 +43,7 @@ internal const val POSTER_RATIO = 0.707f
 private const val FOCUSED_CARD_SCALE = 1.05f
 internal val contentStart = 8.dp
 internal val contentEnd = 48.dp
+internal val screenEdge = 16.dp
 internal val cardSpacing = 16.dp
 internal val cardWidth = 152.dp
 private val textShade = Brush.verticalGradient(

@@ -38,6 +38,7 @@ import io.github.m201200.anime365.tv.components.PosterGrid
 import io.github.m201200.anime365.tv.components.SeriesPosterCard
 import io.github.m201200.anime365.tv.components.cardFact
 import io.github.m201200.anime365.tv.components.icon
+import io.github.m201200.anime365.tv.components.screenEdge
 
 @Composable
 fun HomeScreen(
@@ -139,7 +140,7 @@ internal fun HomeContent(
             .verticalScroll(rememberScrollState())
             .focusRestorer(if (wasButtonLast) lastFocus.button else lastFocus.cards)
             .focusGroup()
-            .padding(vertical = 24.dp),
+            .padding(vertical = screenEdge),
         Arrangement.spacedBy(24.dp),
     ) {
         if (watchNext != null) {

@@ -79,6 +79,7 @@ import io.github.m201200.anime365.tv.components.MainButton
 import io.github.m201200.anime365.tv.components.POSTER_RATIO
 import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.ghostButtonColors
+import io.github.m201200.anime365.tv.components.screenEdge
 import io.github.m201200.anime365.tv.list.ListEditorPanel
 
 internal const val DESCRIPTION_LINES = 3
@@ -108,7 +109,7 @@ fun SeriesScreen(
         onPauseOrDispose {}
     }
     val errorMargin = if (model.series.state is LoadState.Failed) {
-        Modifier.padding(horizontal = screenSide, vertical = 24.dp)
+        Modifier.padding(horizontal = screenSide, vertical = screenEdge)
     } else {
         Modifier
     }
@@ -203,7 +204,7 @@ internal fun SeriesContent(
         LazyColumn(
             Modifier.fillMaxSize().focusRestorer(focuses.getValue(focusedArea)),
             scroll,
-            contentPadding = PaddingValues(vertical = 24.dp),
+            contentPadding = PaddingValues(vertical = screenEdge),
         ) {
             item {
                 Row(

@@ -52,6 +52,7 @@ import io.github.m201200.anime365.shared.playbackTime
 import io.github.m201200.anime365.tv.components.MessageWithButton
 import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.Spinner
+import io.github.m201200.anime365.tv.dimming.KeepScreenBright
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
@@ -99,7 +100,7 @@ private fun PlayerScreen(model: EpisodeViewModel, onEpisode: (Int) -> Unit) {
     var isTimeBarShown by remember { mutableStateOf(false) }
     var isTimeBarFocused by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf<PlayerPanel?>(null) }
-    var lastControl by remember { mutableStateOf(PlayerControl.TIME_BAR) }
+    var lastControl by remember { mutableStateOf(PlayerControl.PLAY) }
     var keyPresses by remember { mutableIntStateOf(0) }
     var handledKey by remember { mutableStateOf<Key?>(null) }
     val hasNoTranslations = page != null && page.translations.isEmpty()
@@ -122,7 +123,7 @@ private fun PlayerScreen(model: EpisodeViewModel, onEpisode: (Int) -> Unit) {
     fun openEpisode(episode: Episode?) {
         if (episode == null) return
         panel = null
-        lastControl = PlayerControl.TIME_BAR
+        lastControl = PlayerControl.PLAY
         areControlsShown = true
         seeking.cancel()
         onEpisode(episode.id)
@@ -140,7 +141,7 @@ private fun PlayerScreen(model: EpisodeViewModel, onEpisode: (Int) -> Unit) {
                 player.resume()
             } else {
                 togglePlaying()
-                lastControl = PlayerControl.TIME_BAR
+                lastControl = PlayerControl.PLAY
                 areControlsShown = true
             }
 
@@ -168,6 +169,7 @@ private fun PlayerScreen(model: EpisodeViewModel, onEpisode: (Int) -> Unit) {
             model.pause()
         }
     }
+    KeepScreenBright(player.isPlaying)
     LaunchedEffect(isStopped) { if (isStopped) areControlsShown = true }
     LaunchedEffect(place) {
         if (place == FocusPlace.VIDEO) {
