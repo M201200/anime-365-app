@@ -8,14 +8,28 @@ import io.github.m201200.anime365.core.api.apiCall
 
 private const val APP_ID = "app-16b8a00577ad03aa1f0a9f1a"
 
+const val UNKNOWN_USER_ID = 0
+
 class Account(private val api: AnimeApi, private val tokens: TokenStore) {
+    val userId: Int?
+        get() = tokens.read()?.let { it.substringBefore(' ', "").toIntOrNull() ?: UNKNOWN_USER_ID }
+
     suspend fun login(email: String, password: String) {
-        tokens.write(apiCall { api.login(APP_ID, email, password) }.value)
+        val token = apiCall { api.login(APP_ID, email, password) }.value
+        val user = apiCall { api.user(token) }
+        tokens.write("${user.id} $token")
+    }
+
+    suspend fun identify() {
+        if (userId != UNKNOWN_USER_ID) return
+        val token = token()
+        val user = user() ?: return
+        if (hasToken() && token() == token) tokens.write("${user.id} $token")
     }
 
     suspend fun user(): User? {
-        val token = tokens.read() ?: return null
-        val user = apiCall { api.user(token) }
+        if (!hasToken()) return null
+        val user = apiCall { api.user(token()) }
         if (user.isSignedIn) return user
         tokens.clear()
         return null
@@ -23,7 +37,8 @@ class Account(private val api: AnimeApi, private val tokens: TokenStore) {
 
     fun hasToken(): Boolean = tokens.read() != null
 
-    fun token(): String = tokens.read() ?: throw ApiException(ApiErrorKind.ACCESS_DENIED)
+    fun token(): String =
+        tokens.read()?.substringAfter(' ') ?: throw ApiException(ApiErrorKind.ACCESS_DENIED)
 
     fun logout() = tokens.clear()
 }

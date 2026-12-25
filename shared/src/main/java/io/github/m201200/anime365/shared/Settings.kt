@@ -2,9 +2,12 @@ package io.github.m201200.anime365.shared
 
 import android.content.Context
 import androidx.core.content.edit
+import io.github.m201200.anime365.core.auth.Account
+import io.github.m201200.anime365.core.auth.UNKNOWN_USER_ID
 
 private const val COLLAPSED_HOME_SECTIONS = "collapsed_home_sections"
 private const val SHOWN_AS_CARDS = "shown_as_cards_"
+private const val USER = "user_"
 private const val LAST_TRANSLATION_TYPE = "last_translation_type"
 private const val TRANSLATION_TYPE = "translation_type_"
 private const val TRANSLATION_TEAM = "translation_team_"
@@ -16,7 +19,7 @@ private const val DEFAULT_SUBTITLE_SIZE = 100
 private const val SUBTITLE_OFFSET = "subtitle_offset_"
 private const val SCREENSHOT_FOLDER = "screenshot_folder"
 
-class Settings(context: Context) {
+class Settings(context: Context, private val account: Account) {
     private val storage = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     var collapsedHomeSections: Set<String>
@@ -24,8 +27,8 @@ class Settings(context: Context) {
         set(value) = storage.edit { putStringSet(COLLAPSED_HOME_SECTIONS, value) }
 
     var lastTranslationType: String?
-        get() = storage.getString(LAST_TRANSLATION_TYPE, null)
-        set(value) = storage.edit { putString(LAST_TRANSLATION_TYPE, value) }
+        get() = userChoice(LAST_TRANSLATION_TYPE)
+        set(value) = saveUserChoice(LAST_TRANSLATION_TYPE, value)
 
     var videoHeight: Int
         get() = storage.getInt(VIDEO_HEIGHT, DEFAULT_VIDEO_HEIGHT)
@@ -54,14 +57,38 @@ class Settings(context: Context) {
 
     fun setShownAsCards(view: String, value: Boolean) = storage.edit { putBoolean(SHOWN_AS_CARDS + view, value) }
 
-    fun translationType(seriesId: Int): String? = storage.getString("$TRANSLATION_TYPE$seriesId", null)
+    fun translationType(seriesId: Int): String? = userChoice("$TRANSLATION_TYPE$seriesId")
 
     fun setTranslationType(seriesId: Int, type: String) =
-        storage.edit { putString("$TRANSLATION_TYPE$seriesId", type) }
+        saveUserChoice("$TRANSLATION_TYPE$seriesId", type)
 
     fun translationTeam(seriesId: Int, type: String): String? =
-        storage.getString("$TRANSLATION_TEAM${seriesId}_$type", null)
+        userChoice("$TRANSLATION_TEAM${seriesId}_$type")
 
     fun setTranslationTeam(seriesId: Int, type: String, team: String) =
-        storage.edit { putString("$TRANSLATION_TEAM${seriesId}_$type", team) }
+        saveUserChoice("$TRANSLATION_TEAM${seriesId}_$type", team)
+
+    fun claimUnowned() {
+        if (account.userId == null || account.userId == UNKNOWN_USER_ID) return
+        val unowned = storage.all.filterKeys {
+            it == LAST_TRANSLATION_TYPE || it.startsWith(TRANSLATION_TYPE) || it.startsWith(TRANSLATION_TEAM)
+        }
+        unowned.forEach { (key, value) ->
+            saveUserChoice(key, value as String)
+            storage.edit { remove(key) }
+        }
+    }
+
+    private fun userChoice(key: String): String? = userKey(key)?.let { storage.getString(it, null) }
+
+    private fun saveUserChoice(key: String, value: String?) {
+        val userKey = userKey(key) ?: return
+        storage.edit { putString(userKey, value) }
+    }
+
+    private fun userKey(key: String): String? = when (val userId = account.userId) {
+        null -> null
+        UNKNOWN_USER_ID -> key
+        else -> "$USER${userId}_$key"
+    }
 }

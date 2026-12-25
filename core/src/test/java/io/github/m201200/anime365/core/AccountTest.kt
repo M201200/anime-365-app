@@ -18,13 +18,29 @@ class AccountTest {
     @Test
     fun loginSendsCredentialsAndStoresToken() = runBlocking {
         test.reply("""{"data":{"access_token":"$TEST_TOKEN"}}""")
+        test.replyFile("user")
         test.account.login("user+tag@example.com", "p&ss word")
         val url = test.request().url
         assertEquals("/api/login", url.encodedPath)
         assertEquals("app-16b8a00577ad03aa1f0a9f1a", url.queryParameter("app"))
         assertEquals("user+tag@example.com", url.queryParameter("email"))
         assertEquals("p&ss word", url.queryParameter("password"))
-        assertEquals(TEST_TOKEN, test.tokens.read())
+        assertEquals(TEST_TOKEN, test.request().url.queryParameter("access_token"))
+        assertEquals(TEST_TOKEN, test.account.token())
+        assertEquals(1, test.account.userId)
+    }
+
+    @Test
+    fun olderTokenGetsItsUserOnce() = runBlocking {
+        assertNull(test.account.userId)
+        test.tokens.write(TEST_TOKEN)
+        assertEquals(0, test.account.userId)
+        test.replyFile("user")
+        test.account.identify()
+        test.account.identify()
+        assertEquals(1, test.account.userId)
+        assertEquals(TEST_TOKEN, test.account.token())
+        assertEquals(1, test.server.requestCount)
     }
 
     @Test

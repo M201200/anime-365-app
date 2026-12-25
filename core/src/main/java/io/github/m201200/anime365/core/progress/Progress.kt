@@ -6,6 +6,7 @@ import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.apiCall
 import io.github.m201200.anime365.core.auth.Account
+import io.github.m201200.anime365.core.auth.UNKNOWN_USER_ID
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -20,38 +21,44 @@ class Progress(private val dao: ProgressDao, private val api: AnimeApi, private 
     val listUpdates: SharedFlow<ListEntry> = updatedEntries.asSharedFlow()
 
     suspend fun resumePosition(episodeId: Int): Long {
-        val saved = dao.position(episodeId) ?: return 0
+        val userId = account.userId ?: return 0
+        val saved = dao.position(userId, episodeId) ?: return 0
         return if (isFinished(saved.positionMs, saved.durationMs)) 0 else saved.positionMs
     }
 
     suspend fun save(episodeId: Int, translationId: Int, positionMs: Long, durationMs: Long) {
         if (durationMs <= 0) return
+        val userId = account.userId ?: return
         val newlyWatched = saving.withLock {
             val now = System.currentTimeMillis()
-            val alreadyWatched = dao.position(episodeId)?.watched == true
+            val alreadyWatched = dao.position(userId, episodeId)?.watched == true
             val isNew = !alreadyWatched && isFinished(positionMs, durationMs)
-            if (isNew) dao.enqueue(PendingWatch(translationId, now))
-            dao.save(SavedPosition(episodeId, translationId, positionMs, durationMs, alreadyWatched || isNew, now))
+            if (isNew) dao.enqueue(PendingWatch(userId, translationId, now))
+            val isWatched = alreadyWatched || isNew
+            dao.save(SavedPosition(userId, episodeId, translationId, positionMs, durationMs, isWatched, now))
             isNew
         }
         if (newlyWatched) sendPending()
     }
 
     suspend fun sendPending() = sending.withLock {
-        for (watch in dao.pending()) {
+        val userId = account.userId ?: return@withLock
+        val token = account.token()
+        for (watch in dao.pending(userId)) {
             try {
-                val token = account.token()
                 updatedEntries.tryEmit(apiCall { api.markWatched(watch.translationId, token) }.userRate)
             } catch (error: ApiException) {
                 if (error.kind != ApiErrorKind.NOT_FOUND && error.kind != ApiErrorKind.REJECTED) return@withLock
             }
-            dao.dequeue(watch.translationId)
+            dao.dequeue(userId, watch.translationId)
         }
     }
 
-    suspend fun clear() {
-        dao.clearPositions()
-        dao.clearPending()
+    suspend fun claimUnowned() {
+        val userId = account.userId ?: return
+        if (userId == UNKNOWN_USER_ID) return
+        dao.claimPositions(userId)
+        dao.claimPending(userId)
     }
 
     private fun isFinished(positionMs: Long, durationMs: Long) = positionMs * 10 >= durationMs * 9

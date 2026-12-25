@@ -5,14 +5,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.m201200.anime365.core.AnimeCore
 import io.github.m201200.anime365.core.api.ApiException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
-class Session(private val core: AnimeCore) {
+class Session(private val core: AnimeCore, private val settings: Settings, private val scope: CoroutineScope) {
     var isSignedIn by mutableStateOf(core.account.hasToken())
         private set
 
+    suspend fun restore() {
+        try {
+            core.account.identify()
+        } catch (_: ApiException) {
+            return
+        }
+        isSignedIn = core.account.hasToken()
+        claimUnowned()
+        core.progress.sendPending()
+    }
+
     suspend fun login(email: String, password: String) {
         core.account.login(email, password)
+        claimUnowned()
         isSignedIn = true
+        scope.launch { core.progress.sendPending() }
     }
 
     suspend fun verify() {
@@ -23,8 +38,13 @@ class Session(private val core: AnimeCore) {
         }
     }
 
-    suspend fun logout() {
-        core.logout()
+    fun logout() {
+        core.account.logout()
         isSignedIn = false
+    }
+
+    private suspend fun claimUnowned() {
+        core.progress.claimUnowned()
+        settings.claimUnowned()
     }
 }

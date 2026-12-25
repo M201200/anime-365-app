@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.core
 
+import android.content.Context
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -7,6 +8,7 @@ import io.github.m201200.anime365.core.auth.TokenStore
 import io.github.m201200.anime365.core.progress.PendingWatch
 import io.github.m201200.anime365.core.progress.ProgressDatabase
 import io.github.m201200.anime365.core.progress.SavedPosition
+import io.github.m201200.anime365.core.progress.userIdMigration
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -36,19 +38,52 @@ class DeviceStorageTest {
     fun databaseStoresPositionsAndQueue() = runBlocking {
         val database = Room.inMemoryDatabaseBuilder(context, ProgressDatabase::class.java).build()
         val dao = database.progress()
-        dao.save(SavedPosition(1, 10, 400_000, 1_000_000, watched = false, updatedAt = 1))
-        dao.save(SavedPosition(1, 10, 500_000, 1_000_000, watched = true, updatedAt = 2))
-        assertEquals(SavedPosition(1, 10, 500_000, 1_000_000, watched = true, updatedAt = 2), dao.position(1))
-        assertNull(dao.position(2))
-        dao.enqueue(PendingWatch(2, createdAt = 20))
-        dao.enqueue(PendingWatch(1, createdAt = 10))
-        assertEquals(listOf(1, 2), dao.pending().map { it.translationId })
-        dao.dequeue(1)
-        assertEquals(listOf(2), dao.pending().map { it.translationId })
-        dao.clearPending()
-        dao.clearPositions()
-        assertTrue(dao.pending().isEmpty())
-        assertNull(dao.position(1))
+        val position = SavedPosition(7, 1, 10, 500_000, 1_000_000, watched = true, updatedAt = 2)
+        dao.save(position.copy(positionMs = 400_000, watched = false, updatedAt = 1))
+        dao.save(position)
+        assertEquals(position, dao.position(7, 1))
+        assertNull(dao.position(7, 2))
+        assertNull(dao.position(8, 1))
+        dao.enqueue(PendingWatch(7, 2, createdAt = 20))
+        dao.enqueue(PendingWatch(7, 1, createdAt = 10))
+        assertEquals(listOf(1, 2), dao.pending(7).map { it.translationId })
+        assertTrue(dao.pending(8).isEmpty())
+        dao.dequeue(7, 1)
+        assertEquals(listOf(2), dao.pending(7).map { it.translationId })
         database.close()
+    }
+
+    @Test
+    fun olderDatabaseIsMovedToTheAccount() = runBlocking {
+        context.deleteDatabase("old.db")
+        context.openOrCreateDatabase("old.db", Context.MODE_PRIVATE, null).use {
+            it.execSQL(
+                "CREATE TABLE SavedPosition (episodeId INTEGER NOT NULL, translationId INTEGER NOT NULL, " +
+                    "positionMs INTEGER NOT NULL, durationMs INTEGER NOT NULL, watched INTEGER NOT NULL, " +
+                    "updatedAt INTEGER NOT NULL, PRIMARY KEY(episodeId))",
+            )
+            it.execSQL(
+                "CREATE TABLE PendingWatch (translationId INTEGER NOT NULL, createdAt INTEGER NOT NULL, " +
+                    "PRIMARY KEY(translationId))",
+            )
+            it.execSQL("INSERT INTO SavedPosition VALUES (1, 10, 400000, 1000000, 0, 5)")
+            it.execSQL("INSERT INTO PendingWatch VALUES (20, 6)")
+            it.version = 1
+        }
+        val database = Room
+            .databaseBuilder(context, ProgressDatabase::class.java, "old.db")
+            .addMigrations(userIdMigration)
+            .build()
+        val dao = database.progress()
+        dao.claimPositions(7)
+        dao.claimPending(7)
+        assertEquals(
+            SavedPosition(7, 1, 10, 400_000, 1_000_000, watched = false, updatedAt = 5),
+            dao.position(7, 1),
+        )
+        assertEquals(listOf(PendingWatch(7, 20, createdAt = 6)), dao.pending(7))
+        database.close()
+        context.deleteDatabase("old.db")
+        Unit
     }
 }

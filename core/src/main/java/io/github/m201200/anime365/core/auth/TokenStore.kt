@@ -18,8 +18,12 @@ private const val TAG_BYTES = 16
 class TokenStore(private val file: File, private val key: () -> SecretKey) {
     constructor(context: Context) : this(File(context.noBackupFilesDir, "token"), ::keystoreKey)
 
+    private var token: String? = null
+
     @Synchronized
-    fun read(): String? {
+    fun read(): String? = token ?: decrypt().also { token = it }
+
+    private fun decrypt(): String? {
         if (!file.exists()) return null
         val bytes = file.readBytes()
         if (bytes.size <= IV_BYTES + TAG_BYTES) {
@@ -41,11 +45,13 @@ class TokenStore(private val file: File, private val key: () -> SecretKey) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
         file.writeBytes(cipher.iv + cipher.doFinal(token.encodeToByteArray()))
+        this.token = token
     }
 
     @Synchronized
     fun clear() {
         file.delete()
+        token = null
     }
 }
 

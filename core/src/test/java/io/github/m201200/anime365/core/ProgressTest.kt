@@ -21,29 +21,33 @@ class ProgressTest {
     val test = TestServer()
 
     private val dao = object : ProgressDao {
-        val positions = mutableMapOf<Int, SavedPosition>()
-        val queue = mutableMapOf<Int, PendingWatch>()
+        val positions = mutableListOf<SavedPosition>()
+        val queue = mutableListOf<PendingWatch>()
 
-        override suspend fun position(episodeId: Int) = positions[episodeId]
+        override suspend fun position(userId: Int, episodeId: Int) =
+            positions.find { it.userId == userId && it.episodeId == episodeId }
         override suspend fun save(position: SavedPosition) {
-            positions[position.episodeId] = position
+            positions.removeAll { it.userId == position.userId && it.episodeId == position.episodeId }
+            positions += position
         }
-        override suspend fun pending() = queue.values.sortedBy { it.createdAt }
+        override suspend fun pending(userId: Int) = queue.filter { it.userId == userId }.sortedBy { it.createdAt }
         override suspend fun enqueue(watch: PendingWatch) {
-            queue[watch.translationId] = watch
+            queue += watch
         }
-        override suspend fun dequeue(translationId: Int) {
-            queue.remove(translationId)
+        override suspend fun dequeue(userId: Int, translationId: Int) {
+            queue.removeAll { it.userId == userId && it.translationId == translationId }
         }
-        override suspend fun clearPositions() = positions.clear()
-        override suspend fun clearPending() = queue.clear()
+        override suspend fun claimPositions(userId: Int) =
+            positions.replaceAll { if (it.userId == 0) it.copy(userId = userId) else it }
+        override suspend fun claimPending(userId: Int) =
+            queue.replaceAll { if (it.userId == 0) it.copy(userId = userId) else it }
     }
 
     private val progress by lazy { Progress(dao, test.api, test.account) }
 
     @Before
     fun signIn() {
-        test.tokens.write(TEST_TOKEN)
+        test.tokens.write("1 $TEST_TOKEN")
     }
 
     @Test
@@ -105,7 +109,7 @@ class ProgressTest {
     fun failedMarkIsSentLater() = runBlocking {
         test.reply("", 503)
         progress.save(1, 10, positionMs = 950_000, durationMs = 1_000_000)
-        assertEquals(setOf(10), dao.queue.keys)
+        assertEquals(listOf(10), dao.queue.map { it.translationId })
         test.replyFile("watched")
         progress.sendPending()
         assertTrue(dao.queue.isEmpty())
@@ -113,9 +117,9 @@ class ProgressTest {
 
     @Test
     fun rejectedMarksAreDroppedAndTheRestSent() = runBlocking {
-        dao.enqueue(PendingWatch(1, createdAt = 1))
-        dao.enqueue(PendingWatch(2, createdAt = 2))
-        dao.enqueue(PendingWatch(3, createdAt = 3))
+        dao.enqueue(PendingWatch(userId = 1, translationId = 1, createdAt = 1))
+        dao.enqueue(PendingWatch(userId = 1, translationId = 2, createdAt = 2))
+        dao.enqueue(PendingWatch(userId = 1, translationId = 3, createdAt = 3))
         test.replyError(422, status = 422)
         test.replyError(404, status = 404)
         test.replyFile("watched")
@@ -125,10 +129,50 @@ class ProgressTest {
     }
 
     @Test
-    fun signedOutMarkStaysQueued() = runBlocking {
+    fun nothingIsSavedWithoutAccount() = runBlocking {
         test.tokens.clear()
         progress.save(1, 10, positionMs = 950_000, durationMs = 1_000_000)
-        assertEquals(setOf(10), dao.queue.keys)
+        progress.sendPending()
+        assertEquals(0, progress.resumePosition(1))
+        assertTrue(dao.positions.isEmpty())
+        assertTrue(dao.queue.isEmpty())
         assertEquals(0, test.server.requestCount)
+    }
+
+    @Test
+    fun accountsKeepTheirOwnPositionsAndMarks() = runBlocking {
+        test.reply("", 503)
+        progress.save(1, 10, positionMs = 950_000, durationMs = 1_000_000)
+        progress.save(2, 20, positionMs = 400_000, durationMs = 1_000_000)
+        test.request()
+
+        test.tokens.write("2 other")
+        progress.sendPending()
+        assertEquals(0, progress.resumePosition(2))
+        assertEquals(1, test.server.requestCount)
+
+        test.tokens.write("1 $TEST_TOKEN")
+        test.replyFile("watched")
+        progress.sendPending()
+        assertEquals(TEST_TOKEN, test.request().url.queryParameter("access_token"))
+        assertEquals(400_000, progress.resumePosition(2))
+        assertTrue(dao.queue.isEmpty())
+    }
+
+    @Test
+    fun olderDataGoesToTheFirstKnownAccount() = runBlocking {
+        test.tokens.write(TEST_TOKEN)
+        progress.save(1, 10, positionMs = 400_000, durationMs = 1_000_000)
+        progress.claimUnowned()
+        assertEquals(400_000, progress.resumePosition(1))
+
+        test.replyFile("user")
+        test.account.identify()
+        progress.claimUnowned()
+        assertEquals(400_000, progress.resumePosition(1))
+
+        test.tokens.write("2 other")
+        progress.claimUnowned()
+        assertEquals(0, progress.resumePosition(1))
     }
 }

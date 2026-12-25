@@ -10,10 +10,10 @@ import kotlinx.coroutines.launch
 class AppServices(val context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val core = AnimeCore(context)
-    val session = Session(core)
-    val settings = Settings(context)
+    val settings = Settings(context, core.account)
+    val session = Session(core, settings, scope)
 
     init {
-        scope.launch { core.progress.sendPending() }
+        scope.launch { session.restore() }
     }
 }
