@@ -140,6 +140,7 @@ class RulesTest {
     fun onlyWorkingLinksAreShown() {
         val links = listOf(Link("AniDb ", "https://example.com"), Link("a", ""), Link("", "https://example.com"))
         assertEquals(listOf(Link("AniDb", "https://example.com")), Series(1, links = links).webLinks)
+        assertEquals(1, Series(1, links = links + links).webLinks.size)
     }
 
     @Test

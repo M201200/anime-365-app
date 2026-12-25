@@ -14,16 +14,13 @@ import io.github.m201200.anime365.shared.genreIcon
 
 @Composable
 fun GenreIcons(genres: List<Genre>, modifier: Modifier = Modifier) {
-    FlowRow(
-        modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    val iconSize = if (isTabletSize()) 20.dp else 16.dp
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), maxLines = 1) {
         genres.forEach { genre ->
             Icon(
                 painterResource(genreIcon(genre.id)),
                 genre.title,
-                Modifier.size(20.dp),
+                Modifier.size(iconSize),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

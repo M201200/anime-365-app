@@ -45,8 +45,8 @@ import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.premiumEndDate
 import io.github.m201200.anime365.shared.premiumLeft
 import io.github.m201200.anime365.shared.profile.ProfileViewModel
+import io.github.m201200.anime365.shared.profile.periodText
 import java.time.LocalDate
-import java.time.Period
 
 private const val SITE_PROFILE_URL = "${SITE_URL}users/profile"
 private const val SITE_SUBSCRIPTION_URL = "${SITE_URL}support/index"
@@ -173,10 +173,3 @@ private fun SectionTitle(@StringRes title: Int) {
         style = MaterialTheme.typography.titleSmall,
     )
 }
-
-@Composable
-private fun periodText(period: Period): String = listOfNotNull(
-    period.years.takeIf { it > 0 }?.let { stringResource(R.string.period_years, it) },
-    period.months.takeIf { it > 0 }?.let { stringResource(R.string.period_months, it) },
-    period.days.takeIf { it > 0 && period.years == 0 }?.let { stringResource(R.string.period_days, it) },
-).joinToString(" ")

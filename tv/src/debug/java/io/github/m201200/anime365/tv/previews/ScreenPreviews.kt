@@ -5,23 +5,28 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.ModalNavigationDrawer
 import androidx.tv.material3.rememberDrawerState
+import io.github.m201200.anime365.core.CatalogFilters
 import io.github.m201200.anime365.core.api.Description
 import io.github.m201200.anime365.core.api.DisplayDate
 import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.ListSeries
 import io.github.m201200.anime365.core.api.Series
+import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.core.api.WatchNextItem
 import io.github.m201200.anime365.core.api.genres
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.tv.TvTheme
+import io.github.m201200.anime365.tv.catalog.CatalogContent
 import io.github.m201200.anime365.tv.home.HomeContent
 import io.github.m201200.anime365.tv.login.LoginContent
 import io.github.m201200.anime365.tv.navigation.Menu
 import io.github.m201200.anime365.tv.navigation.Page
-import io.github.m201200.anime365.tv.series.SeriesActions
+import io.github.m201200.anime365.tv.profile.ProfileContent
+import io.github.m201200.anime365.tv.series.ListCard
 import io.github.m201200.anime365.tv.series.SeriesContent
 import io.github.m201200.anime365.tv.series.SeriesSkeleton
+import io.github.m201200.anime365.tv.series.WatchButton
 
 private const val TV_SCREEN = "spec:width=960dp,height=540dp,dpi=320"
 
@@ -80,9 +85,49 @@ private fun HomeLoadingPreview() = TvTheme {
 @Preview(device = TV_SCREEN)
 @Composable
 private fun SeriesPreview() = TvTheme {
-    SeriesContent(series, entry = null, hasActions = true, onEpisode = {}) {
-        SeriesActions(series, entry = null, isAdding = false, addError = null, onEpisode = {}, onAdd = {})
-    }
+    SeriesContent(
+        series = series,
+        entry = null,
+        hasActions = true,
+        onEpisode = {},
+        onGenre = {},
+        onSeason = {},
+        listCard = {
+            ListCard(entry = null, isLoading = false, episodeTotal = 12, addError = null, onAdd = {}, onEdit = {})
+        },
+    ) { WatchButton(series, entry = null, onEpisode = {}) }
+}
+
+@Preview(device = TV_SCREEN)
+@Composable
+private fun CatalogPreview() = TvTheme {
+    CatalogContent(
+        query = "",
+        filters = CatalogFilters(genres = setOf(4), excludedGenres = setOf(8), firstYear = 2020, minRating = 7.0),
+        series = ongoing,
+        isLoading = true,
+        isComplete = false,
+        isPaused = false,
+        error = null,
+        loadedCount = ongoing.size,
+        onType = {},
+        onOpenFilters = {},
+        onLoadMore = {},
+        onSearchFurther = {},
+        onRetry = {},
+        onSeries = {},
+    )
+}
+
+@Preview(device = TV_SCREEN)
+@Composable
+private fun ProfilePreview() = TvTheme {
+    ProfileContent(
+        LoadState.Ready(User(id = 1, name = "Луффи", isPremium = true, premiumUntil = "2027-03-01 00:00:00")),
+        version = "1.0",
+        onRetry = {},
+        onLogout = {},
+    )
 }
 
 @Preview(device = TV_SCREEN)

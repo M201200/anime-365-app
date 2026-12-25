@@ -26,6 +26,11 @@ Implements stage 3 of [v1-design.md](v1-design.md): the `tv` module. Main device
 | Section opened with "Перейти к списку" | Back | Главная |
 | Any other page | Back | Menu |
 | Anime page | Back | Previous screen, on the same card |
+| Catalog opened from a genre or season | Back | The anime page, on the same genre or season |
+| Text field | OK | Open the keyboard; the arrows move the focus |
+| Filter panel | Back | Apply the filters and close; inside a filter, return to the list of filters |
+| List editor | ← → | Change the number of episodes or the score |
+| List editor | Back | Close without saving |
 | Player, controls hidden | OK | Pause or play, and show the controls with the focus on the time bar |
 | Player, controls hidden | ↑ ↓ | Show the controls without pausing, with the focus where it was; the time bar instead of the episode buttons |
 | Player, controls hidden | ← → | Seek |
@@ -73,12 +78,18 @@ The timings are tuned on the box.
 
 ## Part C: the rest
 
-- [ ] Каталог: grid of posters, title search, loading further pages
-- [ ] Filters in a panel on the right: genres and types with include and exclude, seasons, years, rating, list status, airing, available
-- [ ] Genre and season from the anime page open the catalog with that filter
+Everything here is built. Not checked on the TV yet: saving and removing in the list editor, and logout.
+
+- [x] Каталог: grid of posters, title search, loading further pages
+- [x] Filters in a panel on the right: genres and types with include and exclude, seasons, years, rating, list status, airing, available
+- [x] Genre and season from the anime page open the catalog with that filter
 - [x] Мой список: statuses in the menu, grid of posters without an edit button
 - [ ] List editor in a panel on the right of the anime page: status, episodes, score, comment, removal
 - [ ] Профиль: name, ID, subscription, app version, logout
+
+## Later
+
+- [ ] Better-looking skeletons for title cards
 
 ## Checks
 
@@ -86,5 +97,5 @@ A box above is ticked once the item has been checked on the TV.
 
 - [ ] Every control can be reached with the arrows alone
 - [ ] Focus returns to the same item after Back
-- [ ] Scrolling is smooth on the box
-- [ ] Release build starts and works on the box
+- [ ] Scrolling is smooth on the box: rows of new cards in Каталог take 150 to 350 ms right after installing, and about 30 to 90 ms once Android has compiled the app
+- [x] Release build starts and works on the box

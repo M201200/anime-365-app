@@ -6,7 +6,6 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -14,8 +13,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.Composable
@@ -30,21 +27,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.DenseListItem
 import androidx.tv.material3.Icon
-import androidx.tv.material3.ListItemDefaults
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.RadioButton
 import androidx.tv.material3.Switch
-import androidx.tv.material3.Text
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
@@ -56,6 +42,11 @@ import io.github.m201200.anime365.shared.episode.SUBTITLE_SIZE_STEP
 import io.github.m201200.anime365.shared.episode.subtitleSizes
 import io.github.m201200.anime365.shared.offsetSeconds
 import io.github.m201200.anime365.shared.translationTypeText
+import io.github.m201200.anime365.tv.components.ChoiceRow
+import io.github.m201200.anime365.tv.components.PanelRow
+import io.github.m201200.anime365.tv.components.PanelTitle
+import io.github.m201200.anime365.tv.components.StepRow
+import io.github.m201200.anime365.tv.components.panelWidth
 
 internal enum class PlayerPanel(val title: Int) {
     TRANSLATIONS(R.string.player_translations),
@@ -75,7 +66,7 @@ internal fun PanelContent(
     val firstFocus = remember { FocusRequester() }
     Column(
         modifier
-            .width(360.dp)
+            .width(panelWidth)
             .fillMaxHeight()
             .background(Palette.card)
             .verticalScroll(rememberScrollState())
@@ -83,11 +74,7 @@ internal fun PanelContent(
             .padding(horizontal = 16.dp, vertical = 24.dp),
         Arrangement.spacedBy(4.dp),
     ) {
-        Text(
-            stringResource(panel.title),
-            Modifier.padding(start = 12.dp, bottom = 12.dp),
-            style = MaterialTheme.typography.titleLarge,
-        )
+        PanelTitle(stringResource(panel.title))
         when (panel) {
             PlayerPanel.TRANSLATIONS -> TranslationRows(
                 translations = model.page.value?.translations.orEmpty(),
@@ -199,7 +186,6 @@ private fun SubtitleRows(player: EpisodePlayer, firstFocus: FocusRequester, onCl
     )
     StepRow(
         text = stringResource(R.string.player_subtitles_size, size),
-        details = null,
         enabled = isShown,
         onStep = { size = (size + it * SUBTITLE_SIZE_STEP).coerceIn(subtitleSizes) },
     )
@@ -221,66 +207,4 @@ private fun SubtitleRows(player: EpisodePlayer, firstFocus: FocusRequester, onCl
             },
         )
     }
-}
-
-@Composable
-private fun StepRow(text: String, details: String?, enabled: Boolean, onStep: (Int) -> Unit) {
-    PanelRow(
-        text = text,
-        details = details,
-        onClick = {},
-        enabled = enabled,
-        modifier = Modifier.onPreviewKeyEvent {
-            val direction = when (it.key) {
-                Key.DirectionLeft -> -1
-                Key.DirectionRight -> 1
-                else -> return@onPreviewKeyEvent false
-            }
-            if (enabled && it.type == KeyEventType.KeyDown) onStep(direction)
-            true
-        },
-        leading = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null) },
-        trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-    )
-}
-
-@Composable
-private fun ChoiceRow(
-    text: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    details: String? = null,
-) {
-    PanelRow(
-        text = text,
-        onClick = onClick,
-        modifier = modifier,
-        leading = { RadioButton(isSelected, onClick = null) },
-        trailing = details?.let { { Text(it) } },
-    )
-}
-
-@Composable
-private fun PanelRow(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    details: String? = null,
-    enabled: Boolean = true,
-    leading: (@Composable () -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    DenseListItem(
-        selected = false,
-        onClick = onClick,
-        headlineContent = { Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        modifier = modifier.fillMaxWidth(),
-        enabled = enabled,
-        supportingContent = details?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
-        leadingContent = leading?.let { { it() } },
-        trailingContent = trailing,
-        shape = ListItemDefaults.shape(MaterialTheme.shapes.small),
-        scale = ListItemDefaults.scale(focusedScale = 1f),
-    )
 }

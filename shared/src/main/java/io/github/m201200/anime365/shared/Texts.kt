@@ -37,6 +37,7 @@ val Series.otherTitles: List<String>
 val Series.webLinks: List<Link>
     get() = links.map { Link(it.title.trim(), it.url.trim()) }
         .filter { it.title.isNotEmpty() && it.url.startsWith("http") }
+        .distinctBy { it.url }
 
 val Series.pageUrl: String?
     get() = url.substringAfter("/catalog/", "").takeIf { it.isNotEmpty() }?.let { "${SITE_URL}catalog/$it" }

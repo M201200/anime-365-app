@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.tv.series
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
@@ -14,14 +15,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -34,9 +40,10 @@ import io.github.m201200.anime365.shared.R
 import kotlinx.coroutines.launch
 
 private const val SCROLL_STEP = 0.5f
+private val scrollbarWidth = 4.dp
 
 @Composable
-fun DescriptionDialog(text: String, source: String, onDismiss: () -> Unit) {
+fun TextDialog(title: String, text: AnnotatedString, source: String, onDismiss: () -> Unit) {
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
@@ -64,8 +71,11 @@ fun DescriptionDialog(text: String, source: String, onDismiss: () -> Unit) {
                     .padding(24.dp),
                 Arrangement.spacedBy(12.dp),
             ) {
-                Text(stringResource(R.string.series_description), style = MaterialTheme.typography.titleLarge)
-                Column(Modifier.verticalScroll(scroll), Arrangement.spacedBy(12.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge)
+                Column(
+                    Modifier.scrollbar(scroll).verticalScroll(scroll).padding(end = 20.dp),
+                    Arrangement.spacedBy(12.dp),
+                ) {
                     Text(text)
                     if (source.isNotBlank()) {
                         Text(
@@ -79,4 +89,15 @@ fun DescriptionDialog(text: String, source: String, onDismiss: () -> Unit) {
         }
         LaunchedEffect(Unit) { focus.requestFocus() }
     }
+}
+
+private fun Modifier.scrollbar(scroll: ScrollState) = drawBehind {
+    if (scroll.maxValue == 0) return@drawBehind
+    val barWidth = scrollbarWidth.toPx()
+    val left = size.width - barWidth
+    val corners = CornerRadius(barWidth / 2)
+    val thumbHeight = size.height * size.height / (size.height + scroll.maxValue)
+    val thumbTop = (size.height - thumbHeight) * scroll.value / scroll.maxValue
+    drawRoundRect(Palette.dimOutline, Offset(left, 0f), Size(barWidth, size.height), corners)
+    drawRoundRect(Palette.secondaryText, Offset(left, thumbTop), Size(barWidth, thumbHeight), corners)
 }

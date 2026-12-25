@@ -31,14 +31,19 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.ModalNavigationDrawer
 import androidx.tv.material3.rememberDrawerState
+import io.github.m201200.anime365.core.CatalogFilters
+import io.github.m201200.anime365.core.seasonFilters
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
-import io.github.m201200.anime365.tv.components.Message
+import io.github.m201200.anime365.tv.catalog.CatalogScreen
 import io.github.m201200.anime365.tv.components.MessageWithButton
+import io.github.m201200.anime365.tv.components.contentStart
 import io.github.m201200.anime365.tv.episode.EpisodeScreen
 import io.github.m201200.anime365.tv.home.HomeScreen
 import io.github.m201200.anime365.tv.list.ListScreen
+import io.github.m201200.anime365.tv.profile.ProfileScreen
 import io.github.m201200.anime365.tv.series.SeriesScreen
+import io.github.m201200.anime365.tv.series.screenSide
 import kotlinx.coroutines.launch
 
 private const val EPISODE_ENTRY = "episode"
@@ -92,14 +97,15 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
         if (chosen == Page.ACCOUNT && !isSignedIn) onLogin() else enter(chosen)
     }
 
-    fun openSeries(id: Int) {
-        if (opened.lastOrNull() != SeriesRoute(id)) opened.add(SeriesRoute(id))
+    fun openRoute(route: NavKey) {
+        if (route is EpisodeRoute) opened.removeAll { it is EpisodeRoute }
+        val index = opened.indexOf(route)
+        if (index < 0) opened.add(route)
+        while (index >= 0 && opened.lastIndex > index) opened.removeAt(opened.lastIndex)
     }
 
-    fun openEpisode(id: Int) {
-        opened.removeAll { it is EpisodeRoute }
-        opened.add(EpisodeRoute(id))
-    }
+    val openSeries = { id: Int -> openRoute(SeriesRoute(id)) }
+    val openEpisode = { id: Int -> openRoute(EpisodeRoute(id)) }
 
     val pageEntries = Page.entries.filter { it.parent == null }.associateWith { topPage ->
         rememberDecoratedNavEntries(
@@ -107,7 +113,7 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
             listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
         ) { key ->
             NavEntry(key) {
-                PageScreen(page, services, ::openFromHome, ::openSeries, ::openEpisode, onLogin)
+                PageScreen(page, services, ::openFromHome, openSeries, openEpisode, onLogin)
             }
         }
     }
@@ -117,10 +123,25 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
     ) { route ->
         if (route is EpisodeRoute) {
             NavEntry(route, EPISODE_ENTRY) {
-                EpisodeScreen(services, route.id, ::openEpisode, onLogin)
+                EpisodeScreen(services, route.id, openEpisode, onLogin)
             }
         } else {
-            NavEntry(route) { SeriesScreen(services, (route as SeriesRoute).id, ::openEpisode) }
+            NavEntry(route) {
+                when (it) {
+                    is SeriesRoute -> SeriesScreen(
+                        services = services,
+                        id = it.id,
+                        onEpisode = openEpisode,
+                        onGenre = { id -> openRoute(GenreRoute(id)) },
+                        onSeason = { title -> openRoute(SeasonRoute(title)) },
+                    )
+
+                    is GenreRoute -> OpenedCatalog(services, CatalogFilters(genres = setOf(it.id)), openSeries)
+
+                    is SeasonRoute ->
+                        OpenedCatalog(services, seasonFilters(it.title) ?: CatalogFilters(), openSeries)
+                }
+            }
         }
     }
     val openedEntry = openedEntries.lastOrNull()
@@ -170,6 +191,11 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
 }
 
 @Composable
+private fun OpenedCatalog(services: AppServices, filters: CatalogFilters, onSeries: (Int) -> Unit) {
+    Box(Modifier.padding(start = screenSide - contentStart)) { CatalogScreen(services, onSeries, filters) }
+}
+
+@Composable
 private fun PageScreen(
     page: Page,
     services: AppServices,
@@ -188,18 +214,18 @@ private fun PageScreen(
             onEpisode = onEpisode,
         )
 
+        page == Page.CATALOG -> CatalogScreen(services, onSeries)
+
         page.top == Page.LIST && isSignedIn -> ListScreen(services, page.status, onSeries)
 
+        page == Page.ACCOUNT && isSignedIn -> ProfileScreen(services)
+
         else -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-            if (page == Page.CATALOG || isSignedIn) {
-                Message(stringResource(R.string.screen_in_progress))
-            } else {
-                MessageWithButton(
-                    stringResource(if (page == Page.LIST) R.string.list_guest else R.string.player_guest),
-                    stringResource(R.string.login_action),
-                    onLogin,
-                )
-            }
+            MessageWithButton(
+                stringResource(if (page.top == Page.LIST) R.string.list_guest else R.string.player_guest),
+                stringResource(R.string.login_action),
+                onLogin,
+            )
         }
     }
 }

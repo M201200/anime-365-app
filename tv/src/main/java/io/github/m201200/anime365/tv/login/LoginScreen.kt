@@ -43,9 +43,12 @@ import androidx.tv.material3.Text
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.Session
 import io.github.m201200.anime365.shared.login.LoginViewModel
+import io.github.m201200.anime365.tv.components.InputField
 import io.github.m201200.anime365.tv.components.MainButton
 import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.ghostButtonColors
+
+private val loginWidth = 380.dp
 
 private enum class Typing { NONE, EMAIL, PASSWORD }
 
@@ -71,6 +74,7 @@ internal fun LoginContent(
     var typing by remember { mutableStateOf(Typing.NONE) }
     val textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
     val cursor = SolidColor(MaterialTheme.colorScheme.primary)
+    val widthModifier = Modifier.width(loginWidth)
     LaunchedEffect(Unit) { emailFocus.requestFocus() }
 
     Column(
@@ -84,7 +88,7 @@ internal fun LoginContent(
             Modifier.padding(bottom = 12.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        LoginField(
+        InputField(
             label = stringResource(R.string.login_email),
             isTyping = typing == Typing.EMAIL,
             onTypingChange = { isTyping ->
@@ -94,6 +98,7 @@ internal fun LoginContent(
                     typing = Typing.NONE
                 }
             },
+            frameModifier = widthModifier,
         ) { modifier, decorator ->
             BasicTextField(
                 email,
@@ -113,7 +118,7 @@ internal fun LoginContent(
                 decorator = decorator,
             )
         }
-        LoginField(
+        InputField(
             label = stringResource(R.string.login_password),
             isTyping = typing == Typing.PASSWORD,
             onTypingChange = { isTyping ->
@@ -123,6 +128,7 @@ internal fun LoginContent(
                     typing = Typing.NONE
                 }
             },
+            frameModifier = widthModifier,
         ) { modifier, decorator ->
             BasicSecureTextField(
                 password,
@@ -142,11 +148,10 @@ internal fun LoginContent(
             )
         }
         if (error != null) Text(stringResource(error), color = MaterialTheme.colorScheme.error)
-        val buttonModifier = Modifier.width(loginWidth)
-        MainButton(submit, buttonModifier, enabled = isFilled && !isBusy) {
+        MainButton(submit, widthModifier, enabled = isFilled && !isBusy) {
             Text(stringResource(R.string.login_action), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
-        PlainButton(onGuest, buttonModifier, enabled = !isBusy, colors = ghostButtonColors()) {
+        PlainButton(onGuest, widthModifier, enabled = !isBusy, colors = ghostButtonColors()) {
             Text(stringResource(R.string.login_guest), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
     }

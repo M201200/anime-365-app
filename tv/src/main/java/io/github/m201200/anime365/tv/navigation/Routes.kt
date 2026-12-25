@@ -7,4 +7,10 @@ import kotlinx.serialization.Serializable
 data class SeriesRoute(val id: Int) : NavKey
 
 @Serializable
+data class GenreRoute(val id: Int) : NavKey
+
+@Serializable
+data class SeasonRoute(val title: String) : NavKey
+
+@Serializable
 data class EpisodeRoute(val id: Int) : NavKey

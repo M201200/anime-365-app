@@ -56,7 +56,6 @@ fun <T> HomeRow(
     @StringRes title: Int,
     state: LoadState<List<T>>,
     @StringRes emptyText: Int,
-    detailLines: Int,
     focus: RowFocus,
     focusAbove: RowFocus?,
     focusBelow: RowFocus?,
@@ -93,7 +92,7 @@ fun <T> HomeRow(
         Loaded(
             state,
             onRetry,
-            loading = { SkeletonRow(detailLines) },
+            loading = { SkeletonRow() },
             modifier = Modifier.focusRequester(focus.cards).onFocusChanged { if (it.hasFocus) onFocus(false) },
         ) { items ->
             if (items.isEmpty()) {

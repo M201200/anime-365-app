@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
@@ -28,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import io.github.m201200.anime365.shared.loading.LoadState
 
-private const val COLUMNS = 6
+internal const val GRID_COLUMNS = 5
 
 @Composable
 fun <T> PosterGrid(
@@ -36,51 +37,71 @@ fun <T> PosterGrid(
     title: String,
     state: LoadState<List<T>>,
     @StringRes emptyText: Int,
-    detailLines: Int,
     onRetry: () -> Unit,
     groupTitle: (T) -> String = { "" },
     groupIcon: (T) -> Int? = { null },
     card: @Composable (T, Modifier) -> Unit,
 ) {
-    var lastCard by rememberSaveable { mutableIntStateOf(0) }
-    val lastCardFocus = remember { FocusRequester() }
-
     Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
         SectionTitle(icon, title, Modifier.padding(start = contentStart, bottom = 8.dp))
-        Loaded(state, onRetry, loading = { SkeletonRow(detailLines) }) { items ->
+        Loaded(state, onRetry, loading = { SkeletonRow() }) { items ->
             if (items.isEmpty()) {
                 Message(stringResource(emptyText), Modifier.padding(start = contentStart))
-                return@Loaded
-            }
-            val groups = remember(items) { items.withIndex().groupBy { groupTitle(it.value) } }
-            LazyVerticalGrid(
-                GridCells.Fixed(COLUMNS),
-                Modifier.fillMaxSize().focusRestorer(lastCardFocus),
-                contentPadding = PaddingValues(start = contentStart, top = 8.dp, end = contentEnd, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                horizontalArrangement = Arrangement.spacedBy(cardSpacing),
-            ) {
-                groups.forEach { (groupName, cards) ->
-                    if (groupName.isNotEmpty()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            SectionTitle(
-                                groupIcon(cards.first().value)?.let { painterResource(it) },
-                                groupName,
-                                color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                        }
-                    }
-                    items(cards) { indexed ->
-                        val index = indexed.index
-                        val focusModifier = Modifier.onFocusChanged { if (it.hasFocus) lastCard = index }
-                        card(
-                            indexed.value,
-                            if (index == lastCard) focusModifier.focusRequester(lastCardFocus) else focusModifier,
-                        )
-                    }
-                }
+            } else {
+                CardGrid(items, groupTitle, groupIcon, card = card)
             }
         }
+    }
+}
+
+@Composable
+fun <T> CardGrid(
+    items: List<T>,
+    groupTitle: (T) -> String = { "" },
+    groupIcon: (T) -> Int? = { null },
+    onFocus: (Int) -> Unit = {},
+    footer: LazyGridScope.() -> Unit = {},
+    card: @Composable (T, Modifier) -> Unit,
+) {
+    var lastCard by rememberSaveable { mutableIntStateOf(0) }
+    val lastCardFocus = remember { FocusRequester() }
+    val groups = remember(items) { items.withIndex().groupBy { groupTitle(it.value) } }
+    LazyVerticalGrid(
+        GridCells.Fixed(GRID_COLUMNS),
+        Modifier.fillMaxSize().focusRestorer(lastCardFocus),
+        contentPadding = PaddingValues(start = contentStart, top = 8.dp, end = contentEnd, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+        horizontalArrangement = Arrangement.spacedBy(cardSpacing),
+    ) {
+        groups.forEach { (groupName, cards) ->
+            if (groupName.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    SectionTitle(
+                        groupIcon(cards.first().value)?.let { painterResource(it) },
+                        groupName,
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+            }
+            items(cards) { indexed ->
+                val index = indexed.index
+                val focusModifier = Modifier.onFocusChanged {
+                    if (it.hasFocus) {
+                        lastCard = index
+                        onFocus(index)
+                    }
+                }
+                card(
+                    indexed.value,
+                    if (index == lastCard.coerceAtMost(items.lastIndex)) {
+                        focusModifier.focusRequester(lastCardFocus)
+                    } else {
+                        focusModifier
+                    },
+                )
+            }
+        }
+        footer()
     }
 }

@@ -30,17 +30,13 @@ import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.home.HomeViewModel
 import io.github.m201200.anime365.shared.loading.LoadState
-import io.github.m201200.anime365.shared.originalTitle
-import io.github.m201200.anime365.shared.rating
 import io.github.m201200.anime365.shared.uploadDate
 import io.github.m201200.anime365.shared.uploadTime
 import io.github.m201200.anime365.tv.components.PosterCard
 import io.github.m201200.anime365.tv.components.PosterGrid
+import io.github.m201200.anime365.tv.components.SeriesPosterCard
+import io.github.m201200.anime365.tv.components.cardFact
 import io.github.m201200.anime365.tv.components.icon
-
-private const val WATCH_NEXT_DETAIL_LINES = 2
-private const val ONGOING_DETAIL_LINES = 2
-private const val RECENT_DETAIL_LINES = 2
 
 @Composable
 fun HomeScreen(
@@ -85,7 +81,6 @@ private fun SectionContent(
             title = stringResource(R.string.home_watch_next),
             state = model.watchNext?.state ?: LoadState.Ready(emptyList()),
             emptyText = R.string.home_watch_next_empty,
-            detailLines = WATCH_NEXT_DETAIL_LINES,
             onRetry = model::refresh,
         ) { item, modifier -> WatchNextCard(item, onEpisode, modifier) }
 
@@ -94,16 +89,14 @@ private fun SectionContent(
             title = stringResource(R.string.home_ongoing),
             state = model.ongoing.state,
             emptyText = R.string.nothing_found,
-            detailLines = ONGOING_DETAIL_LINES,
             onRetry = model::refresh,
-        ) { series, modifier -> OngoingCard(series, onSeries, modifier) }
+        ) { series, modifier -> SeriesPosterCard(series, onSeries, modifier) }
 
         HomeSection.RECENT -> PosterGrid(
             icon = painterResource(section.icon),
             title = stringResource(R.string.home_recent),
             state = model.recent.state,
             emptyText = R.string.nothing_found,
-            detailLines = RECENT_DETAIL_LINES,
             onRetry = model::refresh,
             groupTitle = { it.episode?.uploadDate.orEmpty() },
         ) { translation, modifier ->
@@ -153,7 +146,6 @@ internal fun HomeContent(
                 title = R.string.home_watch_next,
                 state = watchNext,
                 emptyText = R.string.home_watch_next_empty,
-                detailLines = WATCH_NEXT_DETAIL_LINES,
                 focus = watchNextFocus,
                 focusAbove = null,
                 focusBelow = ongoingFocus,
@@ -167,20 +159,18 @@ internal fun HomeContent(
             title = R.string.home_ongoing,
             state = ongoing,
             emptyText = R.string.nothing_found,
-            detailLines = ONGOING_DETAIL_LINES,
             focus = ongoingFocus,
             focusAbove = if (watchNext == null) null else watchNextFocus,
             focusBelow = recentFocus,
             onFocus = { rememberFocus(HomeSection.ONGOING, it) },
             onRetry = onRetry,
             onOpenList = { onSection(HomeSection.ONGOING) },
-        ) { series, modifier -> OngoingCard(series, onSeries, modifier) }
+        ) { series, modifier -> SeriesPosterCard(series, onSeries, modifier) }
         HomeRow(
             icon = HomeSection.RECENT.icon,
             title = R.string.home_recent,
             state = recent,
             emptyText = R.string.nothing_found,
-            detailLines = RECENT_DETAIL_LINES,
             focus = recentFocus,
             focusAbove = ongoingFocus,
             focusBelow = null,
@@ -188,7 +178,7 @@ internal fun HomeContent(
             onRetry = onRetry,
             onOpenList = { onSection(HomeSection.RECENT) },
         ) { translation, modifier ->
-            val uploaded = translation.episode?.let { "${it.uploadDate} ${it.uploadTime}" }.orEmpty()
+            val uploaded = translation.episode?.uploadDate.orEmpty().substringBeforeLast('.')
             RecentCard(translation, uploaded, onEpisode, modifier)
         }
     }
@@ -199,23 +189,10 @@ private fun WatchNextCard(item: WatchNextItem, onEpisode: (Int) -> Unit, modifie
     PosterCard(
         posterUrl = item.series.posterUrl,
         title = item.series.displayTitle,
-        originalTitle = item.series.originalTitle,
-        details = listOf(item.episode.episodeFull, item.displayDate.text),
+        facts = cardFact(item.episode.episodeFull),
         onClick = { onEpisode(item.episode.id) },
         modifier = modifier,
-    )
-}
-
-@Composable
-private fun OngoingCard(series: Series, onSeries: (Int) -> Unit, modifier: Modifier) {
-    PosterCard(
-        posterUrl = series.posterUrl,
-        title = series.displayTitle,
-        originalTitle = series.originalTitle,
-        details = listOf(listOfNotNull(series.rating?.let { "★ $it" }, series.season).joinToString(" · ")),
-        onClick = { onSeries(series.id) },
-        modifier = modifier,
-        genres = series.genres,
+        dateText = item.displayDate.text,
     )
 }
 
@@ -224,8 +201,7 @@ private fun RecentCard(translation: Translation, uploaded: String, onEpisode: (I
     PosterCard(
         posterUrl = translation.series?.posterUrl.orEmpty(),
         title = translation.series?.displayTitle.orEmpty(),
-        originalTitle = translation.series?.originalTitle.orEmpty(),
-        details = listOf(translation.episode?.episodeFull.orEmpty(), uploaded),
+        facts = cardFact(translation.episode?.episodeFull.orEmpty(), uploaded),
         onClick = { onEpisode(translation.episodeId) },
         modifier = modifier,
     )

@@ -17,10 +17,10 @@ import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.list.ListViewModel
 import io.github.m201200.anime365.shared.loading.LoadState
-import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.statusText
 import io.github.m201200.anime365.tv.components.PosterCard
 import io.github.m201200.anime365.tv.components.PosterGrid
+import io.github.m201200.anime365.tv.components.cardFact
 import io.github.m201200.anime365.tv.components.icon
 
 private val statusOrder = listOf(
@@ -65,18 +65,16 @@ internal fun ListContent(
         title = stringResource(status?.let(::statusText) ?: R.string.tab_list),
         state = shown,
         emptyText = R.string.list_empty,
-        detailLines = 1,
         onRetry = onRetry,
         groupTitle = { if (status == null) it.status?.let(statusTitles::get).orEmpty() else "" },
         groupIcon = { it.status?.icon },
     ) { entry, modifier ->
         val total = episodeTotals[entry.seriesId]?.takeIf { it > 0 } ?: "?"
-        val episodes = "${entry.episodes} / $total"
+        val score = if (entry.score > 0) "★ ${entry.score}" else ""
         PosterCard(
             posterUrl = entry.series.posterUrl,
             title = entry.series.displayTitle,
-            originalTitle = entry.series.originalTitle,
-            details = listOf(if (entry.score > 0) "$episodes · ★ ${entry.score}" else episodes),
+            facts = cardFact("${entry.episodes} / $total", score),
             onClick = { onSeries(entry.seriesId) },
             modifier = modifier,
         )

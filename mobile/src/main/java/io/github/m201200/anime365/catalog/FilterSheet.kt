@@ -49,6 +49,7 @@ import io.github.m201200.anime365.core.Season
 import io.github.m201200.anime365.core.catalogYears
 import io.github.m201200.anime365.list.statusTabs
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.catalog.genreTitle
 import io.github.m201200.anime365.shared.statusText
 import io.github.m201200.anime365.shared.typeText
 import kotlinx.coroutines.launch

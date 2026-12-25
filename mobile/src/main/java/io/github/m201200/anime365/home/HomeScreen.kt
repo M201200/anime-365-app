@@ -42,6 +42,7 @@ import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.rating
 import io.github.m201200.anime365.shared.uploadDate
 import io.github.m201200.anime365.shared.uploadTime
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -173,10 +174,11 @@ internal fun HomeContent(
                 hasTopPageBar = isOngoingCards,
             ) { series, modifier ->
                 if (isOngoingCards) {
+                    val facts = listOfNotNull(series.rating?.let { "★ $it" }, shortSeason(series))
                     PosterCard(
                         posterUrl = series.posterUrlSmall,
                         title = series.displayTitle,
-                        details = listOfNotNull(series.rating?.let { "★ $it" }, series.season).joinToString(" · "),
+                        details = facts.joinToString(" · "),
                         onClick = { onSeries(series.id) },
                         modifier = modifier,
                         genres = series.genres,
@@ -231,4 +233,10 @@ internal fun HomeContent(
             }
         }
     }
+}
+
+private fun shortSeason(series: Series): String? {
+    val year = series.season.substringAfter(" ")
+    val isThisYear = year == LocalDate.now().year.toString()
+    return (if (isThisYear) series.season.substringBefore(" ") else year).ifEmpty { null }
 }

@@ -20,6 +20,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.m201200.anime365.core.CatalogFilters
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.catalog.ratingNumber
 
 private val typedRating = Regex("(10([.,]0?)?|[1-9]([.,][0-9]?)?)?")
 

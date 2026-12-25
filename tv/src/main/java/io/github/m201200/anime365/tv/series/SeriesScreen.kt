@@ -25,78 +25,84 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.tv.material3.Border
-import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.Series
+import io.github.m201200.anime365.core.seasonFilters
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.genreIcon
 import io.github.m201200.anime365.shared.list.ListEntryViewModel
-import io.github.m201200.anime365.shared.list.listEntryDetails
+import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.rating
 import io.github.m201200.anime365.shared.series.SeriesViewModel
 import io.github.m201200.anime365.shared.series.isWatched
 import io.github.m201200.anime365.shared.series.nextEpisode
-import io.github.m201200.anime365.shared.statusText
 import io.github.m201200.anime365.shared.withColoredStars
 import io.github.m201200.anime365.tv.components.FocusableBox
 import io.github.m201200.anime365.tv.components.Loaded
 import io.github.m201200.anime365.tv.components.MainButton
 import io.github.m201200.anime365.tv.components.POSTER_RATIO
 import io.github.m201200.anime365.tv.components.PlainButton
-import io.github.m201200.anime365.tv.components.focusBorderWidth
 import io.github.m201200.anime365.tv.components.ghostButtonColors
 import io.github.m201200.anime365.tv.components.rememberPulse
+import io.github.m201200.anime365.tv.list.ListEditorPanel
 
-private const val DESCRIPTION_LINES = 4
-private const val GENRE_LINES = 2
+private const val DESCRIPTION_LINES = 3
 private const val EPISODE_SKELETON_ROWS = 2
 internal val screenSide = 48.dp
 private val posterWidth = 184.dp
 private val referencesWidth = 240.dp
 private val scrollMargin = 40.dp
 private val actionHeight = 40.dp
-private val descriptionInset = 8.dp
+private val tagHeight = 28.dp
 
-private enum class SeriesArea { DESCRIPTION, ACTIONS, REFERENCES, EPISODES }
+private enum class SeriesArea { TAGS, DESCRIPTION, ACTIONS, REFERENCES, LIST, EPISODES }
 
 @Composable
-fun SeriesScreen(services: AppServices, id: Int, onEpisode: (Int) -> Unit) {
+fun SeriesScreen(
+    services: AppServices,
+    id: Int,
+    onEpisode: (Int) -> Unit,
+    onGenre: (Int) -> Unit,
+    onSeason: (String) -> Unit,
+) {
     val model = viewModel { SeriesViewModel(services, id) }
     val list = viewModel { ListEntryViewModel(services, id) }
     val isSignedIn = services.session.isSignedIn
@@ -106,12 +112,34 @@ fun SeriesScreen(services: AppServices, id: Int, onEpisode: (Int) -> Unit) {
         onPauseOrDispose {}
     }
     Loaded(model.series.state, model.series::refresh, { SeriesSkeleton() }, Modifier.fillMaxSize()) { series ->
-        SeriesContent(series, list.entry.value, hasActions = isSignedIn, onEpisode) {
-            Loaded(list.entry.state, list.entry::refresh, { ActionsSkeleton() }) { entry ->
-                SeriesActions(series, entry, list.isAdding, list.addError, onEpisode, list::add)
+        val entryState = list.entry.state
+        val hasNoNextEpisode = entryState is LoadState.Ready && nextEpisode(series, entryState.value) == null
+        SeriesContent(
+            series = series,
+            entry = list.entry.value,
+            hasActions = isSignedIn && !hasNoNextEpisode,
+            onEpisode = onEpisode,
+            onGenre = onGenre,
+            onSeason = onSeason,
+            listCard = {
+                if (isSignedIn && entryState !is LoadState.Failed) {
+                    ListCard(
+                        entry = list.entry.value,
+                        isLoading = entryState is LoadState.Loading,
+                        episodeTotal = series.numberOfEpisodes,
+                        addError = list.addError,
+                        onAdd = list::add,
+                        onEdit = { list.edit(it, series.numberOfEpisodes) },
+                    )
+                }
+            },
+        ) {
+            Loaded(entryState, list.entry::refresh, { ActionsSkeleton() }) { entry ->
+                WatchButton(series, entry, onEpisode)
             }
         }
     }
+    list.editor?.let { ListEditorPanel(it, list::closeEditor) }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -121,11 +149,23 @@ internal fun SeriesContent(
     entry: ListEntry?,
     hasActions: Boolean,
     onEpisode: (Int) -> Unit,
+    onGenre: (Int) -> Unit,
+    onSeason: (String) -> Unit,
+    listCard: @Composable () -> Unit,
     actions: @Composable () -> Unit,
 ) {
-    var lastArea by rememberSaveable { mutableStateOf(if (hasActions) SeriesArea.ACTIONS else SeriesArea.EPISODES) }
+    var lastArea by rememberSaveable {
+        mutableStateOf(
+            when {
+                hasActions -> SeriesArea.ACTIONS
+                series.genres.isNotEmpty() -> SeriesArea.TAGS
+                else -> SeriesArea.REFERENCES
+            },
+        )
+    }
     var lastEpisode by rememberSaveable { mutableStateOf<Int?>(null) }
-    val startArea = remember { lastArea }
+    val isLastAreaGone = lastArea == SeriesArea.ACTIONS && !hasActions
+    val focusedArea = if (isLastAreaGone) SeriesArea.LIST else lastArea
     val focuses = remember { SeriesArea.entries.associateWith { FocusRequester() } }
     val episodes = remember(series) { series.episodes.filter { it.isActive == 1 } }
     val scroll = rememberLazyListState()
@@ -137,13 +177,17 @@ internal fun SeriesContent(
         .focusRequester(focuses.getValue(area))
         .onFocusChanged { if (it.hasFocus) lastArea = area }
 
-    LaunchedEffect(Unit) {
+    fun Modifier.exitTo(target: SeriesArea, direction: FocusDirection) = focusProperties {
+        onExit = { if (requestedFocusDirection == direction) focuses.getValue(target).requestFocus() }
+    }
+
+    LaunchedEffect(isLastAreaGone) {
         withFrameNanos {}
-        focuses.getValue(startArea).requestFocus()
+        focuses.getValue(focusedArea).requestFocus()
     }
     CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
         LazyColumn(
-            Modifier.fillMaxSize().focusRestorer(focuses.getValue(lastArea)),
+            Modifier.fillMaxSize().focusRestorer(focuses.getValue(focusedArea)),
             scroll,
             contentPadding = PaddingValues(vertical = 24.dp),
         ) {
@@ -164,13 +208,37 @@ internal fun SeriesContent(
                     )
                     Column(Modifier.weight(1f), Arrangement.spacedBy(10.dp)) {
                         SeriesTitle(series)
-                        Genres(series)
-                        if (description != null) {
-                            Description(description.first, description.second, area(SeriesArea.DESCRIPTION))
+                        SeriesTags(series, onGenre, onSeason, focuses.getValue(SeriesArea.TAGS)) {
+                            lastArea = SeriesArea.TAGS
                         }
-                        if (hasActions) Box(area(SeriesArea.ACTIONS).focusGroup()) { actions() }
+                        if (description != null) {
+                            ExpandableText(
+                                title = stringResource(R.string.series_description),
+                                text = AnnotatedString(description.first),
+                                maxLines = DESCRIPTION_LINES,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = area(SeriesArea.DESCRIPTION).offset(x = -expandableTextInset),
+                                source = description.second,
+                            )
+                        }
+                        if (hasActions) {
+                            Box(
+                                area(SeriesArea.ACTIONS)
+                                    .exitTo(SeriesArea.LIST, FocusDirection.Right)
+                                    .focusGroup(),
+                            ) { actions() }
+                        }
                     }
-                    SeriesReferences(series, area(SeriesArea.REFERENCES).width(referencesWidth).focusGroup())
+                    Column(
+                        (if (hasActions) Modifier.exitTo(SeriesArea.ACTIONS, FocusDirection.Left) else Modifier)
+                            .width(referencesWidth)
+                            .focusGroup(),
+                        Arrangement.spacedBy(12.dp),
+                    ) {
+                        SeriesReferences(series, area(SeriesArea.REFERENCES).focusGroup())
+                        Box(area(SeriesArea.LIST).focusGroup()) { listCard() }
+                    }
                 }
             }
             episodeGrid(
@@ -214,7 +282,7 @@ private fun SeriesTitle(series: Series) {
     val details = listOfNotNull(
         series.rating?.let { "★ $it" },
         series.typeTitle,
-        series.season,
+        series.season.takeIf { seasonFilters(it) == null },
         series.numberOfEpisodes.takeIf { it > 0 }?.let { stringResource(R.string.series_episode_count, it) },
         if (series.isAiring == 1) stringResource(R.string.series_ongoing) else null,
     )
@@ -242,117 +310,67 @@ private fun SeriesTitle(series: Series) {
 }
 
 @Composable
-private fun Genres(series: Series) {
-    if (series.genres.isEmpty()) return
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        maxLines = GENRE_LINES,
-    ) {
-        series.genres.forEach { genre ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painterResource(genreIcon(genre.id)),
-                    contentDescription = null,
-                    Modifier.size(18.dp),
-                    MaterialTheme.colorScheme.primary,
-                )
-                Text(genre.title, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Description(text: String, source: String, modifier: Modifier) {
-    var isOpen by remember { mutableStateOf(false) }
-    var isLong by remember { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.small
-    Surface(
-        onClick = { isOpen = true },
-        modifier = modifier.offset(x = -descriptionInset).fillMaxWidth().focusProperties { canFocus = isLong },
-        shape = ClickableSurfaceDefaults.shape(shape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = colors.background,
-            contentColor = colors.onSurfaceVariant,
-            focusedContainerColor = colors.surfaceVariant,
-            focusedContentColor = colors.onSurface,
-            pressedContainerColor = colors.surfaceVariant,
-            pressedContentColor = colors.onSurface,
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        border = ClickableSurfaceDefaults.border(
-            focusedBorder = Border(BorderStroke(focusBorderWidth, colors.primary), shape = shape),
-        ),
-    ) {
-        Text(
-            text,
-            Modifier.padding(descriptionInset),
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = DESCRIPTION_LINES,
-            overflow = TextOverflow.Ellipsis,
-            onTextLayout = { isLong = it.hasVisualOverflow },
-        )
-    }
-    if (isOpen) DescriptionDialog(text, source) { isOpen = false }
-}
-
-@Composable
-internal fun SeriesActions(
+private fun SeriesTags(
     series: Series,
-    entry: ListEntry?,
-    isAdding: Boolean,
-    addError: Int?,
-    onEpisode: (Int) -> Unit,
-    onAdd: () -> Unit,
+    onGenre: (Int) -> Unit,
+    onSeason: (String) -> Unit,
+    lastTagFocus: FocusRequester,
+    onFocus: () -> Unit,
 ) {
-    val next = nextEpisode(series, entry)
-    val leftFocus = remember { FocusRequester() }
-    var wasAddChosen by remember { mutableStateOf(false) }
-    LaunchedEffect(entry == null) { if (entry != null && wasAddChosen) leftFocus.requestFocus() }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (next != null) {
-                val isStarted = entry != null && entry.episodes > 0
-                val action = stringResource(if (isStarted) R.string.series_continue else R.string.series_start)
-                MainButton({ onEpisode(next.id) }, Modifier.height(actionHeight).focusRequester(leftFocus)) {
-                    Icon(painterResource(R.drawable.player_play), contentDescription = null, Modifier.size(20.dp))
-                    Text("$action · ${next.episodeFull}", Modifier.padding(start = 6.dp))
-                }
-            }
-            if (entry == null) {
-                PlainButton(
-                    onClick = {
-                        wasAddChosen = true
-                        onAdd()
-                    },
-                    modifier = Modifier.height(actionHeight),
-                    enabled = !isAdding,
-                    colors = ghostButtonColors(),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.border),
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = null, Modifier.size(18.dp))
-                    Text(stringResource(R.string.list_add), Modifier.padding(start = 8.dp))
-                }
-            } else {
-                val status = entry.status?.let { stringResource(statusText(it)) }
-                val details = listEntryDetails(entry, series.numberOfEpisodes)
-                val text = withColoredStars(listOfNotNull(status, details).joinToString(" · "))
-                if (next == null) {
-                    FocusableBox(Modifier.focusRequester(leftFocus)) {
-                        Text(text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-                    }
-                } else {
-                    Text(text)
-                }
+    val hasSeason = seasonFilters(series.season) != null
+    if (series.genres.isEmpty() && !hasSeason) return
+    var lastTag by rememberSaveable { mutableIntStateOf(0) }
+
+    fun tag(index: Int) = Modifier
+        .onFocusChanged {
+            if (it.isFocused) {
+                lastTag = index
+                onFocus()
             }
         }
-        if (addError != null) Text(stringResource(addError), color = MaterialTheme.colorScheme.error)
+        .then(if (index == lastTag) Modifier.focusRequester(lastTagFocus) else Modifier)
+
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val genresStart = if (hasSeason) 1 else 0
+        if (hasSeason) {
+            Tag(rememberVectorPainter(Icons.Default.DateRange), series.season, { onSeason(series.season) }, tag(0))
+        }
+        series.genres.forEachIndexed { index, genre ->
+            Tag(
+                icon = painterResource(genreIcon(genre.id)),
+                title = genre.title,
+                onClick = { onGenre(genre.id) },
+                modifier = tag(genresStart + index),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Tag(icon: Painter, title: String, onClick: () -> Unit, modifier: Modifier) {
+    PlainButton(
+        onClick = onClick,
+        modifier = modifier.height(tagHeight),
+        colors = ghostButtonColors(),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderVariant),
+        contentPadding = PaddingValues(horizontal = 8.dp),
+    ) {
+        Icon(icon, contentDescription = null, Modifier.size(16.dp))
+        Text(title, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    }
+}
+
+@Composable
+internal fun WatchButton(series: Series, entry: ListEntry?, onEpisode: (Int) -> Unit) {
+    val next = nextEpisode(series, entry) ?: return
+    val isStarted = entry != null && entry.episodes > 0
+    val action = stringResource(if (isStarted) R.string.series_continue else R.string.series_start)
+    MainButton({ onEpisode(next.id) }, Modifier.height(actionHeight)) {
+        Icon(painterResource(R.drawable.player_play), contentDescription = null, Modifier.size(20.dp))
+        Text("$action · ${next.episodeFull}", Modifier.padding(start = 6.dp))
     }
 }
 

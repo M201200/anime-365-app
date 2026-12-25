@@ -1,18 +1,19 @@
-package io.github.m201200.anime365.tv.login
+package io.github.m201200.anime365.tv.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
@@ -26,16 +27,44 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import io.github.m201200.anime365.tv.components.focusBorderWidth
 
-internal val loginWidth = 380.dp
+private val arrows = mapOf(
+    Key.DirectionUp to FocusDirection.Up,
+    Key.DirectionDown to FocusDirection.Down,
+    Key.DirectionLeft to FocusDirection.Left,
+    Key.DirectionRight to FocusDirection.Right,
+)
 
 @Composable
-internal fun LoginField(
+fun InputField(
     label: String,
     isTyping: Boolean,
     onTypingChange: (Boolean) -> Unit,
+    frameModifier: Modifier,
     field: @Composable (Modifier, TextFieldDecorator) -> Unit,
+) = InputFrame(
+    isTyping = isTyping,
+    onTypingChange = onTypingChange,
+    frameModifier = frameModifier,
+    field = field,
+) { innerField ->
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(2.dp)) {
+        Text(
+            label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium,
+        )
+        Column(Modifier.fillMaxWidth()) { innerField() }
+    }
+}
+
+@Composable
+fun InputFrame(
+    isTyping: Boolean,
+    onTypingChange: (Boolean) -> Unit,
+    frameModifier: Modifier,
+    field: @Composable (Modifier, TextFieldDecorator) -> Unit,
+    content: @Composable (innerField: @Composable () -> Unit) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -49,25 +78,20 @@ internal fun LoginField(
         }
         .onPreviewKeyEvent { event ->
             val isPressed = event.type == KeyEventType.KeyDown
-            when (event.key) {
-                Key.DirectionCenter -> if (!isPressed) if (isTyping) keyboard?.show() else onTypingChange(true)
-                Key.DirectionUp -> if (isPressed) focusManager.moveFocus(FocusDirection.Up)
-                Key.DirectionDown -> if (isPressed) focusManager.moveFocus(FocusDirection.Down)
-                else -> return@onPreviewKeyEvent false
+            val direction = arrows[event.key]
+            when {
+                direction != null -> if (isPressed) focusManager.moveFocus(direction)
+                event.key != Key.DirectionCenter -> return@onPreviewKeyEvent false
+                !isPressed -> if (isTyping) keyboard?.show() else onTypingChange(true)
             }
             true
         }
     field(modifier) { innerField ->
-        Column(
-            Modifier
-                .width(loginWidth)
+        Box(
+            frameModifier
                 .background(colors.surfaceVariant, shape)
-                .border(focusBorderWidth, if (isFocused) colors.primary else colors.surfaceVariant, shape)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            Arrangement.spacedBy(2.dp),
-        ) {
-            Text(label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-            Column(Modifier.fillMaxWidth()) { innerField() }
-        }
+                .border(focusBorderWidth, if (isFocused) colors.primary else colors.surfaceVariant, shape),
+            contentAlignment = Alignment.CenterStart,
+        ) { content(innerField) }
     }
 }

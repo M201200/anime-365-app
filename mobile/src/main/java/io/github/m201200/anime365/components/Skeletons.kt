@@ -41,12 +41,8 @@ fun Skeleton(
 
 @Composable
 fun PosterCardSkeleton(modifier: Modifier = Modifier, detailLines: Int = 1) {
-    val typography = MaterialTheme.typography
-    val textHeight = with(LocalDensity.current) {
-        val title = typography.bodyMedium.lineHeight.toDp() * 2
-        val details = (typography.bodySmall.lineHeight.toDp() + 4.dp) * detailLines
-        6.dp + title + details
-    }
+    val lineHeight = MaterialTheme.typography.bodySmall.lineHeight
+    val textHeight = with(LocalDensity.current) { 6.dp + (lineHeight.toDp() + 4.dp) * detailLines }
     Skeleton(modifier) {
         Column {
             Spacer(Modifier.fillMaxWidth().aspectRatio(POSTER_RATIO))

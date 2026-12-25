@@ -26,7 +26,7 @@ site API -> core (Catalog, UserList, Account) -> view model in shared -> screen 
 | `Loader` | One value, such as a series page. Its `state` is `Loading`, `Failed` or `Ready`. |
 | `Pager` | A long list loaded in pages of 50. |
 
-The home sections are loaded whole with `Loader`, because the API does not report how many items there are. `mobile/home/PagedSection.kt` splits them into numbered pages. `Settings` remembers which sections are collapsed, and the view (list or cards) of each section and of the catalog.
+The home sections are loaded whole with `Loader`, because the API does not report how many items there are. `mobile/home/PagedSection.kt` splits them into numbered pages. `Settings` remembers which sections are collapsed, and the view (list or cards) of each section and of the catalog. A card shows only the title over the poster and the facts below it.
 
 `Catalog.newOngoing` fills "Новые онгоинги" with the same list as "Рейтинг новых аниме" on the site: airing TV and ONA series of this and last year that have episodes, without the kids genre. The API has no such list, so the filters were worked out by comparing results on 2026-12-24.
 
@@ -101,13 +101,16 @@ The screens in `tv` use the same view models as the phone, drawn with `androidx.
 
 - `navigation/Page.kt` lists the menu items. Nested items (sections of Главная, statuses of Мой список) share the view model of their parent, so switching between them sends no requests.
 - `navigation/MainScreen.kt` holds the menu and the selected page. The items above the profile scroll when they do not fit. Up and down only move the focus and unfold nested items; OK or right opens the page, so pages that are only passed over send no requests. Only left on the leftmost item and Back open the menu, so it never takes the focus while content is being replaced; left closes it without changing the page. Back in the open menu asks before leaving the app. A section opened with its button on Главная goes back to Главная.
-- `components/PosterGrid.kt` draws every full list of posters; `home/HomeRow.kt` draws the sideways rows and sets where ↑ and ↓ go between the cards and the header buttons.
+- `components/PosterGrid.kt` draws every full list of posters. The catalog uses its `CardGrid` directly and asks for the next page when the focused card is among the last 10. `home/HomeRow.kt` draws the sideways rows and sets where ↑ and ↓ go between the cards and the header buttons.
+- A card (`components/Poster.kt`) shows the title and its facts over the bottom of the poster; a title that does not fit runs sideways three times while the card is focused. `cardFact` marks the main fact of a card, such as the episode or the rating, and leaves the rest grey.
 - Something must always be focused. `Loaded` in `components/Loading.kt` moves the focus to the new content when the focused skeleton, error or button disappears. The home screen remembers the last focused row and the last card of each row, because Compose loses them when another screen is opened from the menu.
 - The anime page and the player replace the menu and the page: `MainScreen` shows the last screen of a second stack (`navigation/Routes.kt`) over them. Only one episode is in that stack, and Back returns to the screen it was opened from, with the same card focused.
 - An episode opens as a fullscreen player and starts at once (`startsPlaying` of `EpisodeViewModel`). `episode/EpisodeScreen.kt` reads every key before the focused element does and decides what it means from what is on the screen: the bare video, the controls, a panel or an error. Each of the four takes the focus when it appears.
 - `episode/Seeking.kt` turns presses and holds of the arrows into one jump. A press counts on release, a hold speeds up, and the video moves once, half a second after the last release.
 - Changing the offset or size of subtitles restarts the player, so the panel applies both when it closes.
-- A text field opens the keyboard only on OK: it gets `showKeyboardOnFocus` at that moment, since Compose starts no input without it.
+- `components/Panel.kt` holds the panel on the right and its rows, used by the player, the catalog filters, the list editor and the links of an anime. It is a dialog, so the focus cannot leave it. The filter panel applies all changes when it closes, so choosing several filters sends one request. The list editor changes the list only with "Сохранить" and "Удалить из списка".
+- A genre or season on the anime page opens a separate catalog over the menu (`GenreRoute`, `SeasonRoute`), as on the phone.
+- A text field (`components/InputField.kt`) opens the keyboard only on OK, and the arrows move the focus out of it: it gets `showKeyboardOnFocus` at that moment, since Compose starts no input without it.
 
 ## Conventions
 
