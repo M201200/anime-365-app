@@ -76,6 +76,7 @@ import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.list.ListEntryViewModel
 import io.github.m201200.anime365.shared.list.listEntryDetails
+import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.rating
 import io.github.m201200.anime365.shared.rememberPulse
 import io.github.m201200.anime365.shared.series.SeriesViewModel
@@ -135,7 +136,10 @@ fun SeriesScreen(
         )
         Loaded(
             model.series.state,
-            model.series::refresh,
+            {
+                model.series.refresh()
+                if (list.entry.state is LoadState.Failed) list.entry.refresh()
+            },
             Modifier.fillMaxSize(),
             loading = { SeriesSkeleton(hasActions = services.session.isSignedIn) },
         ) { series ->

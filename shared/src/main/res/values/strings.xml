@@ -87,7 +87,7 @@
     <string name="filter_list">В моём списке</string>
     <string name="filter_list_any">Не важно</string>
     <string name="filter_airing">Онгоинг</string>
-    <string name="filter_available">Доступен</string>
+    <string name="filter_available">Есть видео</string>
     <string name="filter_include">Включить: %1$s</string>
     <string name="filter_exclude">Исключить: %1$s</string>
     <string name="filter_excluded">не %1$s</string>

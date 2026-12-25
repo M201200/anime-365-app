@@ -89,6 +89,17 @@ internal fun NavigationDrawerScope.Menu(
         Modifier
             .focusRequester(focusRequesters.getValue(page))
             .onFocusChanged { if (it.isFocused) onFocus(page) }
+            .onPreviewKeyEvent { event ->
+                val oppositeEnd = when {
+                    page == Page.HOME && event.key == Key.DirectionUp -> Page.ACCOUNT
+                    page == Page.ACCOUNT && event.key == Key.DirectionDown -> Page.HOME
+                    else -> return@onPreviewKeyEvent false
+                }
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                    focusRequesters.getValue(oppositeEnd).requestFocus()
+                }
+                true
+            }
     }
     val width by animateDpAsState(if (hasFocus) openItemWidth else closedItemWidth)
     Column(

@@ -114,7 +114,10 @@ fun SeriesScreen(
     }
     Loaded(
         model.series.state,
-        model.series::refresh,
+        {
+            model.series.refresh()
+            if (list.entry.state is LoadState.Failed) list.entry.refresh()
+        },
         { SeriesSkeleton(hasActions = isSignedIn) },
         Modifier.fillMaxSize().then(errorMargin),
     ) { series ->

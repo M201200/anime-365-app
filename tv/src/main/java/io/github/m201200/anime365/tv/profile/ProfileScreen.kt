@@ -76,6 +76,7 @@ internal fun ProfileContent(
     onLogout: () -> Unit,
 ) {
     var isLoggingOut by rememberSaveable { mutableStateOf(false) }
+    val errorMargin = if (user is LoadState.Failed) Modifier.padding(horizontal = 8.dp) else Modifier
     Column(
         Modifier
             .fillMaxSize()
@@ -84,7 +85,7 @@ internal fun ProfileContent(
             .width(profileWidth),
         Arrangement.spacedBy(4.dp),
     ) {
-        Loaded(user, onRetry, loading = { AccountSkeleton() }) { AccountRows(it, onLink) }
+        Loaded(user, onRetry, loading = { AccountSkeleton() }, errorMargin) { AccountRows(it, onLink) }
         ProfileRow(
             title = R.string.profile_settings,
             onClick = { onLink(SITE_PROFILE_URL) },
