@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.shared.episode
 
+import android.content.Context
 import android.view.ViewGroup
 import android.view.accessibility.CaptioningManager
 import androidx.annotation.OptIn
@@ -39,8 +40,13 @@ fun VideoWithSubtitles(player: Player, subtitleSize: Int) {
     }
     ContentFrame(player, Modifier.fillMaxSize())
     AndroidView({ subtitles }, Modifier.fillMaxSize()) {
-        val captions = context.getSystemService(CaptioningManager::class.java)
-        val systemScale = if (captions.isEnabled) captions.fontScale else 1f
-        it.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * systemScale * subtitleSize / 100)
+        it.setFractionalTextSize(subtitleTextFraction(context, subtitleSize))
     }
+}
+
+@OptIn(UnstableApi::class)
+internal fun subtitleTextFraction(context: Context, subtitleSize: Int): Float {
+    val captions = context.getSystemService(CaptioningManager::class.java)
+    val systemScale = if (captions.isEnabled) captions.fontScale else 1f
+    return SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * systemScale * subtitleSize / 100
 }

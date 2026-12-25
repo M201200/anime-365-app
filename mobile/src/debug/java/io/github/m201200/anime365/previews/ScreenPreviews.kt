@@ -27,6 +27,7 @@ import io.github.m201200.anime365.episode.EpisodeSideSkeleton
 import io.github.m201200.anime365.episode.PlayerActions
 import io.github.m201200.anime365.episode.PlayerControls
 import io.github.m201200.anime365.episode.ResumeOffer
+import io.github.m201200.anime365.episode.ScreenshotMessage
 import io.github.m201200.anime365.episode.SubtitleMenuContent
 import io.github.m201200.anime365.episode.SubtitleOptions
 import io.github.m201200.anime365.episode.SubtitlesFailure
@@ -38,6 +39,7 @@ import io.github.m201200.anime365.navigation.Tab
 import io.github.m201200.anime365.navigation.TabsBar
 import io.github.m201200.anime365.navigation.TabsRail
 import io.github.m201200.anime365.profile.ProfileContent
+import io.github.m201200.anime365.profile.ScreenshotFolderOptions
 import io.github.m201200.anime365.series.ListEntryCard
 import io.github.m201200.anime365.series.SeriesActions
 import io.github.m201200.anime365.series.SeriesContent
@@ -287,6 +289,15 @@ private fun PlayerSubtitlesFailurePreview() = PreviewTheme {
     }
 }
 
+@Preview(locale = "ru", widthDp = 411, heightDp = 231)
+@Composable
+private fun PlayerScreenshotPreview() = PreviewTheme {
+    PlayerSample(isFullscreen = false)
+    Box(contentAlignment = Alignment.BottomCenter) {
+        ScreenshotMessage("Pictures/Anime 365", onShare = {}, modifier = Modifier.padding(bottom = 40.dp))
+    }
+}
+
 @Preview(locale = "ru")
 @Composable
 private fun SubtitleMenuPreview() = PreviewTheme {
@@ -314,6 +325,7 @@ private fun PlayerSample(isFullscreen: Boolean, isStarted: Boolean = true, posit
             onOpenHeights = {},
             onHeight = {},
             onFullscreen = {},
+            onScreenshot = if (isStarted) ({}) else null,
             onPrevious = null,
             onNext = {},
             onShowTracks = if (isFullscreen) ({}) else null,
@@ -362,7 +374,14 @@ private fun ProfileLoadingPreview() = PreviewTheme { ProfileSample(LoadState.Loa
 
 @Composable
 private fun ProfileSample(user: LoadState<User>) {
-    ProfileContent(user, version = "1.0", onRetry = {}, onLink = {}, onLogout = {})
+    ProfileContent(
+        user = user,
+        version = "1.0",
+        screenshotFolder = ScreenshotFolderOptions("Pictures/Кадры", onChoose = {}, onReset = {}),
+        onRetry = {},
+        onLink = {},
+        onLogout = {},
+    )
 }
 
 @Preview(locale = "ru")

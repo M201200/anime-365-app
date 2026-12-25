@@ -52,10 +52,11 @@ import io.github.m201200.anime365.shared.playbackTime
 import io.github.m201200.anime365.tv.components.MessageWithButton
 import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.Spinner
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
-private const val CONTROLS_TIMEOUT_MS = 5_000L
-private const val TIME_BAR_TIMEOUT_MS = 1_500L
+private val controlsTimeout = 5.seconds
+private val timeBarTimeout = 1.5.seconds
 
 private val okKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
@@ -176,11 +177,11 @@ private fun PlayerScreen(model: EpisodeViewModel, onEpisode: (Int) -> Unit) {
     }
     LaunchedEffect(keyPresses, canCloseControls, player.isPlaying, player.isBuffering, isSeeking) {
         if (!canCloseControls || !player.isPlaying || player.isBuffering || isSeeking) return@LaunchedEffect
-        delay(CONTROLS_TIMEOUT_MS)
+        delay(controlsTimeout)
         hideAll()
     }
     LaunchedEffect(isSeeking) {
-        if (!isSeeking) delay(TIME_BAR_TIMEOUT_MS)
+        if (!isSeeking) delay(timeBarTimeout)
         isTimeBarShown = isSeeking
     }
     BackHandler(isSeeking || place == FocusPlace.PANEL || canCloseControls || player.resumeMs > 0) {

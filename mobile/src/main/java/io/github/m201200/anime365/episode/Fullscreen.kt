@@ -18,10 +18,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
 private const val LARGE_SCREEN_DP = 600
-private const val STEADY_HOLD_MS = 1000L
+private val steadyHoldTime = 1.seconds
 
 @Composable
 internal fun isPhoneSideways(): Boolean {
@@ -47,15 +48,15 @@ internal fun HiddenSystemBars() {
 }
 
 @Composable
-internal fun ScreenOrientation(orientation: Int, onHeldThatWay: () -> Unit) {
+internal fun ScreenOrientation(orientation: Int, isInPictureInPicture: Boolean, onHeldThatWay: () -> Unit) {
     val activity = LocalActivity.current ?: return
     val currentOnHeld by rememberUpdatedState(onHeldThatWay)
-    var isHeldThatWay by remember(orientation) { mutableStateOf(false) }
+    var isHeldThatWay by remember(orientation, isInPictureInPicture) { mutableStateOf(false) }
 
     DisposableEffect(activity) {
         onDispose { activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
     }
-    DisposableEffect(activity, orientation) {
+    DisposableEffect(activity, orientation, isInPictureInPicture) {
         activity.requestedOrientation = orientation
         val sensor = object : OrientationEventListener(activity) {
             override fun onOrientationChanged(degrees: Int) {
@@ -65,12 +66,12 @@ internal fun ScreenOrientation(orientation: Int, onHeldThatWay: () -> Unit) {
                 }
             }
         }
-        if (orientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) sensor.enable()
+        if (orientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED && !isInPictureInPicture) sensor.enable()
         onDispose { sensor.disable() }
     }
     LaunchedEffect(orientation, isHeldThatWay) {
         if (!isHeldThatWay) return@LaunchedEffect
-        delay(STEADY_HOLD_MS)
+        delay(steadyHoldTime)
         if (isAutoRotateOn(activity)) currentOnHeld()
     }
 }

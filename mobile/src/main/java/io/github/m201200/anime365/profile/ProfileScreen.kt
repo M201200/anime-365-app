@@ -80,7 +80,14 @@ fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
             },
         )
-        ProfileContent(model.user.state, version, model.user::refresh, links::openUri, model::logout)
+        ProfileContent(
+            user = model.user.state,
+            version = version,
+            screenshotFolder = screenshotFolderOptions(services.settings),
+            onRetry = model.user::refresh,
+            onLink = links::openUri,
+            onLogout = model::logout,
+        )
     }
 }
 
@@ -88,6 +95,7 @@ fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
 internal fun ProfileContent(
     user: LoadState<User>,
     version: String,
+    screenshotFolder: ScreenshotFolderOptions?,
     onRetry: () -> Unit,
     onLink: (String) -> Unit,
     onLogout: () -> Unit,
@@ -102,6 +110,7 @@ internal fun ProfileContent(
             .widthIn(max = contentMaxWidth),
     ) {
         Loaded(user, onRetry, Modifier.fillMaxWidth(), loading = { AccountSkeleton() }) { AccountRows(it, onLink) }
+        if (screenshotFolder != null) ScreenshotFolderRow(screenshotFolder)
         ListItem(
             onClick = { onLink(SITE_PROFILE_URL) },
             supportingContent = { Text(stringResource(R.string.profile_settings_details)) },

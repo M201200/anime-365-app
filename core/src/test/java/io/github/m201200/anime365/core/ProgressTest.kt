@@ -4,6 +4,7 @@ import io.github.m201200.anime365.core.progress.PendingWatch
 import io.github.m201200.anime365.core.progress.Progress
 import io.github.m201200.anime365.core.progress.ProgressDao
 import io.github.m201200.anime365.core.progress.SavedPosition
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -77,7 +78,7 @@ class ProgressTest {
         test.replyFile("watched")
         val update = async(start = CoroutineStart.UNDISPATCHED) { progress.listUpdates.first() }
         progress.save(1, 10, positionMs = 900_000, durationMs = 1_000_000)
-        val entry = withTimeout(5_000) { update.await() }
+        val entry = withTimeout(5.seconds) { update.await() }
         assertEquals(43686, entry.seriesId)
         assertEquals(1, entry.episodes)
         assertEquals(1, test.server.requestCount)

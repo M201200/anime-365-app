@@ -2,6 +2,7 @@ package io.github.m201200.anime365.shared.episode
 
 import android.net.Uri
 import android.os.SystemClock
+import android.util.Rational
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
@@ -19,6 +20,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import io.github.m201200.anime365.core.Video
@@ -34,6 +36,8 @@ import io.github.peerless2012.ass.media.AssHandlerConfig
 import io.github.peerless2012.ass.media.kt.buildWithAssSupport
 import io.github.peerless2012.ass.media.type.AssRenderType
 import java.io.File
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
@@ -41,7 +45,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private const val POSITION_UPDATE_MS = 500L
+private val positionUpdateInterval = 500.milliseconds
+private val resizeSettleTime = 100.milliseconds
+private const val REDRAW_SEEK_MS = 1
 private const val UPDATES_PER_SAVE = 20
 private const val RESUME_OFFER_UPDATES = 20
 private const val MIN_RESUME_MS = 10_000L
@@ -81,10 +87,13 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
     private var playsWhenReady = false
     private var loading: Job? = null
     private var updating: Job? = null
+    private var redrawing: Job? = null
 
     var state by mutableStateOf<PlayerState>(PlayerState.Idle)
         private set
     var isPlaying by mutableStateOf(false)
+        private set
+    var hasEnded by mutableStateOf(false)
         private set
     var isBuffering by mutableStateOf(false)
         private set
@@ -93,6 +102,8 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
     var durationMs by mutableLongStateOf(0)
         private set
     var resumeMs by mutableLongStateOf(0)
+        private set
+    var aspectRatio by mutableStateOf(Rational(16, 9))
         private set
     var heights by mutableStateOf(emptyList<Int>())
         private set
@@ -339,6 +350,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         heights = video?.qualities.orEmpty().map { it.height }
         height = quality.height
         isPlaying = playsWhenReady
+        hasEnded = false
         isBuffering = true
         positionMs = startPositionMs ?: 0
         player.addListener(PlaybackListener(player))
@@ -357,7 +369,9 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
             .build()
+        val loadControl = DefaultLoadControl.Builder().setBackBuffer(0, true).build()
         val builder = ExoPlayer.Builder(context)
+            .setLoadControl(loadControl)
             .setAudioAttributes(movie, true)
             .setHandleAudioBecomingNoisy(true)
         if (subtitles?.mimeType != MimeTypes.TEXT_SSA) {
@@ -365,6 +379,19 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         }
         val config = AssHandlerConfig(maxRenderPixels = MAX_SUBTITLE_PIXELS)
         return builder.buildWithAssSupport(context, AssRenderType.EFFECTS_ATLAS, config, null, sources)
+    }
+
+    private fun redrawPausedFrame(player: ExoPlayer) {
+        redrawing?.cancel()
+        if (subtitles?.mimeType != MimeTypes.TEXT_SSA) return
+        redrawing = scope.launch {
+            delay(resizeSettleTime)
+            if (!player.playWhenReady &&
+                player.playbackState == Player.STATE_READY
+            ) {
+                player.seekTo(player.currentPosition + REDRAW_SEEK_MS)
+            }
+        }
     }
 
     private fun mediaItem(url: String): MediaItem {
@@ -387,7 +414,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
             updates++
             if (updates % UPDATES_PER_SAVE == 0 && player.isPlaying) savePosition(player)
             if (resumeMs > 0 && player.isPlaying && ++offerUpdates >= RESUME_OFFER_UPDATES) dismissResume()
-            delay(POSITION_UPDATE_MS)
+            delay(positionUpdateInterval)
         }
     }
 
@@ -403,6 +430,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
     private fun close() {
         loading?.cancel()
         updating?.cancel()
+        redrawing?.cancel()
         val player = current ?: return
         savePosition(player)
         startPositionMs = player.currentPosition.takeIf { player.playbackState != Player.STATE_ENDED }
@@ -436,8 +464,16 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         override fun onEvents(source: Player, events: Player.Events) {
             if (current !== player) return
             playsWhenReady = player.playWhenReady
-            isPlaying = player.playWhenReady && player.playbackState != Player.STATE_ENDED
+            hasEnded = player.playbackState == Player.STATE_ENDED
+            isPlaying = player.playWhenReady && !hasEnded
             isBuffering = player.playbackState == Player.STATE_BUFFERING
+            val format = player.videoFormat ?: return
+            val width = (format.width * format.pixelWidthHeightRatio).roundToInt()
+            if (width > 0 && format.height > 0) aspectRatio = Rational(width, format.height)
+        }
+
+        override fun onSurfaceSizeChanged(width: Int, height: Int) {
+            if (width > 0 && current === player) redrawPausedFrame(player)
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {

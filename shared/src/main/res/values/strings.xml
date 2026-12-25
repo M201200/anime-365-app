@@ -30,6 +30,8 @@
     <string name="profile_no_premium">Подписки нет, просмотр видео недоступен</string>
     <string name="profile_extend">Продлить</string>
     <string name="profile_subscribe">Оформить</string>
+    <string name="profile_screenshots">Папка для снимков</string>
+    <string name="profile_screenshots_reset">Вернуть стандартную</string>
     <string name="profile_settings">Настройки на сайте</string>
     <string name="profile_settings_details">E-mail, пароль, аватар, синхронизация и уведомления</string>
     <string name="profile_version">Версия %1$s</string>
@@ -146,6 +148,10 @@
     <string name="player_subtitles_earlier">Субтитры раньше</string>
     <string name="player_subtitles_later">Субтитры позже</string>
     <string name="player_subtitles_failed">Не удалось загрузить субтитры</string>
+    <string name="player_screenshot">Снимок кадра</string>
+    <string name="player_screenshot_saved">Сохранено в %1$s</string>
+    <string name="player_screenshot_failed">Не удалось сохранить кадр</string>
+    <string name="player_screenshot_share">Поделиться</string>
     <string name="player_translations">Переводы</string>
     <string name="player_choose_translation">Выбрать перевод</string>
     <string name="player_quality">Качество</string>

@@ -11,9 +11,10 @@ import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.loading.Pager
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
-private const val TYPING_PAUSE_MS = 1000L
+private val typingPause = 1.seconds
 private const val SEARCH_STEP = 200
 private const val CATALOG_VIEW = "catalog"
 
@@ -57,7 +58,7 @@ class CatalogViewModel(services: AppServices, initialFilters: CatalogFilters) : 
     fun type(text: String) {
         val isChanged = text.trim() != query.trim()
         query = text
-        if (isChanged) restart { delay(TYPING_PAUSE_MS) }
+        if (isChanged) restart { delay(typingPause) }
     }
 
     fun filter(newFilters: CatalogFilters) {

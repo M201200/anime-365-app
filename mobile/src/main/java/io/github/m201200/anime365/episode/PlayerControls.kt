@@ -46,10 +46,11 @@ import androidx.compose.ui.unit.dp
 import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.playbackTime
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
 internal const val SEEK_STEP_MS = 10_000L
-private const val CONTROLS_VISIBLE_MS = 3500L
+private val controlsVisibleTime = 3.5.seconds
 
 class PlayerActions(
     val onTogglePlaying: () -> Unit,
@@ -58,6 +59,7 @@ class PlayerActions(
     val onOpenHeights: () -> Unit,
     val onHeight: (Int) -> Unit,
     val onFullscreen: () -> Unit,
+    val onScreenshot: (() -> Unit)?,
     val onPrevious: (() -> Unit)?,
     val onNext: (() -> Unit)?,
     val onShowTracks: (() -> Unit)?,
@@ -90,7 +92,7 @@ internal fun PlayerControls(
 
     LaunchedEffect(isPlaying, seekCount, draggedTo, isChoosingHeight, isAdjustingSubtitles) {
         if (isPlaying && !isChoosingHeight && !isAdjustingSubtitles) {
-            delay(CONTROLS_VISIBLE_MS)
+            delay(controlsVisibleTime)
             actions.onHide()
         }
     }
@@ -111,6 +113,11 @@ internal fun PlayerControls(
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium,
                 )
+                if (actions.onScreenshot != null) {
+                    IconButton(actions.onScreenshot) {
+                        Icon(painterResource(R.drawable.player_screenshot), stringResource(R.string.player_screenshot))
+                    }
+                }
                 if (subtitles != null) {
                     SubtitleMenu(subtitles, isAdjustingSubtitles, { isAdjustingSubtitles = it })
                 }

@@ -1,7 +1,9 @@
 package io.github.m201200.anime365.episode
 
 import android.content.pm.ActivityInfo
+import android.graphics.Rect
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,16 +51,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toAndroidRect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.Loaded
@@ -94,7 +101,9 @@ fun EpisodeScreen(
     val isSideways = isPhoneSideways()
     val canBeFullscreen =
         services.session.isSignedIn && (model.page.state == LoadState.Loading || model.translation != null)
-    val isFullscreen = canBeFullscreen && (isFullscreenChosen || isSideways)
+    val isInPictureInPicture = isInPictureInPicture()
+    var playerBounds by remember { mutableStateOf(Rect()) }
+    val isFullscreen = isInPictureInPicture || (canBeFullscreen && (isFullscreenChosen || isSideways))
     val enterFullscreen = {
         isFullscreenChosen = true
         orientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -106,10 +115,20 @@ fun EpisodeScreen(
     }
     val isTwoPane = hasTwoPanes() && !isFullscreen
     val scope = rememberCoroutineScope()
-    val pageScroll = rememberScrollState()
+    val fullPageScroll = rememberScrollState()
+    val smallWindowScroll = rememberScrollState()
+    val pageScroll = if (isInPictureInPicture) smallWindowScroll else fullPageScroll
+    val contentState = rememberSaveableStateHolder()
+    val slide = remember { Animatable(0f) }
+    val shownVideo = Triple(isFullscreen, episodeId, model.translation)
+    var lastShownVideo by remember { mutableStateOf(shownVideo) }
 
     LaunchedEffect(episodeId) { model.open(episodeId) }
-    LaunchedEffect(isFullscreen, episodeId, model.translation) { pageScroll.animateScrollTo(0) }
+    LaunchedEffect(shownVideo, isInPictureInPicture) {
+        if (isInPictureInPicture || shownVideo == lastShownVideo) return@LaunchedEffect
+        lastShownVideo = shownVideo
+        pageScroll.animateScrollTo(0)
+    }
     LaunchedEffect(canBeFullscreen) {
         if (!canBeFullscreen && isFullscreenChosen) {
             isFullscreenChosen = false
@@ -120,11 +139,12 @@ fun EpisodeScreen(
     BackHandler(isFullscreen) {
         if (pageScroll.value > 0) scope.launch { pageScroll.animateScrollTo(0) } else exitFullscreen()
     }
-    ScreenOrientation(orientation) {
+    ScreenOrientation(orientation, isInPictureInPicture) {
         if (isSideways) isFullscreenChosen = false
         orientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
-    if (isFullscreen) HiddenSystemBars()
+    if (isFullscreen && !isInPictureInPicture) HiddenSystemBars()
+    val enterPictureInPicture = rememberPictureInPicture(model.player, playerBounds)
 
     Column(
         if (isFullscreen) {
@@ -136,38 +156,70 @@ fun EpisodeScreen(
         if (!isFullscreen) EpisodeBar(page) { if (page == null) onBack() else onSeries(page.series.id) }
         Row(if (isTwoPane) Modifier.verticalScroll(pageScroll) else Modifier) {
             Column(Modifier.weight(PLAYER_PANE_SHARE)) {
-                PlayerArea(
-                    player = model.player,
-                    title = listOfNotNull(page?.series?.displayTitle, page?.episode?.episodeFull).joinToString(" · "),
-                    isGuest = !services.session.isSignedIn,
+                SlideDownBox(
+                    slide = slide,
                     isFullscreen = isFullscreen,
-                    onPlay = model::play.takeIf { model.translation != null },
-                    onFullscreen = if (isFullscreen) exitFullscreen else enterFullscreen,
-                    onPrevious = page?.previous?.let { { onOtherEpisode(it.id) } },
-                    onNext = page?.next?.let { { onOtherEpisode(it.id) } },
-                    onShowTracks = {
-                        scope.launch { pageScroll.animateScrollTo(pageScroll.viewportSize) }
-                        Unit
-                    }.takeIf { isFullscreen && page != null },
-                    modifier = Modifier.fillMaxWidth().height(playerHeight(isFullscreen, isTwoPane)),
-                )
-                if (isTwoPane) {
-                    Loaded(model.page.state, model.page::refresh, Modifier.fillMaxWidth()) {
-                        EpisodeContent(it, model.translation, model::select, onOtherEpisode)
-                    }
-                } else if (!isFullscreen) {
-                    Loaded(model.page.state, model.page::refresh, Modifier.fillMaxSize()) {
-                        EpisodeContent(
-                            page = it,
-                            selected = model.translation,
-                            onTranslation = model::select,
-                            onOtherEpisode = onOtherEpisode,
-                            menusScroll = rememberScrollState(),
-                        )
-                    }
-                } else if (page != null) {
-                    Box(Modifier.sideInsetsPadding()) {
-                        EpisodeContent(page, model.translation, model::select, onOtherEpisode)
+                    isInPictureInPicture = isInPictureInPicture,
+                    canSlide = { pageScroll.value == 0 && (isFullscreen || enterPictureInPicture != null) },
+                    onSlideDown = { slidBy ->
+                        if (isFullscreen) {
+                            exitFullscreen()
+                            false
+                        } else {
+                            enterPictureInPicture?.invoke(slidBy) ?: false
+                        }
+                    },
+                    modifier = Modifier.onGloballyPositioned {
+                        if (!isInPictureInPicture) playerBounds = it.boundsInWindow().roundToIntRect().toAndroidRect()
+                    },
+                ) {
+                    PlayerArea(
+                        player = model.player,
+                        settings = services.settings,
+                        title = listOfNotNull(page?.series?.displayTitle, page?.episode?.episodeFull)
+                            .joinToString(" · "),
+                        isGuest = !services.session.isSignedIn,
+                        isFullscreen = isFullscreen,
+                        isInPictureInPicture = isInPictureInPicture,
+                        onPlay = model::play.takeIf { model.translation != null },
+                        onFullscreen = if (isFullscreen) exitFullscreen else enterFullscreen,
+                        onPrevious = page?.previous?.let { { onOtherEpisode(it.id) } },
+                        onNext = page?.next?.let { { onOtherEpisode(it.id) } },
+                        onShowTracks = {
+                            scope.launch { pageScroll.animateScrollTo(pageScroll.viewportSize) }
+                            Unit
+                        }.takeIf { isFullscreen && page != null },
+                        modifier = Modifier.fillMaxWidth().height(playerHeight(isFullscreen, isTwoPane)),
+                    )
+                }
+                if (!isInPictureInPicture) {
+                    contentState.SaveableStateProvider(episodeId) {
+                        if (isTwoPane) {
+                            Loaded(model.page.state, model.page::refresh, Modifier.fillMaxWidth()) {
+                                EpisodeContent(
+                                    page = it,
+                                    selected = model.translation,
+                                    onTranslation = model::select,
+                                    onOtherEpisode = onOtherEpisode,
+                                    modifier = Modifier.shrinkOnSlide(slide),
+                                )
+                            }
+                        } else if (!isFullscreen) {
+                            Loaded(model.page.state, model.page::refresh, Modifier.fillMaxSize()) {
+                                EpisodeContent(
+                                    page = it,
+                                    selected = model.translation,
+                                    onTranslation = model::select,
+                                    onOtherEpisode = onOtherEpisode,
+                                    modifier = Modifier.shrinkOnSlide(slide),
+                                    menusScroll = rememberScrollState(),
+                                )
+                            }
+                        } else if (page != null) {
+                            Box(Modifier.sideInsetsPadding()) {
+                                EpisodeContent(page, model.translation, model::select, onOtherEpisode)
+                            }
+                        }
                     }
                 }
             }
@@ -220,15 +272,17 @@ internal fun EpisodeContent(
     selected: Translation?,
     onTranslation: (Translation) -> Unit,
     onOtherEpisode: (Int) -> Unit,
+    modifier: Modifier = Modifier,
     menusScroll: ScrollState? = null,
 ) {
-    Column {
+    Column(modifier) {
         NeighbourButtons(page, onOtherEpisode)
         if (page.translations.isEmpty()) {
             MessageBox(stringResource(R.string.episode_no_translations), Modifier.fillMaxWidth())
         } else {
-            val modifier = if (menusScroll == null) Modifier else Modifier.fillMaxSize().verticalScroll(menusScroll)
-            TranslationMenus(page, selected, onTranslation, modifier)
+            val menusModifier =
+                if (menusScroll == null) Modifier else Modifier.fillMaxSize().verticalScroll(menusScroll)
+            TranslationMenus(page, selected, onTranslation, menusModifier)
         }
     }
 }

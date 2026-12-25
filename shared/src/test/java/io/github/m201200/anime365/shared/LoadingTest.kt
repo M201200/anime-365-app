@@ -6,6 +6,7 @@ import io.github.m201200.anime365.core.api.PAGE_SIZE
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.loading.Loader
 import io.github.m201200.anime365.shared.loading.Pager
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.advanceTimeBy
@@ -55,7 +56,7 @@ class LoadingTest {
     @Test
     fun loaderUpdateWinsOverRunningRefresh() = runTest {
         val loader = Loader(this, {}) {
-            delay(100)
+            delay(100.milliseconds)
             1
         }
         loader.update(2)
@@ -102,7 +103,7 @@ class LoadingTest {
         var answer = listOf(1)
         val pager = Pager(this, {}, { item: Int -> item }) {
             val current = answer
-            delay(100)
+            delay(100.milliseconds)
             current
         }
         pager.restart()

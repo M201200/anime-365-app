@@ -14,6 +14,7 @@ private const val SHOWS_SUBTITLES = "shows_subtitles"
 private const val SUBTITLE_SIZE = "subtitle_size"
 private const val DEFAULT_SUBTITLE_SIZE = 100
 private const val SUBTITLE_OFFSET = "subtitle_offset_"
+private const val SCREENSHOT_FOLDER = "screenshot_folder"
 
 class Settings(context: Context) {
     private val storage = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -37,6 +38,10 @@ class Settings(context: Context) {
     var subtitleSize: Int
         get() = storage.getInt(SUBTITLE_SIZE, DEFAULT_SUBTITLE_SIZE)
         set(value) = storage.edit { putInt(SUBTITLE_SIZE, value) }
+
+    var screenshotFolder: String?
+        get() = storage.getString(SCREENSHOT_FOLDER, null)
+        set(value) = storage.edit { putString(SCREENSHOT_FOLDER, value) }
 
     fun subtitleOffset(translationId: Int): Long = storage.getLong("$SUBTITLE_OFFSET$translationId", 0)
 

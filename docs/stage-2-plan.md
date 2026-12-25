@@ -44,7 +44,8 @@ The API ignores the title when a genre filter is present. When both are set, the
 - [x] Previous and next episode with the same translation where possible
 - [x] Position saved every 10 seconds, on pause and on exit; resume; 90% rule
 - [x] Queued watched marks sent at app start
-- [ ] Picture-in-picture
+- [x] Picture-in-picture, on leaving the app or sliding the video down
+- [x] Screenshot button (Android 10 and newer), folder chosen in the profile
 - [ ] Find out why video starts slowly on the Homatics box
 
 ## Checks

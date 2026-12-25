@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.episode
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -23,31 +24,42 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import io.github.m201200.anime365.components.MessageBox
 import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.Settings
 import io.github.m201200.anime365.shared.episode.EpisodePlayer
 import io.github.m201200.anime365.shared.episode.PlayerState
 import io.github.m201200.anime365.shared.episode.VideoWithSubtitles
 import io.github.m201200.anime365.shared.playbackTime
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private val screenshotMessageTime = 4.seconds
 
 @Composable
 internal fun PlayerArea(
     player: EpisodePlayer,
+    settings: Settings,
     title: String,
     isGuest: Boolean,
     isFullscreen: Boolean,
+    isInPictureInPicture: Boolean,
     onPlay: (() -> Unit)?,
     onFullscreen: () -> Unit,
     onPrevious: (() -> Unit)?,
@@ -68,9 +80,11 @@ internal fun PlayerArea(
                 if (state is PlayerState.Ready) VideoWithSubtitles(state.player, player.subtitleSize)
                 ControlsLayer(
                     player = player,
+                    settings = settings,
                     title = title,
                     isStarted = state is PlayerState.Ready,
                     isFullscreen = isFullscreen,
+                    isInPictureInPicture = isInPictureInPicture,
                     onPlay = { onPlay?.invoke() },
                     onFullscreen = onFullscreen,
                     onPrevious = onPrevious,
@@ -137,9 +151,11 @@ internal fun SubtitlesFailure(onRetry: () -> Unit, modifier: Modifier = Modifier
 @Composable
 private fun ControlsLayer(
     player: EpisodePlayer,
+    settings: Settings,
     title: String,
     isStarted: Boolean,
     isFullscreen: Boolean,
+    isInPictureInPicture: Boolean,
     onPlay: () -> Unit,
     onFullscreen: () -> Unit,
     onPrevious: (() -> Unit)?,
@@ -148,6 +164,13 @@ private fun ControlsLayer(
 ) {
     var isShown by remember { mutableStateOf(true) }
     val toggleLabel = stringResource(R.string.player_controls)
+    var screenshot by remember { mutableStateOf<Screenshot?>(null) }
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(screenshot) {
+        delay(screenshotMessageTime)
+        screenshot = null
+    }
     LaunchedEffect(player.isPlaying) {
         if (!player.isPlaying) isShown = true
     }
@@ -171,7 +194,7 @@ private fun ControlsLayer(
             .then(if (isStarted) gestures else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        if (isShown || !isStarted) {
+        if (!isInPictureInPicture && (isShown || !isStarted)) {
             PlayerControls(
                 title = title,
                 isStarted = isStarted,
@@ -191,6 +214,14 @@ private fun ControlsLayer(
                     onOpenHeights = player::loadHeights,
                     onHeight = player::changeHeight,
                     onFullscreen = onFullscreen,
+                    onScreenshot = if (isStarted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        {
+                            val folder = settings.screenshotFolder?.toUri()
+                            scope.launch { screenshot = takeScreenshot(view, player, title, folder) }
+                        }
+                    } else {
+                        null
+                    },
                     onPrevious = onPrevious,
                     onNext = onNext,
                     onShowTracks = onShowTracks,
@@ -200,11 +231,20 @@ private fun ControlsLayer(
         } else if (player.isBuffering) {
             CircularProgressIndicator(color = Color.White)
         }
-        if (!isStarted) return@Box
+        if (!isStarted || isInPictureInPicture) return@Box
         val atBottom = Modifier
             .align(Alignment.BottomCenter)
             .then(if (isFullscreen) Modifier.safeDrawingPadding() else Modifier)
-        if (player.resumeMs > 0) {
+        val taken = screenshot
+        if (taken != null) {
+            val onShare = taken.uri?.let { uri ->
+                {
+                    player.pause()
+                    shareScreenshot(view.context, uri)
+                }
+            }
+            ScreenshotMessage(taken.folder, onShare, atBottom.padding(start = 16.dp, end = 16.dp, bottom = 40.dp))
+        } else if (player.resumeMs > 0) {
             ResumeOffer(player.resumeMs, player::resume, player::dismissResume, atBottom.padding(bottom = 40.dp))
         } else if (isShown && player.haveSubtitlesFailed && player.showsSubtitles) {
             SubtitlesFailure(player::retrySubtitles, atBottom.padding(bottom = 48.dp))
