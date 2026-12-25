@@ -78,7 +78,7 @@ The timings are tuned on the box.
 
 ## Part C: the rest
 
-Everything here is built and checked on the TV, except the connection errors, which were checked on an emulator.
+Everything here is built and checked on the TV, including the connection errors. Losing the connection in the middle of a video has not been checked there.
 
 - [x] Каталог: grid of posters, title search, loading further pages
 - [x] Filters in a panel on the right: genres and types with include and exclude, seasons, years, rating, list status, airing, available

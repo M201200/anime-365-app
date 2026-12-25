@@ -144,6 +144,17 @@ class RulesTest {
     }
 
     @Test
+    fun linksToTheSamePageAreShownOnce() {
+        val page = Link("AniList", "https://example.com/anime/15")
+        val otherPages = listOf(
+            Link("AniList", "https://example.com/anime/154"),
+            Link("Blog", "https://example.com/anime/15/blog"),
+        )
+        val repeated = Link("anilist", "https://example.com/anime/15/Name")
+        assertEquals(otherPages + page, Series(1, links = listOf(repeated) + otherPages + page).webLinks)
+    }
+
+    @Test
     fun pageOpensOnTheMainDomain() {
         val series = Series(1, url = "https://smotret-anime.co/catalog/name-1")
         assertEquals("https://smotret-anime.com/catalog/name-1", series.pageUrl)

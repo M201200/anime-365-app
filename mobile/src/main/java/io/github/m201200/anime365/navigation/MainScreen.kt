@@ -54,6 +54,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.ui.defaultPopTransitionSpec
 import io.github.m201200.anime365.catalog.CatalogScreen
+import io.github.m201200.anime365.components.SystemButtonsBackground
 import io.github.m201200.anime365.components.hasSideRail
 import io.github.m201200.anime365.components.isTabletSize
 import io.github.m201200.anime365.components.sideInsetsPadding
@@ -110,13 +111,21 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
         predictivePopTransitionSpec = { fadeBack() },
     ) { route ->
         if (route is EpisodeRoute) {
-            NavEntry(route, EPISODE_ENTRY) { RouteScreen(it, services, navigator) }
+            NavEntry(route, EPISODE_ENTRY) {
+                Box {
+                    RouteScreen(it, services, navigator)
+                    SystemButtonsBackground()
+                }
+            }
         } else {
             NavEntry(route) {
                 if (it == TabsRoute) {
                     TabsScreen(services.session.isSignedIn, navigator, tabEntries, onLogin)
                 } else {
-                    Box(Modifier.sideInsetsPadding()) { RouteScreen(it, services, navigator) }
+                    Box(Modifier.sideInsetsPadding()) {
+                        RouteScreen(it, services, navigator)
+                        SystemButtonsBackground()
+                    }
                 }
             }
         }

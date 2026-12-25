@@ -35,9 +35,14 @@ val Series.otherTitles: List<String>
         .distinct() - setOf(displayTitle, originalTitle)
 
 val Series.webLinks: List<Link>
-    get() = links.map { Link(it.title.trim(), it.url.trim()) }
-        .filter { it.title.isNotEmpty() && it.url.startsWith("http") }
-        .distinctBy { it.url }
+    get() {
+        val unique = links.map { Link(it.title.trim(), it.url.trim()) }
+            .filter { it.title.isNotEmpty() && it.url.startsWith("http") }
+            .distinctBy { it.url }
+        return unique.filterNot { link ->
+            unique.any { it.title.equals(link.title, ignoreCase = true) && link.url.startsWith("${it.url}/") }
+        }
+    }
 
 val Series.pageUrl: String?
     get() = url.substringAfter("/catalog/", "").takeIf { it.isNotEmpty() }?.let { "${SITE_URL}catalog/$it" }
