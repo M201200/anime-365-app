@@ -36,6 +36,7 @@ import io.github.m201200.anime365.home.RecentCard
 import io.github.m201200.anime365.home.SectionPage
 import io.github.m201200.anime365.list.GuestListScreen
 import io.github.m201200.anime365.list.ListContent
+import io.github.m201200.anime365.login.BrowserLoginDialog
 import io.github.m201200.anime365.login.LoginContent
 import io.github.m201200.anime365.navigation.Tab
 import io.github.m201200.anime365.navigation.TabsBar
@@ -50,6 +51,7 @@ import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.loading.LoadState
+import io.github.m201200.anime365.shared.login.BrowserLoginState
 import io.github.m201200.anime365.shared.uploadDate
 
 private const val PHONE_SIDEWAYS = "spec:width=832dp,height=384dp,dpi=320"
@@ -64,7 +66,13 @@ private fun PreviewTheme(content: @Composable () -> Unit) {
 @Preview(locale = "ru")
 @Composable
 private fun LoginPreview() = PreviewTheme {
-    LoginContent(isBusy = false, error = R.string.login_failed, onLogin = { _, _ -> }, onGuest = {})
+    LoginContent(isBusy = false, error = null, onLogin = { _, _ -> }, onBrowser = {}, onGuest = {})
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun BrowserLoginPreview() = PreviewTheme {
+    BrowserLoginDialog(BrowserLoginState.Waiting("", "012345"), {}, {}, {})
 }
 
 @Preview(locale = "ru")

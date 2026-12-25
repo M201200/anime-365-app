@@ -17,6 +17,7 @@ site API -> core (Catalog, UserList, Account) -> view model in shared -> screen 
 
 - `MobileApp` creates one `AppServices`, which holds `AnimeCore` and `Session`. Screens receive it as a parameter. There is no dependency injection library.
 - `Session.isSignedIn` decides whether the login screen or the main screen is shown. "Войти без авторизации" opens the main screen without an account: `MainActivity` keeps that choice, and screens hide or replace what needs an account.
+- "Войти через браузер" on the phone and "Войти по QR-коду" on the TV sign in without a password. `BrowserLogin` in `core` uses the QR login of the site, which is not in the API docs: it opens a guest session with its own cookies, asks for a confirmation link and a code, and once the user confirms them in a browser, exchanges the session for a token at `/api/accessToken`. The cookies live only in memory. `BrowserLoginViewModel` checks for the confirmation every 3 seconds while the app is on screen and at once when the user returns to it, and stops when the code expires. The email and password form is hidden behind "Войти по паролю".
 - `core` reports every failure as `ApiException` with an `ApiErrorKind`. `errorText` turns it into a Russian message.
 
 ## Loading

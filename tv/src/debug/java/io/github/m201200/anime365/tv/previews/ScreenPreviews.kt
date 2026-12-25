@@ -1,6 +1,8 @@
 package io.github.m201200.anime365.tv.previews
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.ModalNavigationDrawer
@@ -16,11 +18,13 @@ import io.github.m201200.anime365.core.api.WatchNextItem
 import io.github.m201200.anime365.core.api.genres
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.loading.LoadState
+import io.github.m201200.anime365.shared.login.BrowserLoginState
 import io.github.m201200.anime365.tv.TvTheme
 import io.github.m201200.anime365.tv.catalog.CatalogContent
 import io.github.m201200.anime365.tv.components.SkeletonGrid
 import io.github.m201200.anime365.tv.home.HomeContent
 import io.github.m201200.anime365.tv.login.LoginContent
+import io.github.m201200.anime365.tv.login.QrLoginContent
 import io.github.m201200.anime365.tv.navigation.Menu
 import io.github.m201200.anime365.tv.navigation.Page
 import io.github.m201200.anime365.tv.profile.ProfileContent
@@ -68,7 +72,14 @@ private val series = ongoing.last().copy(
 @Preview(device = TV_SCREEN)
 @Composable
 private fun LoginPreview() = TvTheme {
-    LoginContent(isBusy = false, error = R.string.login_failed, onLogin = { _, _ -> }, onGuest = {})
+    LoginContent(isBusy = false, error = null, onLogin = { _, _ -> }, onQr = {}, onGuest = {})
+}
+
+@Preview(device = TV_SCREEN)
+@Composable
+private fun QrLoginPreview() = TvTheme {
+    val url = "https://smotret-anime.com/qrLogin/confirm?" + "example-".repeat(8)
+    QrLoginContent(BrowserLoginState.Waiting(url, "012345"), remember { FocusRequester() }, {}, {})
 }
 
 @Preview(device = TV_SCREEN)

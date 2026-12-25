@@ -31,6 +31,22 @@ class AccountTest {
     }
 
     @Test
+    fun tokenLoginStoresTokenWithItsUser() = runBlocking {
+        test.replyFile("user")
+        test.account.loginWithToken(TEST_TOKEN)
+        assertEquals(TEST_TOKEN, test.request().url.queryParameter("access_token"))
+        assertEquals(TEST_TOKEN, test.account.token())
+        assertEquals(1, test.account.userId)
+    }
+
+    @Test
+    fun rejectedTokenIsNotStored() {
+        test.replyFile("guest")
+        assertThrows(ApiException::class.java) { runBlocking { test.account.loginWithToken(TEST_TOKEN) } }
+        assertNull(test.tokens.read())
+    }
+
+    @Test
     fun olderTokenGetsItsUserOnce() = runBlocking {
         assertNull(test.account.userId)
         test.tokens.write(TEST_TOKEN)

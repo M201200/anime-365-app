@@ -25,9 +25,12 @@ class Session(private val core: AnimeCore, private val settings: Settings, priva
 
     suspend fun login(email: String, password: String) {
         core.account.login(email, password)
-        claimUnowned()
-        isSignedIn = true
-        scope.launch { core.progress.sendPending() }
+        start()
+    }
+
+    suspend fun loginWithToken(token: String) {
+        core.account.loginWithToken(token)
+        start()
     }
 
     suspend fun verify() {
@@ -41,6 +44,12 @@ class Session(private val core: AnimeCore, private val settings: Settings, priva
     fun logout() {
         core.account.logout()
         isSignedIn = false
+    }
+
+    private suspend fun start() {
+        claimUnowned()
+        isSignedIn = true
+        scope.launch { core.progress.sendPending() }
     }
 
     private suspend fun claimUnowned() {

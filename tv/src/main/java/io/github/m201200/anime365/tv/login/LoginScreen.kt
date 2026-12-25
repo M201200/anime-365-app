@@ -1,7 +1,9 @@
 package io.github.m201200.anime365.tv.login
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,10 +45,13 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.Session
+import io.github.m201200.anime365.shared.login.BrowserLoginState
 import io.github.m201200.anime365.shared.login.LoginViewModel
+import io.github.m201200.anime365.shared.login.browserLoginModel
 import io.github.m201200.anime365.tv.components.InputField
 import io.github.m201200.anime365.tv.components.MainButton
 import io.github.m201200.anime365.tv.components.PlainButton
+import io.github.m201200.anime365.tv.components.Spinner
 import io.github.m201200.anime365.tv.components.ghostButtonColors
 
 private val loginWidth = 380.dp
@@ -55,7 +61,13 @@ private enum class Typing { NONE, EMAIL, PASSWORD }
 @Composable
 fun LoginScreen(session: Session, onGuest: () -> Unit) {
     val model = viewModel { LoginViewModel(session) }
-    LoginContent(model.isBusy, model.error, model::login, onGuest)
+    val browserLogin = browserLoginModel(session)
+    if (browserLogin.state == BrowserLoginState.SigningIn) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Spinner() }
+        return
+    }
+    LoginContent(model.isBusy, model.error, model::login, browserLogin::start, onGuest)
+    browserLogin.state?.let { QrLoginDialog(it, browserLogin::start, browserLogin::stop) }
 }
 
 @Composable
@@ -63,19 +75,23 @@ internal fun LoginContent(
     isBusy: Boolean,
     error: Int?,
     onLogin: (email: String, password: String) -> Unit,
+    onQr: () -> Unit,
     onGuest: () -> Unit,
 ) {
     val email = rememberTextFieldState()
     val password = remember { TextFieldState() }
     val isFilled = email.text.isNotBlank() && password.text.isNotEmpty()
     val submit = { onLogin(email.text.toString(), password.text.toString()) }
+    var isPasswordShown by rememberSaveable { mutableStateOf(false) }
+    val qrFocus = remember { FocusRequester() }
     val emailFocus = remember { FocusRequester() }
     val passwordFocus = remember { FocusRequester() }
     var typing by remember { mutableStateOf(Typing.NONE) }
     val textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
     val cursor = SolidColor(MaterialTheme.colorScheme.primary)
     val widthModifier = Modifier.width(loginWidth)
-    LaunchedEffect(Unit) { emailFocus.requestFocus() }
+    LaunchedEffect(isPasswordShown) { (if (isPasswordShown) emailFocus else qrFocus).requestFocus() }
+    BackHandler(isPasswordShown) { isPasswordShown = false }
 
     Column(
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -88,68 +104,77 @@ internal fun LoginContent(
             Modifier.padding(bottom = 12.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        InputField(
-            label = stringResource(R.string.login_email),
-            isTyping = typing == Typing.EMAIL,
-            onTypingChange = { isTyping ->
-                if (isTyping) {
-                    typing = Typing.EMAIL
-                } else if (typing == Typing.EMAIL) {
-                    typing = Typing.NONE
-                }
-            },
-            frameModifier = widthModifier,
-        ) { modifier, decorator ->
-            BasicTextField(
-                email,
-                modifier.focusRequester(emailFocus).semantics { contentType = ContentType.EmailAddress },
-                textStyle = textStyle,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Next,
-                    showKeyboardOnFocus = typing == Typing.EMAIL,
-                ),
-                onKeyboardAction = {
-                    typing = Typing.PASSWORD
-                    passwordFocus.requestFocus()
-                },
-                lineLimits = TextFieldLineLimits.SingleLine,
-                cursorBrush = cursor,
-                decorator = decorator,
-            )
+        MainButton(onQr, widthModifier.focusRequester(qrFocus), enabled = !isBusy) {
+            Text(stringResource(R.string.login_qr), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         }
-        InputField(
-            label = stringResource(R.string.login_password),
-            isTyping = typing == Typing.PASSWORD,
-            onTypingChange = { isTyping ->
-                if (isTyping) {
-                    typing = Typing.PASSWORD
-                } else if (typing == Typing.PASSWORD) {
-                    typing = Typing.NONE
-                }
-            },
-            frameModifier = widthModifier,
-        ) { modifier, decorator ->
-            BasicSecureTextField(
-                password,
-                modifier.focusRequester(passwordFocus).semantics { contentType = ContentType.Password },
-                textStyle = textStyle,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done,
-                    showKeyboardOnFocus = typing == Typing.PASSWORD,
-                ),
-                onKeyboardAction = { hideKeyboard ->
-                    hideKeyboard()
-                    if (isFilled) submit()
+        if (isPasswordShown) {
+            InputField(
+                label = stringResource(R.string.login_email),
+                isTyping = typing == Typing.EMAIL,
+                onTypingChange = { isTyping ->
+                    if (isTyping) {
+                        typing = Typing.EMAIL
+                    } else if (typing == Typing.EMAIL) {
+                        typing = Typing.NONE
+                    }
                 },
-                cursorBrush = cursor,
-                decorator = decorator,
-            )
-        }
-        if (error != null) Text(stringResource(error), color = MaterialTheme.colorScheme.error)
-        MainButton(submit, widthModifier, enabled = isFilled && !isBusy) {
-            Text(stringResource(R.string.login_action), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                frameModifier = widthModifier,
+            ) { modifier, decorator ->
+                BasicTextField(
+                    email,
+                    modifier.focusRequester(emailFocus).semantics { contentType = ContentType.EmailAddress },
+                    textStyle = textStyle,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Next,
+                        showKeyboardOnFocus = typing == Typing.EMAIL,
+                    ),
+                    onKeyboardAction = {
+                        typing = Typing.PASSWORD
+                        passwordFocus.requestFocus()
+                    },
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    cursorBrush = cursor,
+                    decorator = decorator,
+                )
+            }
+            InputField(
+                label = stringResource(R.string.login_password),
+                isTyping = typing == Typing.PASSWORD,
+                onTypingChange = { isTyping ->
+                    if (isTyping) {
+                        typing = Typing.PASSWORD
+                    } else if (typing == Typing.PASSWORD) {
+                        typing = Typing.NONE
+                    }
+                },
+                frameModifier = widthModifier,
+            ) { modifier, decorator ->
+                BasicSecureTextField(
+                    password,
+                    modifier.focusRequester(passwordFocus).semantics { contentType = ContentType.Password },
+                    textStyle = textStyle,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                        showKeyboardOnFocus = typing == Typing.PASSWORD,
+                    ),
+                    onKeyboardAction = { hideKeyboard ->
+                        hideKeyboard()
+                        if (isFilled) submit()
+                    },
+                    cursorBrush = cursor,
+                    decorator = decorator,
+                )
+            }
+            if (error != null) Text(stringResource(error), color = MaterialTheme.colorScheme.error)
+            MainButton(submit, widthModifier, enabled = isFilled && !isBusy) {
+                Text(stringResource(R.string.login_action), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            }
+        } else {
+            PlainButton({ isPasswordShown = true }, widthModifier) {
+                Text(stringResource(R.string.login_by_password), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            }
         }
         PlainButton(onGuest, widthModifier, enabled = !isBusy, colors = ghostButtonColors()) {
             Text(stringResource(R.string.login_guest), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)

@@ -19,6 +19,15 @@
     <string name="login_action">Войти</string>
     <string name="login_guest">Войти без авторизации</string>
     <string name="login_failed">Неверный e-mail или пароль</string>
+    <string name="login_by_password">Войти по паролю</string>
+    <string name="login_browser">Войти через браузер</string>
+    <string name="login_browser_title">Вход через браузер</string>
+    <string name="login_browser_hint">В браузере появится этот же код. Подтвердите там вход и вернитесь в приложение.</string>
+    <string name="login_browser_open">Открыть браузер</string>
+    <string name="login_qr">Войти по QR-коду</string>
+    <string name="login_qr_hint">Отсканируйте код телефоном, на котором вы вошли на сайт. Сверьте цифры и подтвердите вход.</string>
+    <string name="login_code_expired">Код больше не действует</string>
+    <string name="login_code_new">Получить новый код</string>
 
     <string name="profile">Профиль</string>
     <string name="profile_id">ID: %1$d</string>

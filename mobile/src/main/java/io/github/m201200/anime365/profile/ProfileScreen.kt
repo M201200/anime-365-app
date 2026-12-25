@@ -39,9 +39,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.Loaded
+import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.components.hasSideRail
 import io.github.m201200.anime365.core.api.User
@@ -147,9 +149,18 @@ internal fun ProfileContent(
 private fun LogoutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { PlainButton(onConfirm) { Text(stringResource(R.string.logout)) } },
-        dismissButton = { PlainButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
-        title = { Text(stringResource(R.string.logout_question)) },
+        modifier = Modifier.widthIn(max = 400.dp),
+        title = {
+            Text(stringResource(R.string.logout_question), Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        },
+        confirmButton = {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                MainButton(onConfirm, Modifier.fillMaxWidth()) { Text(stringResource(R.string.logout)) }
+                PlainButton(onDismiss, Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        },
     )
 }
 
