@@ -83,6 +83,7 @@ fun HomeScreen(
             onToggleView = model::toggleView,
             onRetry = model::refresh,
             onAccount = if (isGuest) onLogin else onProfile,
+            onUpdate = services.updates.takeIf { it.available != null }?.let { it::open },
             onDownloads = onDownloads.takeUnless { isGuest },
             hasDownloads = downloads.orEmpty().any { it.download.status == DownloadStatus.DONE },
             onSeries = onSeries,
@@ -107,6 +108,7 @@ internal fun HomeContent(
     onToggleView: (HomeSection) -> Unit,
     onRetry: () -> Unit,
     onAccount: () -> Unit,
+    onUpdate: (() -> Unit)?,
     onDownloads: (() -> Unit)?,
     hasDownloads: Boolean,
     onSeries: (Int) -> Unit,
@@ -124,6 +126,15 @@ internal fun HomeContent(
                     Image(painterResource(R.drawable.logo), stringResource(R.string.app_name), Modifier.height(28.dp))
                 },
                 actions = {
+                    if (onUpdate != null) {
+                        IconButton(onUpdate) {
+                            Icon(
+                                painterResource(R.drawable.update),
+                                stringResource(R.string.update_available),
+                                tint = Palette.accent,
+                            )
+                        }
+                    }
                     if (onDownloads != null) {
                         IconButton(onDownloads) {
                             Icon(painterResource(R.drawable.download), stringResource(R.string.downloads))

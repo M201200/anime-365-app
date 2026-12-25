@@ -20,10 +20,6 @@ fun subscriptionText(user: User): String {
 }
 
 @Composable
-fun appInfoText(version: String): String =
-    "${stringResource(R.string.profile_version, version)} · ${stringResource(R.string.unofficial)}"
-
-@Composable
 private fun periodText(period: Period): String = listOfNotNull(
     period.years.takeIf { it > 0 }?.let { stringResource(R.string.period_years, it) },
     period.months.takeIf { it > 0 }?.let { stringResource(R.string.period_months, it) },

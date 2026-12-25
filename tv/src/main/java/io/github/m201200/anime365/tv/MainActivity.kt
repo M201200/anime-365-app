@@ -16,12 +16,12 @@ import io.github.m201200.anime365.tv.login.LoginScreen
 import io.github.m201200.anime365.tv.navigation.MainScreen
 
 class MainActivity : ComponentActivity() {
+    private val services by lazy { (application as TvApp).services }
     private val idleWatch = IdleWatch()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val services = (application as TvApp).services
         setContent {
             TvTheme {
                 var isGuest by rememberSaveable { mutableStateOf(false) }
@@ -35,6 +35,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        services.updates.checkDaily()
     }
 
     override fun onUserInteraction() {

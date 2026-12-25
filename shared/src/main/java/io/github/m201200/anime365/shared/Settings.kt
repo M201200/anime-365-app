@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import io.github.m201200.anime365.core.auth.Account
 import io.github.m201200.anime365.core.auth.UNKNOWN_USER_ID
+import io.github.m201200.anime365.core.updates.AppUpdate
 
 private const val COLLAPSED_HOME_SECTIONS = "collapsed_home_sections"
 private const val SHOWN_AS_CARDS = "shown_as_cards_"
@@ -24,6 +25,8 @@ private const val DIMMING_MINUTES = "dimming_minutes"
 private const val DEFAULT_DIMMING_MINUTES = 5
 private const val DIMMING_PERCENT = "dimming_percent"
 private const val DEFAULT_DIMMING_PERCENT = 60
+private const val UPDATE_CHECKED_AT = "update_checked_at"
+private const val FOUND_UPDATE = "found_update"
 
 class Settings(context: Context, private val account: Account) {
     private val storage = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -67,6 +70,14 @@ class Settings(context: Context, private val account: Account) {
     var dimmingPercent: Int
         get() = storage.getInt(DIMMING_PERCENT, DEFAULT_DIMMING_PERCENT)
         set(value) = storage.edit { putInt(DIMMING_PERCENT, value) }
+
+    var updateCheckedAt: Long
+        get() = storage.getLong(UPDATE_CHECKED_AT, 0)
+        set(value) = storage.edit { putLong(UPDATE_CHECKED_AT, value) }
+
+    var foundUpdate: AppUpdate?
+        get() = storage.getString(FOUND_UPDATE, null)?.let(AppUpdate::fromJson)
+        set(value) = storage.edit { putString(FOUND_UPDATE, value?.toJson()) }
 
     fun subtitleOffset(translationId: Int): Long = storage.getLong("$SUBTITLE_OFFSET$translationId", 0)
 

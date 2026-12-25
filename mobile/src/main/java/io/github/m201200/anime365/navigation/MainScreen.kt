@@ -77,6 +77,7 @@ import io.github.m201200.anime365.series.SeriesScreen
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.updates.UpdateDialog
 
 private val fadeBack = defaultPopTransitionSpec<NavKey>()
 private const val EPISODE_ENTRY = "episode"
@@ -140,7 +141,7 @@ fun MainScreen(
         } else {
             NavEntry(route) {
                 if (it == TabsRoute) {
-                    TabsScreen(services.session.isSignedIn, navigator, tabEntries, onLogin)
+                    TabsScreen(services, navigator, tabEntries, onLogin)
                 } else {
                     Box(Modifier.sideInsetsPadding()) {
                         RouteScreen(it, services, homeOwner, navigator)
@@ -150,15 +151,17 @@ fun MainScreen(
             }
         }
     }
+    UpdateDialog(services)
 }
 
 @Composable
 private fun TabsScreen(
-    isSignedIn: Boolean,
+    services: AppServices,
     navigator: Navigator,
     entries: Map<Tab, List<NavEntry<NavKey>>>,
     onLogin: () -> Unit,
 ) {
+    val isSignedIn = services.session.isSignedIn
     val hasRail = hasSideRail()
     val railInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     Scaffold(
@@ -173,6 +176,7 @@ private fun TabsScreen(
                     isSignedIn = isSignedIn,
                     onSelect = navigator::select,
                     onAccount = if (isSignedIn) ({ navigator.open(ProfileRoute) }) else onLogin,
+                    onUpdate = services.updates.takeIf { it.available != null }?.let { it::open },
                     onDownloads = if (isSignedIn) ({ navigator.open(DownloadsRoute) }) else null,
                     insets = railInsets.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
                 )
@@ -196,6 +200,7 @@ internal fun TabsRail(
     isSignedIn: Boolean,
     onSelect: (Tab) -> Unit,
     onAccount: () -> Unit,
+    onUpdate: (() -> Unit)?,
     onDownloads: (() -> Unit)?,
     insets: WindowInsets = WindowInsets(0),
 ) {
@@ -219,6 +224,18 @@ internal fun TabsRail(
                 )
             }
             Spacer(Modifier.weight(1f))
+            if (onUpdate != null && isTabletSize()) {
+                NavigationRailItem(
+                    selected = false,
+                    onClick = onUpdate,
+                    icon = { Icon(painterResource(R.drawable.update), contentDescription = null) },
+                    label = { Text(stringResource(R.string.update_action)) },
+                    colors = NavigationRailItemDefaults.colors(
+                        indicatorColor = Color.Transparent,
+                        unselectedIconColor = Palette.accent,
+                    ),
+                )
+            }
             if (onDownloads != null) {
                 NavigationRailItem(
                     selected = false,

@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         services.downloads.resumeRunning()
+        services.updates.checkDaily()
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -45,6 +45,7 @@ import io.github.m201200.anime365.tv.list.ListScreen
 import io.github.m201200.anime365.tv.profile.ProfileScreen
 import io.github.m201200.anime365.tv.series.SeriesScreen
 import io.github.m201200.anime365.tv.series.screenSide
+import io.github.m201200.anime365.tv.updates.UpdateDialog
 import kotlinx.coroutines.launch
 
 private const val EPISODE_ENTRY = "episode"
@@ -171,6 +172,8 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
         )
     }
 
+    UpdateDialog(services.updates)
+
     if (openedEntry != null) {
         Box(Modifier.fillMaxSize().focusRequester(openedFocus).focusGroup()) { openedEntry.Content() }
         return
@@ -189,6 +192,7 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
                 onEnter = { choose(focusedPage) },
                 onClose = { enter(page) },
                 onClick = ::choose,
+                onUpdate = services.updates.takeIf { it.available != null }?.let { it::open },
             )
         },
     ) {

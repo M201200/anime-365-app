@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val appVersion = providers.gradleProperty("appVersion").get()
+val releaseKeyFile = providers.environmentVariable("RELEASE_KEY_FILE").orNull
+val releaseKeyPassword = providers.environmentVariable("RELEASE_KEY_PASSWORD").orNull
+
 android {
     namespace = "io.github.m201200.anime365.tv"
     compileSdk {
@@ -16,12 +20,27 @@ android {
         applicationId = "io.github.m201200.anime365.tv"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersion.split('.').let { (major, minor) -> major.toInt() * 1000 + minor.toInt() }
+        versionName = appVersion
+    }
+
+    signingConfigs {
+        if (releaseKeyFile != null) {
+            create("release") {
+                storeFile = file(releaseKeyFile)
+                storePassword = releaseKeyPassword
+                keyAlias = "anime365"
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
             }

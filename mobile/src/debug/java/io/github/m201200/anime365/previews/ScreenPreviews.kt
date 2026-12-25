@@ -24,6 +24,7 @@ import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.core.downloads.DownloadStatus
+import io.github.m201200.anime365.core.updates.AppUpdate
 import io.github.m201200.anime365.downloads.DownloadActions
 import io.github.m201200.anime365.downloads.DownloadAllContent
 import io.github.m201200.anime365.downloads.DownloadChoice
@@ -69,7 +70,9 @@ import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.login.BrowserLoginState
+import io.github.m201200.anime365.shared.updates.UpdateStage
 import io.github.m201200.anime365.shared.uploadDate
+import io.github.m201200.anime365.updates.UpdateDialogContent
 
 private const val PHONE_SIDEWAYS = "spec:width=832dp,height=384dp,dpi=320"
 private const val TABLET_UPRIGHT = "spec:width=800dp,height=1280dp,dpi=240"
@@ -106,6 +109,7 @@ private fun HomePreview() = PreviewTheme {
         onToggleView = {},
         onRetry = {},
         onAccount = {},
+        onUpdate = {},
         onDownloads = {},
         hasDownloads = true,
         onSeries = {},
@@ -129,7 +133,7 @@ private annotation class WidePreviews
 @Composable
 private fun HomeWidePreview() = PreviewTheme {
     Row {
-        TabsRail(Tab.HOME, isSignedIn = true, onSelect = {}, onAccount = {}, onDownloads = {})
+        TabsRail(Tab.HOME, isSignedIn = true, onSelect = {}, onAccount = {}, onUpdate = {}, onDownloads = {})
         HomePreview()
     }
 }
@@ -138,7 +142,7 @@ private fun HomeWidePreview() = PreviewTheme {
 @Composable
 private fun CatalogWidePreview() = PreviewTheme {
     Row {
-        TabsRail(Tab.CATALOG, isSignedIn = true, onSelect = {}, onAccount = {}, onDownloads = {})
+        TabsRail(Tab.CATALOG, isSignedIn = true, onSelect = {}, onAccount = {}, onUpdate = {}, onDownloads = {})
         CatalogSample(isCards = true)
     }
 }
@@ -147,7 +151,7 @@ private fun CatalogWidePreview() = PreviewTheme {
 @Composable
 private fun ListWidePreview() = PreviewTheme {
     Row {
-        TabsRail(Tab.LIST, isSignedIn = false, onSelect = {}, onAccount = {}, onDownloads = {})
+        TabsRail(Tab.LIST, isSignedIn = false, onSelect = {}, onAccount = {}, onUpdate = {}, onDownloads = {})
         ListPreview()
     }
 }
@@ -182,6 +186,7 @@ private fun HomeProblemsPreview() = PreviewTheme {
         onToggleView = {},
         onRetry = {},
         onAccount = {},
+        onUpdate = {},
         onDownloads = {},
         hasDownloads = true,
         onSeries = {},
@@ -206,6 +211,7 @@ private fun HomeLoadingPreview() = PreviewTheme {
         onToggleView = {},
         onRetry = {},
         onAccount = {},
+        onUpdate = {},
         onDownloads = {},
         hasDownloads = true,
         onSeries = {},
@@ -477,6 +483,8 @@ private fun ProfileSample(user: LoadState<User>) {
     ProfileContent(
         user = user,
         version = "1.0",
+        versionDetails = stringResource(R.string.update_check),
+        onVersion = {},
         downloadFolder = FolderOptions(stringResource(R.string.profile_downloads_default), {}, null),
         isWifiOnly = true,
         onWifiOnly = {},
@@ -546,3 +554,16 @@ private fun DownloadAllPreview() = PreviewTheme {
 @WidePreviews
 @Composable
 private fun DownloadAllWidePreview() = DownloadAllPreview()
+
+@Preview(locale = "ru")
+@Composable
+private fun UpdatePreview() = PreviewTheme {
+    UpdateDialogContent(
+        AppUpdate("1.1", "- Обновления внутри приложения\n- Исправлены мелкие ошибки", "", 20_000_000),
+        UpdateStage.Offer,
+        downloadedBytes = 0,
+        isBlocked = false,
+        onInstall = {},
+        onClose = {},
+    )
+}

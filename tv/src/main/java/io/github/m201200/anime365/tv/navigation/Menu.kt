@@ -23,7 +23,9 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -83,8 +85,10 @@ internal fun NavigationDrawerScope.Menu(
     onEnter: () -> Unit,
     onClose: () -> Unit,
     onClick: (Page) -> Unit,
+    onUpdate: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    var isUpdateFocused by remember { mutableStateOf(false) }
     val focusRequesters = remember { Page.entries.associateWith { FocusRequester() } }
     val itemModifier = { page: Page ->
         Modifier
@@ -110,7 +114,7 @@ internal fun NavigationDrawerScope.Menu(
             .padding(horizontal = menuPadding, vertical = screenEdge)
             .onPreviewKeyEvent { event ->
                 val action = when (event.key) {
-                    Key.DirectionRight -> onEnter
+                    Key.DirectionRight -> onUpdate.takeIf { isUpdateFocused } ?: onEnter
                     Key.DirectionLeft -> onClose
                     else -> return@onPreviewKeyEvent false
                 }
@@ -157,6 +161,22 @@ internal fun NavigationDrawerScope.Menu(
             }
         }
         Separator(width)
+        if (onUpdate != null) {
+            MenuItem(
+                icon = painterResource(SharedR.drawable.update),
+                iconSize = 20.dp,
+                title = stringResource(SharedR.string.update_action),
+                textStyle = MaterialTheme.typography.titleSmall,
+                isSelected = false,
+                containerColor = Color.Transparent,
+                contentColor = Palette.accent,
+                onClick = onUpdate,
+                modifier = Modifier
+                    .onFocusChanged { isUpdateFocused = it.isFocused }
+                    .width(width)
+                    .height(40.dp),
+            )
+        }
         TopItem(Page.ACCOUNT, width, selected == Page.ACCOUNT, isSignedIn, onClick, itemModifier(Page.ACCOUNT))
     }
 }

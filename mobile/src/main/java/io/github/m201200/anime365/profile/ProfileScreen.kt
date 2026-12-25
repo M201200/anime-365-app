@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -62,9 +61,9 @@ import io.github.m201200.anime365.shared.profile.ProfileViewModel
 import io.github.m201200.anime365.shared.profile.SITE_PROFILE_URL
 import io.github.m201200.anime365.shared.profile.SITE_SUBSCRIPTION_URL
 import io.github.m201200.anime365.shared.profile.SOURCE_CODE
-import io.github.m201200.anime365.shared.profile.appInfoText
 import io.github.m201200.anime365.shared.profile.subscriptionText
 import io.github.m201200.anime365.shared.rememberPulse
+import io.github.m201200.anime365.shared.updates.versionDetails
 
 private val contentMaxWidth = 600.dp
 
@@ -74,13 +73,6 @@ fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
     val model = viewModel { ProfileViewModel(services) }
     val isWifiOnly by services.downloads.isWifiOnly.collectAsStateWithLifecycle()
     val links = LocalUriHandler.current
-    val context = LocalContext.current
-    val version = remember {
-        context.packageManager
-            .getPackageInfo(context.packageName, 0)
-            .versionName
-            .orEmpty()
-    }
 
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TopAppBar(
@@ -97,7 +89,9 @@ fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
         )
         ProfileContent(
             user = model.user.state,
-            version = version,
+            version = services.updates.version,
+            versionDetails = versionDetails(services.updates),
+            onVersion = services.updates::openOrCheck,
             screenshotFolder = screenshotFolderOptions(services),
             downloadFolder = downloadFolderOptions(services),
             isWifiOnly = isWifiOnly,
@@ -113,6 +107,8 @@ fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
 internal fun ProfileContent(
     user: LoadState<User>,
     version: String,
+    versionDetails: String,
+    onVersion: () -> Unit,
     screenshotFolder: FolderOptions?,
     downloadFolder: FolderOptions,
     isWifiOnly: Boolean,
@@ -155,10 +151,13 @@ internal fun ProfileContent(
             trailingContent = { ExternalLinkIcon() },
             verticalAlignment = Alignment.CenterVertically,
         ) { Text(stringResource(R.string.profile_source_code)) }
+        ListItem(onClick = onVersion, supportingContent = { Text(versionDetails) }) {
+            Text(stringResource(R.string.profile_version, version))
+        }
         HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         ListItem(onClick = { isLoggingOut = true }) { Text(stringResource(R.string.logout)) }
         Text(
-            appInfoText(version),
+            stringResource(R.string.unofficial),
             Modifier.padding(16.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,

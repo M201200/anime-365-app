@@ -1,6 +1,5 @@
 package io.github.m201200.anime365.tv.profile
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -44,9 +42,9 @@ import io.github.m201200.anime365.shared.profile.ProfileViewModel
 import io.github.m201200.anime365.shared.profile.SITE_PROFILE_URL
 import io.github.m201200.anime365.shared.profile.SITE_SUBSCRIPTION_URL
 import io.github.m201200.anime365.shared.profile.SOURCE_CODE
-import io.github.m201200.anime365.shared.profile.appInfoText
 import io.github.m201200.anime365.shared.profile.subscriptionText
 import io.github.m201200.anime365.shared.rememberPulse
+import io.github.m201200.anime365.shared.updates.versionDetails
 import io.github.m201200.anime365.tv.components.ConfirmDialog
 import io.github.m201200.anime365.tv.components.Loaded
 import io.github.m201200.anime365.tv.components.contentStart
@@ -61,20 +59,15 @@ private val rowInset = 16.dp
 @Composable
 fun ProfileScreen(services: AppServices) {
     val model = viewModel { ProfileViewModel(services) }
-    val context = LocalContext.current
-    val version = remember {
-        context.packageManager
-            .getPackageInfo(context.packageName, 0)
-            .versionName
-            .orEmpty()
-    }
     val settings = services.settings
     var dimmingMinutes by remember { mutableIntStateOf(settings.dimmingMinutes) }
     var dimmingPercent by remember { mutableIntStateOf(settings.dimmingPercent) }
     var isDimmingOpen by rememberSaveable { mutableStateOf(false) }
     ProfileContent(
         user = model.user.state,
-        version = version,
+        version = services.updates.version,
+        versionDetails = versionDetails(services.updates),
+        onVersion = services.updates::openOrCheck,
         dimming = dimmingText(dimmingMinutes, dimmingPercent),
         onRetry = model.user::refresh,
         onLink = linkOpener(),
@@ -102,6 +95,8 @@ fun ProfileScreen(services: AppServices) {
 internal fun ProfileContent(
     user: LoadState<User>,
     version: String,
+    versionDetails: String,
+    onVersion: () -> Unit,
     dimming: String,
     onRetry: () -> Unit,
     onLink: (String) -> Unit,
@@ -119,19 +114,20 @@ internal fun ProfileContent(
         Arrangement.spacedBy(4.dp),
     ) {
         Loaded(user, onRetry, loading = { AccountSkeleton() }, errorMargin) { AccountRows(it, onLink) }
-        ProfileRow(R.string.dimming, onDimming, details = { Text(dimming) })
+        ProfileRow(stringResource(R.string.dimming), onDimming, details = { Text(dimming) })
         ProfileRow(
-            title = R.string.profile_settings,
+            title = stringResource(R.string.profile_settings),
             onClick = { onLink(SITE_PROFILE_URL) },
             details = { Text(stringResource(R.string.profile_settings_details)) },
             trailing = { ExternalLinkIcon() },
         )
         ProfileRow(
-            title = R.string.profile_source_code,
+            title = stringResource(R.string.profile_source_code),
             onClick = { onLink("https://$SOURCE_CODE") },
             details = { Text(SOURCE_CODE) },
             trailing = { ExternalLinkIcon() },
         )
+        ProfileRow(stringResource(R.string.profile_version, version), onVersion, details = { Text(versionDetails) })
         Spacer(
             Modifier
                 .padding(horizontal = rowInset, vertical = 8.dp)
@@ -139,9 +135,9 @@ internal fun ProfileContent(
                 .height(1.dp)
                 .background(Palette.dimOutline),
         )
-        ProfileRow(R.string.logout, onClick = { isLoggingOut = true })
+        ProfileRow(stringResource(R.string.logout), onClick = { isLoggingOut = true })
         Text(
-            appInfoText(version),
+            stringResource(R.string.unofficial),
             Modifier.padding(horizontal = rowInset, vertical = 12.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
@@ -172,7 +168,7 @@ private fun AccountRows(user: User, onLink: (String) -> Unit) {
             )
         }
         ProfileRow(
-            title = R.string.profile_subscription,
+            title = stringResource(R.string.profile_subscription),
             onClick = { onLink(SITE_SUBSCRIPTION_URL) },
             details = { Text(subscriptionText(user)) },
             trailing = {
@@ -200,7 +196,7 @@ private fun AccountSkeleton() {
             TextSkeleton(MaterialTheme.typography.bodyMedium, Modifier.size(80.dp, 16.dp))
         }
         ProfileRow(
-            title = R.string.profile_subscription,
+            title = stringResource(R.string.profile_subscription),
             onClick = {},
             details = { TextSkeleton(MaterialTheme.typography.bodySmall, Modifier.size(280.dp, 14.dp)) },
         )
@@ -218,7 +214,7 @@ private fun AccountHeader(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun ProfileRow(
-    @StringRes title: Int,
+    title: String,
     onClick: () -> Unit,
     details: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -226,7 +222,7 @@ private fun ProfileRow(
     ListItem(
         selected = false,
         onClick = onClick,
-        headlineContent = { Text(stringResource(title)) },
+        headlineContent = { Text(title) },
         supportingContent = details,
         trailingContent = trailing,
         shape = ListItemDefaults.shape(MaterialTheme.shapes.small),

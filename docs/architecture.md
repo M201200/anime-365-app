@@ -4,10 +4,10 @@
 
 | Module | Contents | Depends on |
 |---|---|---|
-| `core` | API client, login, list, watching progress. No UI. | |
+| `core` | API client, login, list, watching progress, downloads, releases on GitHub. No UI. | |
 | `shared` | View models, Russian texts and everything else both apps need | `core` |
 | `mobile` | Phone screens, navigation and theme | `shared` |
-| `tv` | TV screens, navigation and theme (in progress, see [stage-3-plan.md](stage-3-plan.md)) | `shared` |
+| `tv` | TV screens, navigation and theme | `shared` |
 
 ## How data reaches the screen
 
@@ -65,9 +65,7 @@ The phone app shows them with `Loaded` and `PagerStatus` from `components/Loadin
 
 ## Where to find a feature
 
-Each feature has a folder with the same name in `shared` and `mobile`:
-
-Screens of the TV app are in the same folders of `tv`.
+Each feature has a folder with the same name in `shared` and `mobile`. Screens of the TV app are in the same folders of `tv`.
 
 | Feature | View model | Screen |
 |---|---|---|
@@ -79,8 +77,18 @@ Screens of the TV app are in the same folders of `tv`.
 | Episode page | `shared/episode/EpisodeViewModel.kt` | `mobile/episode/EpisodeScreen.kt` |
 | My list | `shared/list/ListViewModel.kt` | `mobile/list/ListScreen.kt` |
 | Downloads (phone only) | `shared/downloads/Downloads.kt`, `DownloadAllViewModel.kt` | `mobile/downloads/DownloadsScreen.kt`, `DownloadAllScreen.kt` |
+| Updates | `shared/updates/Updates.kt` | `mobile/updates/UpdateDialog.kt` |
 
 A screen file has two parts: `HomeScreen` connects the view model, and `HomeContent` draws the values it is given. Previews use the second part with the sample data in `mobile/src/debug`, so they work without the network.
+
+## Updates
+
+Both apps update themselves from GitHub Releases; [releasing.md](releasing.md) tells how to publish a version.
+
+- `Releases` in `core` asks GitHub for the latest release and takes the APK of this app from it. The APK is downloaded with the same `FileTransfer` as episodes, so an interrupted download continues.
+- `Updates` belongs to `AppServices` and holds the found version and the stage of the dialog, so both survive a rotation. `checkDaily` runs when the app opens and asks at most once a day; without internet it tries again at the next start. The found version is stored in `Settings`.
+- `UpdateInstaller` hands the APK to `PackageInstaller`. Android 12 and newer usually ask only the first time, when the user has to allow installs from this app; older versions ask every time. Play Protect may ask on its own about a build it has not seen. `UpdateDialog` opens the question of Android, so it appears only while the app is on screen. A successful install closes the app.
+- An APK that Android refuses is deleted, so "Повторить" downloads it again.
 
 ## Common changes
 

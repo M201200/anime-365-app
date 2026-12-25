@@ -16,9 +16,11 @@ import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.core.api.WatchNextItem
 import io.github.m201200.anime365.core.api.genres
+import io.github.m201200.anime365.core.updates.AppUpdate
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.login.BrowserLoginState
+import io.github.m201200.anime365.shared.updates.UpdateStage
 import io.github.m201200.anime365.tv.TvTheme
 import io.github.m201200.anime365.tv.catalog.CatalogContent
 import io.github.m201200.anime365.tv.components.SkeletonGrid
@@ -32,6 +34,7 @@ import io.github.m201200.anime365.tv.series.ListCard
 import io.github.m201200.anime365.tv.series.SeriesContent
 import io.github.m201200.anime365.tv.series.SeriesSkeleton
 import io.github.m201200.anime365.tv.series.WatchButton
+import io.github.m201200.anime365.tv.updates.UpdateContent
 
 private const val TV_SCREEN = "spec:width=960dp,height=540dp,dpi=320"
 
@@ -137,6 +140,8 @@ private fun ProfilePreview() = TvTheme {
     ProfileContent(
         LoadState.Ready(User(id = 1, name = "Луффи", isPremium = true, premiumUntil = "2027-03-01 00:00:00")),
         version = "1.0",
+        versionDetails = "Проверить обновления",
+        onVersion = {},
         dimming = "Через 5 мин. без нажатий, на 60%",
         onRetry = {},
         onLink = {},
@@ -155,6 +160,8 @@ private fun ProfileLoadingPreview() = TvTheme {
     ProfileContent(
         LoadState.Loading,
         version = "1.0",
+        versionDetails = "Проверить обновления",
+        onVersion = {},
         dimming = "Через 5 мин. без нажатий, на 60%",
         onRetry = {},
         onLink = {},
@@ -189,7 +196,28 @@ private fun MenuPreview(state: DrawerValue) = TvTheme {
                 onEnter = {},
                 onClose = {},
                 onClick = {},
+                onUpdate = {},
             )
         },
     ) {}
+}
+
+@Preview(device = TV_SCREEN)
+@Composable
+private fun UpdatePreview() = UpdateSample(UpdateStage.Offer)
+
+@Preview(device = TV_SCREEN)
+@Composable
+private fun UpdateDownloadPreview() = UpdateSample(UpdateStage.Downloading)
+
+@Composable
+private fun UpdateSample(stage: UpdateStage) = TvTheme {
+    UpdateContent(
+        AppUpdate("1.1", "- Обновления внутри приложения\n- Исправлены мелкие ошибки", "", 20_000_000),
+        stage,
+        downloadedBytes = 8_000_000,
+        focus = remember { FocusRequester() },
+        onInstall = {},
+        onClose = {},
+    )
 }

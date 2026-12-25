@@ -6,6 +6,8 @@ import io.github.m201200.anime365.shared.AppServices
 
 class MobileApp : Application() {
     val services by lazy {
-        AppServices(this).apply { downloads.onQueued = { startDownloads(this@MobileApp, downloads) } }
+        AppServices(this, "anime-365-mobile.apk").apply {
+            downloads.onQueued = { startDownloads(this@MobileApp, downloads) }
+        }
     }
 }

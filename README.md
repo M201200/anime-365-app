@@ -4,12 +4,17 @@
 
 An unofficial Android client for [Anime 365](https://smotret-anime.com), not affiliated with the site. The interface is in Russian. There is one app for phones and tablets and another for Android TV.
 
-**Status:** in development.
+- **Both apps:** new episodes and ongoing anime, catalog with filters, your list, video with subtitles, sign-in without a password, updates from inside the app
+- **Phone and tablet:** episode downloads, picture-in-picture, screenshots of the video
+- **TV:** control with the remote alone, screen dimming
 
-- **Phone and tablet:** browsing, catalog filters, list editing and video playback with subtitles work
-- **TV:** sign-in, the menu and the home screen work; the other screens and the player are [in progress](docs/stage-3-plan.md)
+## Install
 
-## Requirements
+Download the APK from the [latest release](https://github.com/M201200/anime-365-app/releases/latest) and open it on the device: `anime-365-mobile.apk` for a phone or tablet, `anime-365-tv.apk` for Android TV. Android 8.0 or newer is required, and an Anime 365 subscription to watch video.
+
+Android asks to allow installing apps from this source, and Play Protect may offer to scan the app, also when it updates; "Install without scanning" is under "More details". The app finds new versions itself and offers them with a green arrow button.
+
+## Requirements for building
 
 - Android Studio with JDK 25 (the version it bundles works)
 - Android SDK Platform 37.1
@@ -24,7 +29,7 @@ Open the folder in Android Studio, choose the `mobile` or `tv` configuration and
 ./gradlew assembleDebug
 ```
 
-The APKs appear in `mobile/build/outputs/apk/debug/` and `tv/build/outputs/apk/debug/`.
+The APKs appear in `mobile/build/outputs/apk/debug/` and `tv/build/outputs/apk/debug/`. Debug builds are installed beside the released app and do not update themselves.
 
 ## Before you push
 
@@ -44,8 +49,9 @@ Keep tokens out of the code. `local.properties` is ignored by Git and is a safe 
 ## Documentation
 
 - [Architecture](docs/architecture.md): where things are and how to add a screen
+- [Releasing](docs/releasing.md): how to publish a version and what the signing key needs
 - [Design](docs/v1-design.md): scope, API notes and decisions
 
 ## Licence
 
-[MIT](LICENSE). The genre icons and the TV menu icons are [Material Design Icons](https://github.com/Templarian/MaterialDesign) by Pictogrammers, some of them combined or changed, under [Apache 2.0](licenses/apache-2.0.txt). The player icons are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the same licence.
+[MIT](LICENSE). The genre icons, the TV menu icons and the update icon are [Material Design Icons](https://github.com/Templarian/MaterialDesign) by Pictogrammers, some of them combined or changed, under [Apache 2.0](licenses/apache-2.0.txt). The player icons are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the same licence.
