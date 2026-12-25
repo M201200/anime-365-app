@@ -111,7 +111,7 @@
     <string name="tab_list">Мой список</string>
 
     <string name="home_watch_next">Серии к просмотру</string>
-    <string name="home_watch_next_empty">Добавьте аниме в список, и новые серии появятся здесь</string>
+    <string name="home_watch_next_empty">Смотреть пока нечего. Здесь появятся новые серии аниме из вашего списка</string>
     <string name="home_watch_next_episode">%1$s (%2$s)</string>
     <string name="home_ongoing">Новые онгоинги</string>
     <string name="home_recent">Новые серии</string>

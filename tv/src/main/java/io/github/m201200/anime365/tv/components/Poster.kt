@@ -6,6 +6,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -80,35 +83,37 @@ fun PosterCard(
         scale = ClickableSurfaceDefaults.scale(focusedScale = FOCUSED_CARD_SCALE),
         border = ClickableSurfaceDefaults.border(focusedBorder = focusBorder),
     ) {
-        AsyncImage(posterUrl, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        Column(
-            Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .background(textShade)
-                .padding(start = 8.dp, top = 32.dp, end = 8.dp, bottom = 8.dp),
-            Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                title,
-                if (isFocused) Modifier.basicMarquee() else Modifier,
-                color = Palette.text,
-                fontWeight = FontWeight.SemiBold,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            listOf(AnnotatedString(originalTitle), facts, AnnotatedString(dateText))
-                .filter { it.isNotEmpty() }
-                .forEach { line ->
-                    Text(
-                        line,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+        Box(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
+            AsyncImage(posterUrl, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Column(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .background(textShade)
+                    .padding(start = 8.dp, top = 32.dp, end = 8.dp, bottom = 8.dp),
+                Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    title,
+                    if (isFocused) Modifier.basicMarquee() else Modifier,
+                    color = Palette.text,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                listOf(AnnotatedString(originalTitle), facts, AnnotatedString(dateText))
+                    .filter { it.isNotEmpty() }
+                    .forEach { line ->
+                        Text(
+                            line,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+            }
         }
     }
 }
