@@ -1,25 +1,36 @@
 package io.github.m201200.anime365.tv.profile
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.tv.material3.Icon
+import androidx.tv.material3.ListItem
+import androidx.tv.material3.ListItemDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.github.m201200.anime365.core.api.User
@@ -28,20 +39,20 @@ import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.TextSkeleton
 import io.github.m201200.anime365.shared.loading.LoadState
-import io.github.m201200.anime365.shared.premiumEndDate
-import io.github.m201200.anime365.shared.premiumLeft
 import io.github.m201200.anime365.shared.profile.ProfileViewModel
-import io.github.m201200.anime365.shared.profile.periodText
+import io.github.m201200.anime365.shared.profile.SITE_PROFILE_URL
+import io.github.m201200.anime365.shared.profile.SITE_SUBSCRIPTION_URL
+import io.github.m201200.anime365.shared.profile.SOURCE_CODE
+import io.github.m201200.anime365.shared.profile.appInfoText
+import io.github.m201200.anime365.shared.profile.subscriptionText
 import io.github.m201200.anime365.shared.rememberPulse
-import io.github.m201200.anime365.tv.components.FocusableBox
+import io.github.m201200.anime365.tv.components.ConfirmDialog
 import io.github.m201200.anime365.tv.components.Loaded
-import io.github.m201200.anime365.tv.components.PlainButton
-import io.github.m201200.anime365.tv.components.SectionTitle
 import io.github.m201200.anime365.tv.components.contentStart
-import io.github.m201200.anime365.tv.components.ghostButtonColors
-import java.time.LocalDate
+import io.github.m201200.anime365.tv.components.linkOpener
 
-private val profileWidth = 480.dp
+private val profileWidth = 440.dp
+private val rowInset = 16.dp
 
 @Composable
 fun ProfileScreen(services: AppServices) {
@@ -53,93 +64,142 @@ fun ProfileScreen(services: AppServices) {
             .versionName
             .orEmpty()
     }
-    ProfileContent(model.user.state, version, model.user::refresh, model::logout)
+    ProfileContent(model.user.state, version, model.user::refresh, linkOpener(), model::logout)
 }
 
 @Composable
-internal fun ProfileContent(user: LoadState<User>, version: String, onRetry: () -> Unit, onLogout: () -> Unit) {
+internal fun ProfileContent(
+    user: LoadState<User>,
+    version: String,
+    onRetry: () -> Unit,
+    onLink: (String) -> Unit,
+    onLogout: () -> Unit,
+) {
+    var isLoggingOut by rememberSaveable { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxSize().padding(start = contentStart, top = 24.dp).width(profileWidth),
-        Arrangement.spacedBy(16.dp),
+        Modifier
+            .fillMaxSize()
+            .padding(start = contentStart, top = 24.dp)
+            .wrapContentWidth(Alignment.Start)
+            .width(profileWidth),
+        Arrangement.spacedBy(4.dp),
     ) {
-        SectionTitle(rememberVectorPainter(Icons.Default.Person), stringResource(R.string.profile))
-        Loaded(user, onRetry, loading = { AccountSkeleton() }) { AccountCard(it) }
-        Column(
-            Modifier.width(profileWidth).background(Palette.card, MaterialTheme.shapes.medium).padding(16.dp),
-        ) {
-            Block(
-                title = R.string.profile_about,
-                text = stringResource(R.string.profile_version, version),
-                details = stringResource(R.string.unofficial),
-            )
-        }
-        PlainButton(
-            onLogout,
-            colors = ghostButtonColors(),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.border),
-        ) { Text(stringResource(R.string.logout)) }
-    }
-}
-
-@Composable
-private fun AccountCard(user: User) {
-    val timeLeft = user.premiumLeft(LocalDate.now())?.let { periodText(it) }.orEmpty()
-    FocusableBox(Modifier.width(profileWidth).background(Palette.card, MaterialTheme.shapes.small)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(16.dp)) {
-            Block(R.string.profile_account, user.name, stringResource(R.string.profile_id, user.id))
-            Block(
-                title = R.string.profile_subscription,
-                text = if (user.isPremium) {
-                    stringResource(R.string.profile_premium, user.premiumEndDate)
-                } else {
-                    stringResource(R.string.profile_no_premium)
-                },
-                details = if (user.isPremium && timeLeft.isNotEmpty()) {
-                    stringResource(R.string.profile_premium_left, timeLeft)
-                } else {
-                    null
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun Block(@StringRes title: Int, text: String, details: String?) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            stringResource(title),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleSmall,
+        Loaded(user, onRetry, loading = { AccountSkeleton() }) { AccountRows(it, onLink) }
+        ProfileRow(
+            title = R.string.profile_settings,
+            onClick = { onLink(SITE_PROFILE_URL) },
+            details = { Text(stringResource(R.string.profile_settings_details)) },
+            trailing = { ExternalLinkIcon() },
         )
-        Text(text, style = MaterialTheme.typography.bodyLarge)
-        if (details != null) {
+        ProfileRow(
+            title = R.string.profile_source_code,
+            onClick = { onLink("https://$SOURCE_CODE") },
+            details = { Text(SOURCE_CODE) },
+            trailing = { ExternalLinkIcon() },
+        )
+        Spacer(
+            Modifier
+                .padding(horizontal = rowInset, vertical = 8.dp)
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(Palette.dimOutline),
+        )
+        ProfileRow(R.string.logout, onClick = { isLoggingOut = true })
+        Text(
+            appInfoText(version),
+            Modifier.padding(horizontal = rowInset, vertical = 12.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+    if (isLoggingOut) {
+        ConfirmDialog(
+            question = R.string.logout_question,
+            action = R.string.logout,
+            onConfirm = {
+                isLoggingOut = false
+                onLogout()
+            },
+            onDismiss = { isLoggingOut = false },
+        )
+    }
+}
+
+@Composable
+private fun AccountRows(user: User, onLink: (String) -> Unit) {
+    Column {
+        AccountHeader {
+            Text(user.name, style = MaterialTheme.typography.headlineSmall)
             Text(
-                details,
+                stringResource(R.string.profile_id, user.id),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
+        ProfileRow(
+            title = R.string.profile_subscription,
+            onClick = { onLink(SITE_SUBSCRIPTION_URL) },
+            details = { Text(subscriptionText(user)) },
+            trailing = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(if (user.isPremium) R.string.profile_extend else R.string.profile_subscribe),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    ExternalLinkIcon()
+                }
+            },
+        )
     }
 }
 
 @Composable
 private fun AccountSkeleton() {
     val pulse = rememberPulse()
-    FocusableBox(
-        Modifier
-            .graphicsLayer { alpha = pulse.value }
-            .width(profileWidth)
-            .background(Palette.card, MaterialTheme.shapes.small),
-    ) {
-        Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
-            repeat(2) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    TextSkeleton(MaterialTheme.typography.titleSmall, Modifier.width(88.dp))
-                    TextSkeleton(MaterialTheme.typography.bodyLarge, Modifier.width(200.dp))
-                    TextSkeleton(MaterialTheme.typography.bodySmall, Modifier.width(120.dp))
-                }
-            }
+    Column(Modifier.graphicsLayer { alpha = pulse.value }) {
+        AccountHeader {
+            TextSkeleton(MaterialTheme.typography.headlineSmall, Modifier.size(160.dp, 29.dp))
+            TextSkeleton(MaterialTheme.typography.bodyMedium, Modifier.size(80.dp, 16.dp))
         }
+        ProfileRow(
+            title = R.string.profile_subscription,
+            onClick = {},
+            details = { TextSkeleton(MaterialTheme.typography.bodySmall, Modifier.size(280.dp, 14.dp)) },
+        )
     }
+}
+
+@Composable
+private fun AccountHeader(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.padding(start = rowInset, end = rowInset, bottom = 16.dp),
+        Arrangement.spacedBy(4.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun ProfileRow(
+    @StringRes title: Int,
+    onClick: () -> Unit,
+    details: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    ListItem(
+        selected = false,
+        onClick = onClick,
+        headlineContent = { Text(stringResource(title)) },
+        supportingContent = details,
+        trailingContent = trailing,
+        shape = ListItemDefaults.shape(MaterialTheme.shapes.small),
+        scale = ListItemDefaults.scale(focusedScale = 1f),
+    )
+}
+
+@Composable
+private fun ExternalLinkIcon() {
+    Icon(painterResource(R.drawable.external_link), contentDescription = null, Modifier.size(18.dp))
 }

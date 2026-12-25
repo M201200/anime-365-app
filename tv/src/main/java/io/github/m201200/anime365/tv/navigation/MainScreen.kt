@@ -36,6 +36,7 @@ import io.github.m201200.anime365.core.seasonFilters
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.tv.catalog.CatalogScreen
+import io.github.m201200.anime365.tv.components.ConfirmDialog
 import io.github.m201200.anime365.tv.components.MessageWithButton
 import io.github.m201200.anime365.tv.components.contentStart
 import io.github.m201200.anime365.tv.episode.EpisodeScreen
@@ -161,7 +162,14 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
             else -> openMenu()
         }
     }
-    if (isExiting) ExitDialog(onExit = { activity?.finish() }, onDismiss = { isExiting = false })
+    if (isExiting) {
+        ConfirmDialog(
+            question = R.string.exit_question,
+            action = R.string.exit,
+            onConfirm = { activity?.finish() },
+            onDismiss = { isExiting = false },
+        )
+    }
 
     if (openedEntry != null) {
         Box(Modifier.fillMaxSize().focusRequester(openedFocus).focusGroup()) { openedEntry.Content() }

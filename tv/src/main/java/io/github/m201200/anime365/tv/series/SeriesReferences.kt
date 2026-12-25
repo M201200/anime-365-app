@@ -1,6 +1,5 @@
 package io.github.m201200.anime365.tv.series
 
-import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,8 +21,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -49,6 +46,7 @@ import io.github.m201200.anime365.tv.components.PanelRow
 import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.SidePanel
 import io.github.m201200.anime365.tv.components.ghostButtonColors
+import io.github.m201200.anime365.tv.components.linkOpener
 
 private const val TITLES_LINES = 8
 internal val referenceInset = 12.dp
@@ -56,19 +54,10 @@ internal val referenceButtonHeight = 36.dp
 
 @Composable
 internal fun SeriesReferences(series: Series, modifier: Modifier) {
-    val context = LocalContext.current
-    val browser = LocalUriHandler.current
+    val open = linkOpener()
     val pageUrl = series.pageUrl
     val webLinks = series.webLinks
     var isLinksPanelOpen by rememberSaveable { mutableStateOf(false) }
-
-    fun open(url: String) {
-        try {
-            browser.openUri(url)
-        } catch (_: IllegalArgumentException) {
-            Toast.makeText(context, url, Toast.LENGTH_LONG).show()
-        }
-    }
 
     Column(modifier, Arrangement.spacedBy(12.dp)) {
         Column {

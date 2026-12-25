@@ -85,7 +85,7 @@ Everything here is built and checked on the TV, except the connection errors, wh
 - [x] Genre and season from the anime page open the catalog with that filter
 - [x] Мой список: statuses in the menu, grid of posters without an edit button
 - [x] List editor in a panel on the right of the anime page: status, episodes, score, comment, removal
-- [x] Профиль: name, ID, subscription, app version, logout
+- [x] Профиль: name, ID, subscription, app version, logout, links to the subscription, the site settings and the source code
 
 ## Later
 

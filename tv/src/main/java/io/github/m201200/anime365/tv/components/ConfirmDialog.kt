@@ -1,5 +1,6 @@
-package io.github.m201200.anime365.tv.navigation
+package io.github.m201200.anime365.tv.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,25 +20,28 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
-import io.github.m201200.anime365.tv.components.MainButton
-import io.github.m201200.anime365.tv.components.PlainButton
 
 @Composable
-fun ExitDialog(onExit: () -> Unit, onDismiss: () -> Unit) {
-    val exitFocus = remember { FocusRequester() }
+fun ConfirmDialog(
+    @StringRes question: Int,
+    @StringRes action: Int,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val confirmFocus = remember { FocusRequester() }
     Dialog(onDismiss) {
         Surface(
             shape = MaterialTheme.shapes.large,
             colors = SurfaceDefaults.colors(containerColor = Palette.raised, contentColor = Palette.text),
         ) {
             Column(Modifier.padding(24.dp), Arrangement.spacedBy(24.dp)) {
-                Text(stringResource(R.string.exit_question), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(question), style = MaterialTheme.typography.titleLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    MainButton(onExit, Modifier.focusRequester(exitFocus)) { Text(stringResource(R.string.exit)) }
-                    PlainButton(onDismiss) { Text(stringResource(R.string.exit_cancel)) }
+                    MainButton(onConfirm, Modifier.focusRequester(confirmFocus)) { Text(stringResource(action)) }
+                    PlainButton(onDismiss) { Text(stringResource(R.string.cancel)) }
                 }
             }
         }
-        LaunchedEffect(Unit) { exitFocus.requestFocus() }
+        LaunchedEffect(Unit) { confirmFocus.requestFocus() }
     }
 }
