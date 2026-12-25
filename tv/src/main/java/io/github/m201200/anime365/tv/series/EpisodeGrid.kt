@@ -36,7 +36,7 @@ private const val EPISODE_TITLE_ALPHA = 0.75f
 internal const val EPISODE_COLUMNS = 3
 internal val episodeHeight = 64.dp
 internal val episodeSpacing = 8.dp
-private val panelPadding = 16.dp
+internal val panelPadding = 16.dp
 
 internal fun LazyListScope.episodeGrid(
     episodes: List<Episode>,
@@ -82,7 +82,7 @@ internal fun LazyListScope.episodeGrid(
 }
 
 @Composable
-private fun EpisodePanel(isStart: Boolean = false, isEnd: Boolean = false, content: @Composable () -> Unit) {
+internal fun EpisodePanel(isStart: Boolean = false, isEnd: Boolean = false, content: @Composable () -> Unit) {
     val rounded = MaterialTheme.shapes.medium
     val straight = CornerSize(0.dp)
     val shape = rounded.copy(

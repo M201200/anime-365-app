@@ -51,7 +51,7 @@ import io.github.m201200.anime365.tv.components.SidePanel
 import io.github.m201200.anime365.tv.components.ghostButtonColors
 
 private const val TITLES_LINES = 8
-private val referenceInset = 12.dp
+internal val referenceInset = 12.dp
 internal val referenceButtonHeight = 36.dp
 
 @Composable

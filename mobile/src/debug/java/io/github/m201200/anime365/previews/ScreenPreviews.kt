@@ -23,6 +23,7 @@ import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.episode.EpisodeContent
 import io.github.m201200.anime365.episode.EpisodeSideContent
+import io.github.m201200.anime365.episode.EpisodeSideSkeleton
 import io.github.m201200.anime365.episode.PlayerActions
 import io.github.m201200.anime365.episode.PlayerControls
 import io.github.m201200.anime365.episode.ResumeOffer
@@ -240,6 +241,10 @@ private fun EpisodeSidePreview() = PreviewTheme {
         ListEntryCard(sampleEntries[1], episodeTotal = 12) {}
     }
 }
+
+@Preview(locale = "ru", widthDp = 384, heightDp = 700)
+@Composable
+private fun EpisodeSideLoadingPreview() = PreviewTheme { EpisodeSideSkeleton(hasListEntry = true) }
 
 @Preview(locale = "ru")
 @Composable

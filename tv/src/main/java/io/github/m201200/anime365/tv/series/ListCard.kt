@@ -27,11 +27,11 @@ import androidx.tv.material3.Text
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.rememberPulse
 import io.github.m201200.anime365.shared.statusText
 import io.github.m201200.anime365.shared.withColoredStars
 import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.icon
-import io.github.m201200.anime365.tv.components.rememberPulse
 
 @Composable
 internal fun ListCard(

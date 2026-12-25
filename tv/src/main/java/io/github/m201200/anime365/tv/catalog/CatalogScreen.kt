@@ -57,6 +57,7 @@ import io.github.m201200.anime365.shared.catalog.CatalogViewModel
 import io.github.m201200.anime365.shared.catalog.activeFilters
 import io.github.m201200.anime365.shared.errorText
 import io.github.m201200.anime365.shared.loading.LoadState
+import io.github.m201200.anime365.shared.rememberPulse
 import io.github.m201200.anime365.tv.components.CardGrid
 import io.github.m201200.anime365.tv.components.GRID_COLUMNS
 import io.github.m201200.anime365.tv.components.InputFrame
@@ -67,11 +68,10 @@ import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.PosterCardSkeleton
 import io.github.m201200.anime365.tv.components.SectionTitle
 import io.github.m201200.anime365.tv.components.SeriesPosterCard
-import io.github.m201200.anime365.tv.components.SkeletonRow
+import io.github.m201200.anime365.tv.components.SkeletonGrid
 import io.github.m201200.anime365.tv.components.contentEnd
 import io.github.m201200.anime365.tv.components.contentStart
 import io.github.m201200.anime365.tv.components.ghostButtonColors
-import io.github.m201200.anime365.tv.components.rememberPulse
 
 private const val CARDS_LEFT_TO_LOAD_MORE = GRID_COLUMNS * 2
 private val controlHeight = 40.dp
@@ -139,7 +139,7 @@ internal fun CatalogContent(
         Loaded(
             state,
             onRetry,
-            loading = { SkeletonRow() },
+            loading = { SkeletonGrid() },
             modifier = Modifier.weight(1f).focusRequester(resultsFocus),
         ) { found ->
             val messageModifier = Modifier.padding(start = contentStart, top = 8.dp)
@@ -272,7 +272,7 @@ private fun ResultGrid(
     onSeries: (Int) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
-    val pulse = rememberPulse()
+    val pulse = if (isLoading) rememberPulse() else null
     var focusedCard by remember { mutableIntStateOf(0) }
     val isNearEnd = focusedCard >= series.size - CARDS_LEFT_TO_LOAD_MORE
 
@@ -286,7 +286,7 @@ private fun ResultGrid(
         items = series,
         onFocus = { focusedCard = it },
         footer = {
-            if (isLoading) {
+            if (pulse != null) {
                 items(GRID_COLUMNS) {
                     PosterCardSkeleton(
                         isFocusable = false,

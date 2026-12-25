@@ -2,11 +2,13 @@ package io.github.m201200.anime365.list
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -27,27 +29,30 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.m201200.anime365.components.EpisodeCardSkeleton
 import io.github.m201200.anime365.components.Loaded
 import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.components.MessageBox
 import io.github.m201200.anime365.components.Poster
+import io.github.m201200.anime365.components.RowCardSkeleton
 import io.github.m201200.anime365.components.episodePosterWidth
 import io.github.m201200.anime365.components.hasSideRail
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.TextSkeleton
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.list.ListViewModel
 import io.github.m201200.anime365.shared.list.listEntryDetails
 import io.github.m201200.anime365.shared.loading.LoadState
+import io.github.m201200.anime365.shared.rememberPulse
 import io.github.m201200.anime365.shared.statusText
 import io.github.m201200.anime365.shared.withColoredStars
 
@@ -126,21 +131,36 @@ internal fun ListContent(
                 )
             }
         }
-        Loaded(entries, onRetry, Modifier.fillMaxSize(), loading = { ListSkeleton() }) { loaded ->
+        Loaded(entries, onRetry, Modifier.fillMaxSize(), loading = {
+            ListSkeleton(hasTitle = selected == null)
+        }) { loaded ->
             key(selected) { ListRows(selected, loaded, episodeTotals, onSeries) }
         }
     }
 }
 
 @Composable
-private fun ListSkeleton() {
+private fun ListSkeleton(hasTitle: Boolean) {
+    val pulse = rememberPulse()
     LazyVerticalGrid(
         columns,
-        Modifier.fillMaxSize(),
+        Modifier.graphicsLayer { alpha = pulse.value }.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 8.dp),
         userScrollEnabled = false,
     ) {
-        items(SKELETON_ROWS) { EpisodeCardSkeleton(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+        if (hasTitle) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
+                    TextSkeleton(MaterialTheme.typography.titleLarge, Modifier.width(120.dp))
+                }
+            }
+        }
+        items(SKELETON_ROWS) {
+            RowCardSkeleton(episodePosterWidth, Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                TextSkeleton(MaterialTheme.typography.bodyLarge, Modifier.fillMaxWidth(0.8f))
+                TextSkeleton(MaterialTheme.typography.bodySmall, Modifier.fillMaxWidth(0.5f))
+            }
+        }
     }
 }
 

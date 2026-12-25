@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -36,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -45,7 +47,9 @@ import io.github.m201200.anime365.components.Skeleton
 import io.github.m201200.anime365.components.ViewToggle
 import io.github.m201200.anime365.components.isTabletSize
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.TextSkeleton
 import io.github.m201200.anime365.shared.loading.LoadState
+import io.github.m201200.anime365.shared.rememberPulse
 import kotlinx.coroutines.launch
 
 private const val VISIBLE_PAGE_NUMBERS = 5
@@ -69,7 +73,7 @@ internal fun <T> PagedSection(
     onToggleView: () -> Unit,
     cardSkeleton: @Composable (Modifier) -> Unit,
     hasTopPageBar: Boolean = false,
-    groupTitle: (T) -> String = { "" },
+    groupTitle: ((T) -> String)? = null,
     card: @Composable (T, Modifier) -> Unit,
 ) {
     var selectedPage by rememberSaveable { mutableIntStateOf(0) }
@@ -92,7 +96,7 @@ internal fun <T> PagedSection(
                 state,
                 onRetry,
                 statusModifier,
-                loading = { SectionSkeleton(rows, isCards, hasTopPageBar, cardSkeleton) },
+                loading = { SectionSkeleton(rows, isCards, hasTopPageBar, groupTitle != null, cardSkeleton) },
             ) { items ->
                 if (items.isEmpty()) {
                     MessageBox(stringResource(emptyText), Modifier.fillMaxWidth())
@@ -100,7 +104,7 @@ internal fun <T> PagedSection(
                 }
                 BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = sectionPadding)) {
                     val columns = columnCount(maxWidth, isCards)
-                    val pages = gridPages(items, columns, rows, groupTitle)
+                    val pages = gridPages(items, columns, rows, groupTitle ?: { "" })
                     key(isCards) {
                         val pagerState = rememberPagerState(selectedPage.coerceAtMost(pages.lastIndex)) { pages.size }
                         val scope = rememberCoroutineScope()
@@ -114,7 +118,15 @@ internal fun <T> PagedSection(
                                     Arrangement.spacedBy(cardSpacing),
                                 ) {
                                     pages[page].forEach { (title, cardRows) ->
-                                        if (title.isNotEmpty()) GroupHeader(title)
+                                        if (title.isNotEmpty()) {
+                                            GroupHeader {
+                                                Text(
+                                                    title,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                )
+                                            }
+                                        }
                                         cardRows.forEach { CardRow(it, columns, card) }
                                     }
                                 }
@@ -133,13 +145,18 @@ private fun SectionSkeleton(
     rows: Int,
     isCards: Boolean,
     hasTopPageBar: Boolean,
+    hasGroups: Boolean,
     cardSkeleton: @Composable (Modifier) -> Unit,
 ) {
+    val pulse = rememberPulse()
     BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = sectionPadding)) {
         val columns = columnCount(maxWidth, isCards)
-        Column(verticalArrangement = Arrangement.spacedBy(pageBarSpacing)) {
+        Column(Modifier.graphicsLayer { alpha = pulse.value }, Arrangement.spacedBy(pageBarSpacing)) {
             if (hasTopPageBar) PageBarSkeleton()
             Column(Modifier.padding(horizontal = sectionPadding), Arrangement.spacedBy(cardSpacing)) {
+                if (hasGroups) {
+                    GroupHeader { TextSkeleton(MaterialTheme.typography.titleMedium, Modifier.width(140.dp)) }
+                }
                 repeat(rows) {
                     Row(horizontalArrangement = Arrangement.spacedBy(cardSpacing)) {
                         repeat(columns) { cardSkeleton(Modifier.weight(1f)) }
@@ -181,9 +198,9 @@ private fun SectionHeader(
 }
 
 @Composable
-private fun GroupHeader(title: String) {
+private fun GroupHeader(title: @Composable () -> Unit) {
     Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
-        Text(title, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+        title()
         HorizontalDivider()
     }
 }

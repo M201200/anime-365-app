@@ -30,6 +30,7 @@ import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.home.HomeViewModel
 import io.github.m201200.anime365.shared.loading.LoadState
+import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.uploadDate
 import io.github.m201200.anime365.shared.uploadTime
 import io.github.m201200.anime365.tv.components.PosterCard
@@ -99,6 +100,7 @@ private fun SectionContent(
             emptyText = R.string.nothing_found,
             onRetry = model::refresh,
             groupTitle = { it.episode?.uploadDate.orEmpty() },
+            hasGroups = true,
         ) { translation, modifier ->
             RecentCard(translation, translation.episode?.uploadTime.orEmpty(), onEpisode, modifier)
         }
@@ -204,5 +206,6 @@ private fun RecentCard(translation: Translation, uploaded: String, onEpisode: (I
         facts = cardFact(translation.episode?.episodeFull.orEmpty(), uploaded),
         onClick = { onEpisode(translation.episodeId) },
         modifier = modifier,
+        originalTitle = translation.series?.originalTitle.orEmpty(),
     )
 }

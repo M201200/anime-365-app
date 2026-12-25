@@ -55,8 +55,8 @@ The timings are tuned on the box.
 
 ## Part A: foundation and Главная
 
-- [ ] `tv` module: manifest for TV launchers without a touchscreen requirement, banner, icon, theme
-- [ ] Вход: email and password with the on-screen keyboard, guest mode
+- [x] `tv` module: manifest for TV launchers without a touchscreen requirement, banner, icon, theme
+- [x] Вход: email and password with the on-screen keyboard, guest mode
 - [x] Menu: Главная, Каталог, Мой список, and Профиль or Вход at the bottom; icons only until focused
 - [x] Главная: "Серии к просмотру", "Новые онгоинги" and "Новые серии" as rows that scroll sideways, each with a "Перейти к списку" button that opens it as a grid
 - [x] Nested menu items: the three sections under Главная, the statuses under Мой список
@@ -89,7 +89,7 @@ Everything here is built and checked on the TV, except the connection errors, wh
 
 ## Later
 
-- [ ] Better-looking skeletons for title cards
+- [x] Better-looking skeletons for title cards
 
 ## Checks
 

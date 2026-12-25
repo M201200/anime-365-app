@@ -1,10 +1,5 @@
 package io.github.m201200.anime365.tv.components
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -12,23 +7,17 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -52,7 +41,6 @@ import io.github.m201200.anime365.shared.withColoredStars
 
 internal const val POSTER_RATIO = 0.707f
 private const val FOCUSED_CARD_SCALE = 1.05f
-private const val SKELETON_COUNT = 6
 internal val contentStart = 8.dp
 internal val contentEnd = 48.dp
 internal val cardSpacing = 16.dp
@@ -140,34 +128,4 @@ fun SeriesPosterCard(series: Series, onSeries: (Int) -> Unit, modifier: Modifier
         modifier = modifier,
         originalTitle = series.originalTitle,
     )
-}
-
-@Composable
-internal fun rememberPulse(): State<Float> = rememberInfiniteTransition(label = "skeleton").animateFloat(
-    initialValue = 1f,
-    targetValue = 0.5f,
-    animationSpec = infiniteRepeatable(tween(durationMillis = 800), RepeatMode.Reverse),
-    label = "skeleton alpha",
-)
-
-@Composable
-fun SkeletonRow() {
-    val pulse = rememberPulse()
-    LazyRow(
-        Modifier.graphicsLayer { alpha = pulse.value },
-        contentPadding = PaddingValues(start = contentStart, end = contentEnd),
-        horizontalArrangement = Arrangement.spacedBy(cardSpacing),
-        userScrollEnabled = false,
-    ) {
-        items(SKELETON_COUNT) { PosterCardSkeleton(isFocusable = it == 0) }
-    }
-}
-
-@Composable
-internal fun PosterCardSkeleton(isFocusable: Boolean, modifier: Modifier = Modifier) {
-    val blockModifier = modifier
-        .width(cardWidth)
-        .aspectRatio(POSTER_RATIO)
-        .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small)
-    if (isFocusable) FocusableBox(blockModifier) else Spacer(blockModifier)
 }

@@ -17,6 +17,7 @@ import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.list.ListViewModel
 import io.github.m201200.anime365.shared.loading.LoadState
+import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.statusText
 import io.github.m201200.anime365.tv.components.PosterCard
 import io.github.m201200.anime365.tv.components.PosterGrid
@@ -68,6 +69,7 @@ internal fun ListContent(
         onRetry = onRetry,
         groupTitle = { if (status == null) it.status?.let(statusTitles::get).orEmpty() else "" },
         groupIcon = { it.status?.icon },
+        hasGroups = status == null,
     ) { entry, modifier ->
         val total = episodeTotals[entry.seriesId]?.takeIf { it > 0 } ?: "?"
         val score = if (entry.score > 0) "★ ${entry.score}" else ""
@@ -77,6 +79,7 @@ internal fun ListContent(
             facts = cardFact("${entry.episodes} / $total", score),
             onClick = { onSeries(entry.seriesId) },
             modifier = modifier,
+            originalTitle = entry.series.originalTitle,
         )
     }
 }

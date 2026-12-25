@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -27,22 +26,22 @@ import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.TextSkeleton
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.premiumEndDate
 import io.github.m201200.anime365.shared.premiumLeft
 import io.github.m201200.anime365.shared.profile.ProfileViewModel
 import io.github.m201200.anime365.shared.profile.periodText
+import io.github.m201200.anime365.shared.rememberPulse
 import io.github.m201200.anime365.tv.components.FocusableBox
 import io.github.m201200.anime365.tv.components.Loaded
 import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.SectionTitle
 import io.github.m201200.anime365.tv.components.contentStart
 import io.github.m201200.anime365.tv.components.ghostButtonColors
-import io.github.m201200.anime365.tv.components.rememberPulse
 import java.time.LocalDate
 
 private val profileWidth = 480.dp
-private val accountHeight = 168.dp
 
 @Composable
 fun ProfileScreen(services: AppServices) {
@@ -131,7 +130,16 @@ private fun AccountSkeleton() {
         Modifier
             .graphicsLayer { alpha = pulse.value }
             .width(profileWidth)
-            .height(accountHeight)
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small),
-    )
+            .background(Palette.card, MaterialTheme.shapes.small),
+    ) {
+        Column(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp)) {
+            repeat(2) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    TextSkeleton(MaterialTheme.typography.titleSmall, Modifier.width(88.dp))
+                    TextSkeleton(MaterialTheme.typography.bodyLarge, Modifier.width(200.dp))
+                    TextSkeleton(MaterialTheme.typography.bodySmall, Modifier.width(120.dp))
+                }
+            }
+        }
+    }
 }

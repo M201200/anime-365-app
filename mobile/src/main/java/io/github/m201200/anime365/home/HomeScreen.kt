@@ -129,7 +129,7 @@ internal fun HomeContent(
                     isCards = isCards,
                     onToggleView = { onToggleView(HomeSection.WATCH_NEXT) },
                     cardSkeleton = {
-                        if (isCards) PosterCardSkeleton(it, detailLines = 2) else EpisodeCardSkeleton(it)
+                        if (isCards) PosterCardSkeleton(it, hasExtra = true) else EpisodeCardSkeleton(it)
                     },
                 ) { item, modifier ->
                     if (isCards) {
@@ -169,7 +169,7 @@ internal fun HomeContent(
                 isCards = isOngoingCards,
                 onToggleView = { onToggleView(HomeSection.ONGOING) },
                 cardSkeleton = {
-                    if (isOngoingCards) PosterCardSkeleton(it, detailLines = 2) else SeriesCardSkeleton(it)
+                    if (isOngoingCards) PosterCardSkeleton(it, hasGenres = true) else SeriesCardSkeleton(it)
                 },
                 hasTopPageBar = isOngoingCards,
             ) { series, modifier ->
@@ -200,7 +200,7 @@ internal fun HomeContent(
                 isCards = isRecentCards,
                 onToggleView = { onToggleView(HomeSection.RECENT) },
                 cardSkeleton = {
-                    if (isRecentCards) PosterCardSkeleton(it, detailLines = 2) else EpisodeCardSkeleton(it)
+                    if (isRecentCards) PosterCardSkeleton(it, hasExtra = true) else EpisodeCardSkeleton(it)
                 },
                 hasTopPageBar = isRecentCards,
                 groupTitle = { it.episode?.uploadDate.orEmpty() },

@@ -1,13 +1,16 @@
 package io.github.m201200.anime365.profile
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
@@ -26,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -36,16 +40,17 @@ import io.github.m201200.anime365.components.BorderButton
 import io.github.m201200.anime365.components.Loaded
 import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.components.PlainButton
-import io.github.m201200.anime365.components.Skeleton
 import io.github.m201200.anime365.core.api.SITE_URL
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.TextSkeleton
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.premiumEndDate
 import io.github.m201200.anime365.shared.premiumLeft
 import io.github.m201200.anime365.shared.profile.ProfileViewModel
 import io.github.m201200.anime365.shared.profile.periodText
+import io.github.m201200.anime365.shared.rememberPulse
 import java.time.LocalDate
 
 private const val SITE_PROFILE_URL = "${SITE_URL}users/profile"
@@ -150,13 +155,27 @@ private fun AccountSections(user: User, onLink: (String) -> Unit) {
 
 @Composable
 private fun AccountSkeleton() {
-    val row = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(56.dp)
+    val pulse = rememberPulse()
+    val rowModifier = Modifier
+        .graphicsLayer { alpha = pulse.value }
+        .fillMaxWidth()
+        .height(72.dp)
+        .padding(horizontal = 16.dp)
     Column {
         SectionTitle(R.string.profile_account)
-        Skeleton(row)
+        Column(rowModifier, Arrangement.Center) { AccountLinesSkeleton() }
         SectionTitle(R.string.profile_subscription)
-        Skeleton(row)
+        Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { AccountLinesSkeleton() }
+            TextSkeleton(MaterialTheme.typography.labelLarge, Modifier.width(80.dp))
+        }
     }
+}
+
+@Composable
+private fun AccountLinesSkeleton() {
+    TextSkeleton(MaterialTheme.typography.bodyLarge, Modifier.width(160.dp))
+    TextSkeleton(MaterialTheme.typography.bodyMedium, Modifier.width(120.dp))
 }
 
 @Composable

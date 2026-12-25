@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -71,27 +69,25 @@ import io.github.m201200.anime365.shared.list.ListEntryViewModel
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.rating
+import io.github.m201200.anime365.shared.rememberPulse
 import io.github.m201200.anime365.shared.series.SeriesViewModel
 import io.github.m201200.anime365.shared.series.isWatched
 import io.github.m201200.anime365.shared.series.nextEpisode
 import io.github.m201200.anime365.shared.withColoredStars
-import io.github.m201200.anime365.tv.components.FocusableBox
 import io.github.m201200.anime365.tv.components.Loaded
 import io.github.m201200.anime365.tv.components.MainButton
 import io.github.m201200.anime365.tv.components.POSTER_RATIO
 import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.ghostButtonColors
-import io.github.m201200.anime365.tv.components.rememberPulse
 import io.github.m201200.anime365.tv.list.ListEditorPanel
 
-private const val DESCRIPTION_LINES = 3
-private const val EPISODE_SKELETON_ROWS = 2
+internal const val DESCRIPTION_LINES = 3
 internal val screenSide = 48.dp
-private val posterWidth = 184.dp
-private val referencesWidth = 240.dp
+internal val posterWidth = 184.dp
+internal val referencesWidth = 240.dp
 private val scrollMargin = 40.dp
-private val actionHeight = 40.dp
-private val tagHeight = 28.dp
+internal val actionHeight = 40.dp
+internal val tagHeight = 28.dp
 
 private enum class SeriesArea { TAGS, DESCRIPTION, ACTIONS, REFERENCES, LIST, EPISODES }
 
@@ -119,7 +115,7 @@ fun SeriesScreen(
     Loaded(
         model.series.state,
         model.series::refresh,
-        { SeriesSkeleton() },
+        { SeriesSkeleton(hasActions = isSignedIn) },
         Modifier.fillMaxSize().then(errorMargin),
     ) { series ->
         val entryState = list.entry.state
@@ -144,9 +140,14 @@ fun SeriesScreen(
                 }
             },
         ) {
-            Loaded(entryState, list.entry::refresh, { ActionsSkeleton() }) { entry ->
-                WatchButton(series, entry, onEpisode)
-            }
+            Loaded(
+                entryState,
+                list.entry::refresh,
+                {
+                    val pulse = rememberPulse()
+                    ActionsSkeleton(Modifier.graphicsLayer { alpha = pulse.value })
+                },
+            ) { entry -> WatchButton(series, entry, onEpisode) }
         }
     }
     list.editor?.let { ListEditorPanel(it, list::closeEditor) }
@@ -381,41 +382,5 @@ internal fun WatchButton(series: Series, entry: ListEntry?, onEpisode: (Int) -> 
     MainButton({ onEpisode(next.id) }, Modifier.height(actionHeight)) {
         Icon(painterResource(R.drawable.player_play), contentDescription = null, Modifier.size(20.dp))
         Text("$action · ${next.episodeFull}", Modifier.padding(start = 6.dp))
-    }
-}
-
-@Composable
-private fun ActionsSkeleton() {
-    val pulse = rememberPulse()
-    FocusableBox(
-        Modifier
-            .graphicsLayer { alpha = pulse.value }
-            .size(280.dp, actionHeight)
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small),
-    )
-}
-
-@Composable
-internal fun SeriesSkeleton() {
-    val pulse = rememberPulse()
-    val block = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small)
-    val posterHeight = posterWidth / POSTER_RATIO
-    Column(
-        Modifier
-            .graphicsLayer { alpha = pulse.value }
-            .fillMaxSize()
-            .padding(horizontal = screenSide, vertical = 24.dp),
-        Arrangement.spacedBy(episodeSpacing),
-    ) {
-        Row(Modifier.padding(bottom = 60.dp), Arrangement.spacedBy(24.dp)) {
-            Spacer(Modifier.size(posterWidth, posterHeight).then(block))
-            FocusableBox(Modifier.weight(1f).height(posterHeight).then(block))
-            Spacer(Modifier.size(referencesWidth, posterHeight).then(block))
-        }
-        repeat(EPISODE_SKELETON_ROWS) {
-            Row(horizontalArrangement = Arrangement.spacedBy(episodeSpacing)) {
-                repeat(EPISODE_COLUMNS) { Spacer(Modifier.weight(1f).height(episodeHeight).then(block)) }
-            }
-        }
     }
 }

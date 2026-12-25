@@ -18,6 +18,7 @@ import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.tv.TvTheme
 import io.github.m201200.anime365.tv.catalog.CatalogContent
+import io.github.m201200.anime365.tv.components.SkeletonGrid
 import io.github.m201200.anime365.tv.home.HomeContent
 import io.github.m201200.anime365.tv.login.LoginContent
 import io.github.m201200.anime365.tv.navigation.Menu
@@ -132,7 +133,17 @@ private fun ProfilePreview() = TvTheme {
 
 @Preview(device = TV_SCREEN)
 @Composable
-private fun SeriesLoadingPreview() = TvTheme { SeriesSkeleton() }
+private fun SeriesLoadingPreview() = TvTheme { SeriesSkeleton(hasActions = true) }
+
+@Preview(device = TV_SCREEN)
+@Composable
+private fun ProfileLoadingPreview() = TvTheme {
+    ProfileContent(LoadState.Loading, version = "1.0", onRetry = {}, onLogout = {})
+}
+
+@Preview(device = TV_SCREEN)
+@Composable
+private fun GridLoadingPreview() = TvTheme { SkeletonGrid(hasGroups = true) }
 
 @Preview(device = TV_SCREEN)
 @Composable

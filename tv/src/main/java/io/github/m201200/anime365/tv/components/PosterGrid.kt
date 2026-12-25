@@ -30,6 +30,8 @@ import androidx.tv.material3.MaterialTheme
 import io.github.m201200.anime365.shared.loading.LoadState
 
 internal const val GRID_COLUMNS = 5
+internal val gridRowSpacing = 20.dp
+internal val gridPadding = PaddingValues(start = contentStart, top = 8.dp, end = contentEnd, bottom = 24.dp)
 
 @Composable
 fun <T> PosterGrid(
@@ -40,11 +42,12 @@ fun <T> PosterGrid(
     onRetry: () -> Unit,
     groupTitle: (T) -> String = { "" },
     groupIcon: (T) -> Int? = { null },
+    hasGroups: Boolean = false,
     card: @Composable (T, Modifier) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
         SectionTitle(icon, title, Modifier.padding(start = contentStart, bottom = 8.dp))
-        Loaded(state, onRetry, loading = { SkeletonRow() }) { items ->
+        Loaded(state, onRetry, loading = { SkeletonGrid(hasGroups) }) { items ->
             if (items.isEmpty()) {
                 Message(stringResource(emptyText), Modifier.padding(start = contentStart))
             } else {
@@ -69,8 +72,8 @@ fun <T> CardGrid(
     LazyVerticalGrid(
         GridCells.Fixed(GRID_COLUMNS),
         Modifier.fillMaxSize().focusRestorer(lastCardFocus),
-        contentPadding = PaddingValues(start = contentStart, top = 8.dp, end = contentEnd, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        contentPadding = gridPadding,
+        verticalArrangement = Arrangement.spacedBy(gridRowSpacing),
         horizontalArrangement = Arrangement.spacedBy(cardSpacing),
     ) {
         groups.forEach { (groupName, cards) ->

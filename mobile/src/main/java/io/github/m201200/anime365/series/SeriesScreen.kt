@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -76,13 +77,14 @@ import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.list.ListEntryViewModel
 import io.github.m201200.anime365.shared.list.listEntryDetails
 import io.github.m201200.anime365.shared.rating
+import io.github.m201200.anime365.shared.rememberPulse
 import io.github.m201200.anime365.shared.series.SeriesViewModel
 import io.github.m201200.anime365.shared.series.isWatched
 import io.github.m201200.anime365.shared.series.nextEpisode
 import io.github.m201200.anime365.shared.statusText
 import io.github.m201200.anime365.shared.withColoredStars
 
-private const val COLLAPSED_DESCRIPTION_LINES = 5
+internal const val COLLAPSED_DESCRIPTION_LINES = 5
 internal const val INFO_SHARE = 0.7f
 private val posterWidth = 132.dp
 private val tabletPosterWidth = 184.dp
@@ -92,6 +94,13 @@ internal fun headerPosterWidth(): Dp = if (isTabletSize()) tabletPosterWidth els
 
 @Composable
 internal fun isTitleOnlyInBar(): Boolean = hasSideRail() && !isTabletSize()
+
+@Composable
+internal fun episodeColumns(): Int = when {
+    hasTwoPanes() -> 3
+    hasSideRail() -> 2
+    else -> 1
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -136,7 +145,10 @@ fun SeriesScreen(
                         list.entry.state,
                         list.entry::refresh,
                         Modifier.fillMaxWidth(),
-                        loading = { ActionsSkeleton() },
+                        loading = {
+                            val pulse = rememberPulse()
+                            ActionsSkeleton(Modifier.graphicsLayer { alpha = pulse.value })
+                        },
                     ) { entry ->
                         SeriesActions(
                             series,
@@ -171,11 +183,7 @@ internal fun SeriesContent(
         .asPaddingValues()
     val isWide = hasSideRail()
     val hasSidePanel = hasTwoPanes()
-    val episodeColumns = when {
-        hasSidePanel -> 3
-        isWide -> 2
-        else -> 1
-    }
+    val episodeColumns = episodeColumns()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
         item {
             Row {

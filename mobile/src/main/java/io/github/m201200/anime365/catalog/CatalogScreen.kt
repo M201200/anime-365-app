@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -54,6 +55,7 @@ import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.catalog.CatalogViewModel
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.rating
+import io.github.m201200.anime365.shared.rememberPulse
 
 @Composable
 fun CatalogScreen(
@@ -170,6 +172,7 @@ internal fun SeriesGrid(
         isTabletSize() -> 140.dp
         else -> 104.dp
     }
+    val pulse = if (isLoading) rememberPulse() else null
     LazyVerticalGrid(
         GridCells.Adaptive(minCardWidth),
         Modifier.fillMaxSize(),
@@ -191,7 +194,12 @@ internal fun SeriesGrid(
                 SeriesCard(item, onClick = { onSeries(item.id) })
             }
         }
-        if (isLoading) items(PAGE_SIZE) { if (isCards) PosterCardSkeleton() else SeriesCardSkeleton() }
+        if (pulse != null) {
+            items(PAGE_SIZE) {
+                val modifier = Modifier.graphicsLayer { alpha = pulse.value }
+                if (isCards) PosterCardSkeleton(modifier) else SeriesCardSkeleton(modifier)
+            }
+        }
         item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.navigationBarsPadding()) { footer() } }
     }
 }

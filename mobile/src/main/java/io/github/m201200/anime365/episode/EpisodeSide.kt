@@ -1,11 +1,13 @@
 package io.github.m201200.anime365.episode
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -31,11 +33,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.Loaded
+import io.github.m201200.anime365.components.POSTER_RATIO
 import io.github.m201200.anime365.components.Poster
 import io.github.m201200.anime365.components.Skeleton
 import io.github.m201200.anime365.core.api.Episode
@@ -46,13 +50,17 @@ import io.github.m201200.anime365.series.AddToListButton
 import io.github.m201200.anime365.series.ListEntryCard
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.TextSkeleton
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.list.ListEntryViewModel
 import io.github.m201200.anime365.shared.rating
+import io.github.m201200.anime365.shared.rememberPulse
 import io.github.m201200.anime365.shared.series.isWatched
 import io.github.m201200.anime365.shared.withColoredStars
 
 private const val MAX_VISIBLE_EPISODES = 24
+private const val SKELETON_EPISODES = 12
+private val sidePosterWidth = 88.dp
 private val episodeRowHeight = 56.dp
 private val titledEpisodeRowHeight = 72.dp
 private val listPadding = 4.dp
@@ -76,7 +84,10 @@ internal fun EpisodeSide(
             list.entry.state,
             list.entry::refresh,
             Modifier.fillMaxWidth(),
-            loading = { ListEntrySkeleton() },
+            loading = {
+                val pulse = rememberPulse()
+                ListEntrySkeleton(Modifier.graphicsLayer { alpha = pulse.value })
+            },
         ) { entry ->
             if (entry == null) {
                 AddToListButton(list.isAdding, list.addError, list::add)
@@ -107,10 +118,50 @@ internal fun EpisodeSideContent(
 
 @Composable
 internal fun EpisodeSideSkeleton(hasListEntry: Boolean, modifier: Modifier = Modifier) {
-    SideColumn(modifier) {
-        Skeleton(Modifier.fillMaxWidth().height(156.dp), MaterialTheme.shapes.large)
+    val pulse = rememberPulse()
+    SideColumn(modifier.graphicsLayer { alpha = pulse.value }) {
+        SeriesCardSkeleton()
         if (hasListEntry) ListEntrySkeleton()
-        Skeleton(Modifier.fillMaxWidth().height(720.dp), MaterialTheme.shapes.large)
+        EpisodesSkeleton()
+    }
+}
+
+@Composable
+private fun SeriesCardSkeleton() {
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Skeleton(Modifier.width(sidePosterWidth).aspectRatio(POSTER_RATIO))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                TextSkeleton(MaterialTheme.typography.titleMedium, Modifier.fillMaxWidth(0.9f))
+                TextSkeleton(MaterialTheme.typography.bodyMedium, Modifier.width(56.dp))
+                TextSkeleton(MaterialTheme.typography.bodySmall, Modifier.width(120.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun EpisodesSkeleton() {
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column {
+            TextSkeleton(MaterialTheme.typography.titleMedium, Modifier.padding(16.dp).width(64.dp))
+            HorizontalDivider()
+            Column(Modifier.padding(horizontal = 20.dp, vertical = listPadding)) {
+                repeat(SKELETON_EPISODES) {
+                    Box(Modifier.height(episodeRowHeight), Alignment.CenterStart) {
+                        TextSkeleton(MaterialTheme.typography.bodyLarge, Modifier.width(72.dp))
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -126,7 +177,8 @@ private fun SideColumn(modifier: Modifier, content: @Composable ColumnScope.() -
 }
 
 @Composable
-private fun ListEntrySkeleton() = Skeleton(Modifier.fillMaxWidth().height(64.dp), MaterialTheme.shapes.medium)
+private fun ListEntrySkeleton(modifier: Modifier = Modifier) =
+    Skeleton(modifier.fillMaxWidth().height(64.dp), MaterialTheme.shapes.medium)
 
 @Composable
 private fun SeriesCard(series: Series, onClick: () -> Unit) {
@@ -141,7 +193,7 @@ private fun SeriesCard(series: Series, onClick: () -> Unit) {
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Poster(series.posterUrl, Modifier.width(88.dp))
+            Poster(series.posterUrl, Modifier.width(sidePosterWidth))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     series.displayTitle,
