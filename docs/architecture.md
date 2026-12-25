@@ -76,7 +76,7 @@ A screen file has two parts: `HomeScreen` connects the view model, and `HomeCont
 - **Change a text:** `shared/src/main/res/values/strings.xml`
 - **Change the icon of a TV section or list status:** `tv/components/SectionTitle.kt`; the menu and the headings both use it
 - **Change or add a genre icon:** `shared/GenreIcons.kt` and the `genre_*.xml` files in `shared/src/main/res/drawable`
-- **Add an API request:** `core/api/AnimeApi.kt`, then a function in `Catalog` or `UserList`, then a test with a saved response
+- **Add an API request:** `core/api/AnimeApi.kt`, then a function in `Catalog` or `UserList`, then a test with a saved response. If the app never reads the response, declare it as `JsonObject`: the release build drops unused classes, and the request then crashes
 - **Add a screen:** a route in `navigation/Navigator.kt`, a branch in `RouteScreen` (or `TabScreen` for a tab) in `navigation/MainScreen.kt`, a view model in `shared` and a screen in `mobile`
 
 ## Navigation
@@ -109,6 +109,7 @@ The screens in `tv` use the same view models as the phone, drawn with `androidx.
 - `episode/Seeking.kt` turns presses and holds of the arrows into one jump. A press counts on release, a hold speeds up, and the video moves once, half a second after the last release.
 - Changing the offset or size of subtitles restarts the player, so the panel applies both when it closes.
 - `components/Panel.kt` holds the panel on the right and its rows, used by the player, the catalog filters, the list editor and the links of an anime. It is a dialog, so the focus cannot leave it. The filter panel applies all changes when it closes, so choosing several filters sends one request. The list editor changes the list only with "Сохранить" and "Удалить из списка".
+- `PlainButton` keeps its last focus event (`ReplayedInteractions`), because a button that opens with a new screen can get the focus before it starts listening, and would not look focused.
 - A genre or season on the anime page opens a separate catalog over the menu (`GenreRoute`, `SeasonRoute`), as on the phone.
 - A text field (`components/InputField.kt`) opens the keyboard only on OK, and the arrows move the focus out of it: it gets `showKeyboardOnFocus` at that moment, since Compose starts no input without it.
 

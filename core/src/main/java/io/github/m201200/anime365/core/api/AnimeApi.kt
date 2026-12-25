@@ -102,5 +102,5 @@ interface AnimeApi {
     suspend fun removeListEntry(
         @Path("seriesId") seriesId: Int,
         @Query("access_token") token: String,
-    ): ApiResponse<RemovedEntry>
+    ): ApiResponse<JsonObject>
 }

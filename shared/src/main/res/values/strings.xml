@@ -171,6 +171,8 @@
     <string name="list_add">Добавить в список</string>
     <string name="list_edit">Изменить</string>
     <string name="list_all">Все</string>
+    <string name="list_status">Статус</string>
+    <string name="list_status_chosen">Статус: %1$s</string>
     <string name="list_status_planned">Запланировано</string>
     <string name="list_status_watching">Смотрю</string>
     <string name="list_status_completed">Просмотрено</string>

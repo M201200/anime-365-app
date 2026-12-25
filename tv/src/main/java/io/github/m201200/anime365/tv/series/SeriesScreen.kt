@@ -111,7 +111,17 @@ fun SeriesScreen(
         list.onShown()
         onPauseOrDispose {}
     }
-    Loaded(model.series.state, model.series::refresh, { SeriesSkeleton() }, Modifier.fillMaxSize()) { series ->
+    val errorMargin = if (model.series.state is LoadState.Failed) {
+        Modifier.padding(horizontal = screenSide, vertical = 24.dp)
+    } else {
+        Modifier
+    }
+    Loaded(
+        model.series.state,
+        model.series::refresh,
+        { SeriesSkeleton() },
+        Modifier.fillMaxSize().then(errorMargin),
+    ) { series ->
         val entryState = list.entry.state
         val hasNoNextEpisode = entryState is LoadState.Ready && nextEpisode(series, entryState.value) == null
         SeriesContent(

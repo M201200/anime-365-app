@@ -30,7 +30,7 @@ Implements stage 3 of [v1-design.md](v1-design.md): the `tv` module. Main device
 | Text field | OK | Open the keyboard; the arrows move the focus |
 | Filter panel | Back | Apply the filters and close; inside a filter, return to the list of filters |
 | List editor | ← → | Change the number of episodes or the score |
-| List editor | Back | Close without saving |
+| List editor | Back | Close without saving; inside the statuses, return to the editor |
 | Player, controls hidden | OK | Pause or play, and show the controls with the focus on the time bar |
 | Player, controls hidden | ↑ ↓ | Show the controls without pausing, with the focus where it was; the time bar instead of the episode buttons |
 | Player, controls hidden | ← → | Seek |
@@ -66,7 +66,7 @@ The timings are tuned on the box.
 ## Part B: anime page and player
 
 - [x] Аниме: poster, details, description, watch button, list entry, other titles and links, grid of episodes with watched marks
-- [ ] An episode opens the player at once with the preferred translation; guests see why it cannot play
+- [x] An episode opens the player at once with the preferred translation; guests see why it cannot play
 - [x] Controls: time bar, play, previous and next episode, and buttons for translations, subtitles and quality; shown when an episode opens and hidden after 5 seconds of playing; the focus starts on "Продолжить с ..." or, without it, on the time bar
 - [x] Panel on the right: translations by type, subtitle switch, offset and size, quality
 - [x] Seeking as described above, with unit tests for the steps
@@ -78,14 +78,14 @@ The timings are tuned on the box.
 
 ## Part C: the rest
 
-Everything here is built. Not checked on the TV yet: saving and removing in the list editor, and logout.
+Everything here is built and checked on the TV, except the connection errors, which were checked on an emulator.
 
 - [x] Каталог: grid of posters, title search, loading further pages
 - [x] Filters in a panel on the right: genres and types with include and exclude, seasons, years, rating, list status, airing, available
 - [x] Genre and season from the anime page open the catalog with that filter
 - [x] Мой список: statuses in the menu, grid of posters without an edit button
-- [ ] List editor in a panel on the right of the anime page: status, episodes, score, comment, removal
-- [ ] Профиль: name, ID, subscription, app version, logout
+- [x] List editor in a panel on the right of the anime page: status, episodes, score, comment, removal
+- [x] Профиль: name, ID, subscription, app version, logout
 
 ## Later
 
@@ -95,7 +95,7 @@ Everything here is built. Not checked on the TV yet: saving and removing in the 
 
 A box above is ticked once the item has been checked on the TV.
 
-- [ ] Every control can be reached with the arrows alone
-- [ ] Focus returns to the same item after Back
-- [ ] Scrolling is smooth on the box: rows of new cards in Каталог take 150 to 350 ms right after installing, and about 30 to 90 ms once Android has compiled the app
+- [x] Every control can be reached with the arrows alone
+- [x] Focus returns to the same item after Back
+- [x] Scrolling is smooth on the box once Android has compiled the app: 3% of the frames in Каталог are late, against 13% right after installing. A baseline profile would not help the first session: an app installed from an APK file is compiled only by the nightly job, and the profiles of Compose and tv-material are already in the APK
 - [x] Release build starts and works on the box

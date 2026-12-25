@@ -153,6 +153,3 @@ data class WatchNextItem(
 
 @Serializable
 data class WatchedMark(val translationId: Int, val episodeId: Int, val userRate: ListEntry)
-
-@Serializable
-data class RemovedEntry(val seriesId: Int, val deleted: Boolean)
