@@ -33,6 +33,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -62,6 +63,8 @@ import io.github.m201200.anime365.components.isTabletSize
 import io.github.m201200.anime365.components.sideInsetsPadding
 import io.github.m201200.anime365.core.CatalogFilters
 import io.github.m201200.anime365.core.seasonFilters
+import io.github.m201200.anime365.downloads.DownloadAllScreen
+import io.github.m201200.anime365.downloads.DownloadsScreen
 import io.github.m201200.anime365.episode.EpisodeScreen
 import io.github.m201200.anime365.home.HomeScreen
 import io.github.m201200.anime365.home.OngoingScreen
@@ -95,8 +98,18 @@ private val Tab.title: Int
     }
 
 @Composable
-fun MainScreen(services: AppServices, onLogin: () -> Unit) {
+fun MainScreen(
+    services: AppServices,
+    onLogin: () -> Unit,
+    opensDownloads: Boolean,
+    onDownloadsOpened: () -> Unit,
+) {
     val navigator = rememberNavigator()
+    LaunchedEffect(opensDownloads) {
+        if (!opensDownloads) return@LaunchedEffect
+        if (services.session.isSignedIn) navigator.open(DownloadsRoute)
+        onDownloadsOpened()
+    }
     val homeOwner = rememberViewModelStoreOwner()
     val tabEntries by rememberUpdatedState(
         Tab.entries.associateWith { tab ->
@@ -160,6 +173,7 @@ private fun TabsScreen(
                     isSignedIn = isSignedIn,
                     onSelect = navigator::select,
                     onAccount = if (isSignedIn) ({ navigator.open(ProfileRoute) }) else onLogin,
+                    onDownloads = if (isSignedIn) ({ navigator.open(DownloadsRoute) }) else null,
                     insets = railInsets.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
                 )
             }
@@ -182,6 +196,7 @@ internal fun TabsRail(
     isSignedIn: Boolean,
     onSelect: (Tab) -> Unit,
     onAccount: () -> Unit,
+    onDownloads: (() -> Unit)?,
     insets: WindowInsets = WindowInsets(0),
 ) {
     val colors = NavigationRailItemDefaults.colors(indicatorColor = Color.Transparent)
@@ -204,6 +219,15 @@ internal fun TabsRail(
                 )
             }
             Spacer(Modifier.weight(1f))
+            if (onDownloads != null) {
+                NavigationRailItem(
+                    selected = false,
+                    onClick = onDownloads,
+                    icon = { Icon(painterResource(R.drawable.download), contentDescription = null) },
+                    label = { Text(stringResource(R.string.downloads)) },
+                    colors = colors,
+                )
+            }
             NavigationRailItem(
                 selected = false,
                 onClick = onAccount,
@@ -271,6 +295,7 @@ private fun TabScreen(
             onAllOngoing = { navigator.open(OngoingRoute) },
             onAllRecent = { navigator.open(RecentRoute) },
             onProfile = { navigator.open(ProfileRoute) },
+            onDownloads = { navigator.open(DownloadsRoute) },
             onLogin = onLogin,
         )
 
@@ -286,6 +311,15 @@ private fun RouteScreen(route: NavKey, services: AppServices, homeOwner: ViewMod
     val openSeries = { id: Int -> navigator.open(SeriesRoute(id)) }
     when (route) {
         ProfileRoute -> ProfileScreen(services, navigator::back)
+
+        DownloadsRoute -> DownloadsScreen(services, { navigator.open(EpisodeRoute(it)) }, navigator::back)
+
+        is DownloadAllRoute -> DownloadAllScreen(
+            services = services,
+            seriesId = route.seriesId,
+            onAdded = { navigator.openInstead(DownloadsRoute) },
+            onBack = navigator::back,
+        )
 
         WatchNextRoute ->
             WatchNextScreen(services, homeOwner, { navigator.open(EpisodeRoute(it)) }, navigator::back)
@@ -307,6 +341,7 @@ private fun RouteScreen(route: NavKey, services: AppServices, homeOwner: ViewMod
             onEpisode = { navigator.open(EpisodeRoute(it)) },
             onGenre = { navigator.open(GenreRoute(it)) },
             onSeason = { navigator.open(SeasonRoute(it)) },
+            onDownloadAll = { navigator.open(DownloadAllRoute(route.id)) },
             onBack = navigator::back,
         )
 
@@ -315,6 +350,7 @@ private fun RouteScreen(route: NavKey, services: AppServices, homeOwner: ViewMod
             episodeId = route.id,
             onSeries = { navigator.openInstead(SeriesRoute(it)) },
             onOtherEpisode = { navigator.open(EpisodeRoute(it)) },
+            onDownloads = { navigator.open(DownloadsRoute) },
             onBack = navigator::back,
         )
     }

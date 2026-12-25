@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 
 private const val KIDS_GENRE_ID = 15
 private const val SERIES_IDS_PER_REQUEST = 400
+private const val MAX_SERIES_TRANSLATIONS = 30_000
 private val SUBTITLES_LIFETIME_MS = TimeUnit.DAYS.toMillis(1)
 
 data class Video(val qualities: List<VideoQuality>, val assUrl: String?, val vttUrl: String?)
@@ -54,6 +55,16 @@ class Catalog(private val api: AnimeApi, private val account: Account) {
         }.associate { it.id to it.numberOfEpisodes }
 
     suspend fun episode(id: Int): Episode = apiCall { api.episode(id) }
+
+    suspend fun seriesTranslations(seriesId: Int): List<Translation> {
+        val translations = mutableListOf<Translation>()
+        for (offset in 0 until MAX_SERIES_TRANSLATIONS step MAX_PAGE_SIZE) {
+            val page = apiCall { api.seriesTranslations(seriesId, offset) }
+            translations += page
+            if (page.size < MAX_PAGE_SIZE) break
+        }
+        return translations
+    }
 
     suspend fun video(translationId: Int): Video {
         val token = account.token()

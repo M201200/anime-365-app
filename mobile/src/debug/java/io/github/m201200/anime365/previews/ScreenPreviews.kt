@@ -8,6 +8,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.m201200.anime365.MobileTheme
@@ -20,7 +21,19 @@ import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListStatus
+import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.User
+import io.github.m201200.anime365.core.downloads.DownloadStatus
+import io.github.m201200.anime365.downloads.DownloadActions
+import io.github.m201200.anime365.downloads.DownloadAllContent
+import io.github.m201200.anime365.downloads.DownloadChoice
+import io.github.m201200.anime365.downloads.DownloadChoiceActions
+import io.github.m201200.anime365.downloads.DownloadPanelContent
+import io.github.m201200.anime365.downloads.DownloadsContent
+import io.github.m201200.anime365.downloads.PanelActions
+import io.github.m201200.anime365.downloads.Removal
+import io.github.m201200.anime365.downloads.RemovalDialog
+import io.github.m201200.anime365.downloads.TranslationDownload
 import io.github.m201200.anime365.episode.EpisodeContent
 import io.github.m201200.anime365.episode.EpisodeSideContent
 import io.github.m201200.anime365.episode.EpisodeSideSkeleton
@@ -41,13 +54,17 @@ import io.github.m201200.anime365.login.LoginContent
 import io.github.m201200.anime365.navigation.Tab
 import io.github.m201200.anime365.navigation.TabsBar
 import io.github.m201200.anime365.navigation.TabsRail
+import io.github.m201200.anime365.profile.FolderOptions
 import io.github.m201200.anime365.profile.ProfileContent
-import io.github.m201200.anime365.profile.ScreenshotFolderOptions
 import io.github.m201200.anime365.series.ListEntryCard
 import io.github.m201200.anime365.series.SeriesActions
 import io.github.m201200.anime365.series.SeriesContent
 import io.github.m201200.anime365.series.SeriesSkeleton
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.downloads.ActiveDownload
+import io.github.m201200.anime365.shared.downloads.DownloadPanel
+import io.github.m201200.anime365.shared.downloads.SavedEpisode
+import io.github.m201200.anime365.shared.downloads.SeasonPage
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.loading.LoadState
@@ -89,6 +106,8 @@ private fun HomePreview() = PreviewTheme {
         onToggleView = {},
         onRetry = {},
         onAccount = {},
+        onDownloads = {},
+        hasDownloads = true,
         onSeries = {},
         onEpisode = {},
         onAllWatchNext = {},
@@ -110,7 +129,7 @@ private annotation class WidePreviews
 @Composable
 private fun HomeWidePreview() = PreviewTheme {
     Row {
-        TabsRail(Tab.HOME, isSignedIn = true, onSelect = {}, onAccount = {})
+        TabsRail(Tab.HOME, isSignedIn = true, onSelect = {}, onAccount = {}, onDownloads = {})
         HomePreview()
     }
 }
@@ -119,7 +138,7 @@ private fun HomeWidePreview() = PreviewTheme {
 @Composable
 private fun CatalogWidePreview() = PreviewTheme {
     Row {
-        TabsRail(Tab.CATALOG, isSignedIn = true, onSelect = {}, onAccount = {})
+        TabsRail(Tab.CATALOG, isSignedIn = true, onSelect = {}, onAccount = {}, onDownloads = {})
         CatalogSample(isCards = true)
     }
 }
@@ -128,7 +147,7 @@ private fun CatalogWidePreview() = PreviewTheme {
 @Composable
 private fun ListWidePreview() = PreviewTheme {
     Row {
-        TabsRail(Tab.LIST, isSignedIn = false, onSelect = {}, onAccount = {})
+        TabsRail(Tab.LIST, isSignedIn = false, onSelect = {}, onAccount = {}, onDownloads = {})
         ListPreview()
     }
 }
@@ -163,6 +182,8 @@ private fun HomeProblemsPreview() = PreviewTheme {
         onToggleView = {},
         onRetry = {},
         onAccount = {},
+        onDownloads = {},
+        hasDownloads = true,
         onSeries = {},
         onEpisode = {},
         onAllWatchNext = {},
@@ -185,6 +206,8 @@ private fun HomeLoadingPreview() = PreviewTheme {
         onToggleView = {},
         onRetry = {},
         onAccount = {},
+        onDownloads = {},
+        hasDownloads = true,
         onSeries = {},
         onEpisode = {},
         onAllWatchNext = {},
@@ -256,7 +279,7 @@ private fun SeriesUnlistedPreview() = PreviewTheme { SeriesSample(entry = null) 
 
 @Composable
 private fun SeriesSample(entry: ListEntry?) {
-    SeriesContent(sampleSeries[0], entry, onEpisode = {}, onGenre = {}, onSeason = {}) {
+    SeriesContent(sampleSeries[0], entry, onEpisode = {}, onGenre = {}, onSeason = {}, onDownloadAll = {}) {
         SeriesActions(
             sampleSeries[0],
             entry,
@@ -293,6 +316,45 @@ private fun EpisodePreview() = PreviewTheme {
         selected = sampleTranslations[1],
         onTranslation = {},
         onOtherEpisode = {},
+        downloadButton = { translation ->
+            TranslationDownload(
+                status = sampleDownloads.getOrNull(sampleTranslations.indexOf(translation) * 2 - 2)?.download?.status,
+                progress = null,
+                onClick = {},
+            )
+        },
+    )
+}
+
+@Preview(locale = "ru", widthDp = 384)
+@Composable
+private fun DownloadPanelPreview() = PreviewTheme { DownloadPanelSample(waiting = null) }
+
+@Preview(locale = "ru", widthDp = 384)
+@Composable
+private fun DownloadPanelWithoutWifiPreview() = PreviewTheme {
+    DownloadPanelSample(waiting = R.string.download_waits_for_wifi)
+}
+
+@Composable
+private fun DownloadPanelSample(waiting: Int?) {
+    val saved = sampleDownloads[0].copy(download = sampleDownloads[0].download.copy(height = 480))
+    val loading = sampleDownloads[4].download.copy(
+        translationId = saved.download.translationId,
+        height = 720,
+        status = DownloadStatus.QUEUED,
+    )
+    DownloadPanelContent(
+        episodeTitle = "1 серия",
+        panel = DownloadPanel(
+            translation = sampleTranslations[0].copy(id = saved.download.translationId, qualityType = "bd"),
+            heights = listOf(1080, 720, 480, 360),
+            sizes = mapOf(1080 to 754_000_000, 360 to 120_000_000),
+        ),
+        episodes = listOf(saved, SavedEpisode(loading, 0)),
+        active = ActiveDownload(loading.id, bytes = 120_000_000, totalBytes = 354_000_000).takeIf { waiting == null },
+        waiting = waiting,
+        actions = PanelActions({}, {}, {}, {}, {}),
     )
 }
 
@@ -353,6 +415,7 @@ private fun PlayerSample(isFullscreen: Boolean, isStarted: Boolean = true, posit
         heights = listOf(1080, 720, 480),
         heightsError = null,
         height = 1080,
+        savedHeights = listOf(480),
         isFullscreen = isFullscreen,
         subtitles = SubtitleOptions(isShown = true, offsetMs = 0, size = 100, onShow = {}, onAdjust = { _, _ -> }),
         actions = PlayerActions(
@@ -414,7 +477,10 @@ private fun ProfileSample(user: LoadState<User>) {
     ProfileContent(
         user = user,
         version = "1.0",
-        screenshotFolder = ScreenshotFolderOptions("Pictures/Кадры", onChoose = {}, onReset = {}),
+        downloadFolder = FolderOptions(stringResource(R.string.profile_downloads_default), {}, null),
+        isWifiOnly = true,
+        onWifiOnly = {},
+        screenshotFolder = FolderOptions("Pictures/Кадры", onChoose = {}, onReset = {}),
         onRetry = {},
         onLink = {},
         onLogout = {},
@@ -424,3 +490,59 @@ private fun ProfileSample(user: LoadState<User>) {
 @Preview(locale = "ru")
 @Composable
 private fun GuestListPreview() = PreviewTheme { GuestListScreen(onLogin = {}) }
+
+@Preview(locale = "ru")
+@Composable
+private fun DownloadsPreview() = PreviewTheme {
+    DownloadsContent(
+        episodes = sampleDownloads,
+        active = ActiveDownload(3, bytes = 120_000_000, totalBytes = 354_000_000),
+        waiting = null,
+        actions = DownloadActions({}, {}, {}, {}, {}, {}),
+        onBack = {},
+    )
+}
+
+@WidePreviews
+@Composable
+private fun DownloadsWidePreview() = DownloadsPreview()
+
+@Preview(locale = "ru")
+@Composable
+private fun EpisodeRemovalPreview() = PreviewTheme {
+    RemovalDialog(Removal(sampleDownloads.take(1), isWholeAnime = false), onConfirm = {}, onDismiss = {})
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun AnimeRemovalPreview() = PreviewTheme {
+    RemovalDialog(Removal(sampleDownloads.take(4), isWholeAnime = true), onConfirm = {}, onDismiss = {})
+}
+
+@Preview(locale = "ru")
+@Composable
+private fun DownloadAllPreview() = PreviewTheme {
+    val translations = sampleEpisodes.dropLast(1).map {
+        Translation(
+            it.id,
+            episodeId = it.id,
+            type = "voiceRu",
+            authorsSummary = if (it.id == 3) "SHIZA Project" else "AniLibria",
+            isActive = 1,
+        )
+    }
+    val page = SeasonPage(sampleSeries[0], translations)
+    DownloadAllContent(
+        page = page,
+        choice = DownloadChoice("voiceRu", "AniLibria", 1080, page.choices("voiceRu", "AniLibria"), setOf(5)),
+        saved = mapOf(1 to DownloadStatus.DONE),
+        waiting = R.string.download_waits_for_wifi,
+        isAdding = false,
+        error = null,
+        actions = DownloadChoiceActions({}, {}, {}, {}, {}, {}),
+    )
+}
+
+@WidePreviews
+@Composable
+private fun DownloadAllWidePreview() = DownloadAllPreview()

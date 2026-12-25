@@ -36,14 +36,17 @@ import io.github.peerless2012.ass.media.AssHandlerConfig
 import io.github.peerless2012.ass.media.kt.buildWithAssSupport
 import io.github.peerless2012.ass.media.type.AssRenderType
 import java.io.File
+import java.io.IOException
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val positionUpdateInterval = 500.milliseconds
 private val resizeSettleTime = 100.milliseconds
@@ -85,7 +88,10 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
     private var address = 0
     private var startPositionMs: Long? = null
     private var playsWhenReady = false
+    private var playsSaved = false
+    private var listedId = 0
     private var loading: Job? = null
+    private var listing: Job? = null
     private var updating: Job? = null
     private var redrawing: Job? = null
 
@@ -111,6 +117,8 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         private set
     var heightsError by mutableStateOf<Int?>(null)
         private set
+    private var prefersSaved by mutableStateOf(true)
+    private var chosenSavedHeight by mutableIntStateOf(0)
     var hasSubtitles by mutableStateOf(false)
         private set
     var haveSubtitlesFailed by mutableStateOf(false)
@@ -131,36 +139,57 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
 
     fun prepare(translation: Translation) {
         loading?.cancel()
-        prepared?.video?.cancel()
-        prepared = null
+        forgetHeights()
         translationId = translation.id
         positionMs = 0
         durationMs = (translation.duration * 1000).toLong()
         heights = emptyList()
-        heightsError = null
         showSubtitleInfo(translation)
-        val preferred = services.settings.videoHeight
-        height = if (translation.height > 0) minOf(preferred, translation.height) else preferred
+        height = 0
     }
 
     fun loadHeights() {
-        if (isOpen || prepared != null) return
+        if (state == PlayerState.Loading || listedId == translationId || prepared != null) return
         heightsError = null
         val request = PreparedVideo(translationId, scope.async { loadVideo(translationId) })
         prepared = request
-        loading = scope.launch {
+        listing = scope.launch {
             try {
                 val loaded = request.video.await()
-                val qualities = loaded.qualities
+                showHeights(loaded.qualities)
+                if (isOpen) return@launch
                 hasSubtitles = loaded.assUrl != null || loaded.vttUrl != null
-                heights = qualities.map { it.height }
-                height = preferredQuality(qualities, services.settings.videoHeight)?.height ?: height
+                height = preferredQuality(loaded.qualities, services.settings.videoHeight)?.height ?: height
             } catch (error: ApiException) {
                 prepared = null
                 heightsError = failureText(error)
-                if (error.kind == ApiErrorKind.ACCESS_DENIED) services.session.verify()
             }
         }
+    }
+
+    suspend fun siteVideo(id: Int): Video {
+        val known = prepared?.takeIf { it.translationId == id && it.isFresh }
+        return known?.video?.await() ?: loadVideo(id)
+    }
+
+    fun shownHeight(savedHeights: List<Int>): Int {
+        if (current != null || !prefersSaved || savedHeights.isEmpty()) return height
+        return savedHeights.find { it == chosenSavedHeight } ?: savedHeights.max()
+    }
+
+    private fun showHeights(qualities: List<VideoQuality>) {
+        heights = qualities.map { it.height }
+        listedId = translationId
+    }
+
+    private fun forgetHeights() {
+        listing?.cancel()
+        prepared?.video?.cancel()
+        prepared = null
+        listedId = 0
+        heightsError = null
+        prefersSaved = true
+        chosenSavedHeight = 0
     }
 
     fun play(episodeId: Int, translationId: Int) {
@@ -175,21 +204,29 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
 
     fun changeTranslation(translation: Translation) {
         close()
+        forgetHeights()
         translationId = translation.id
         showSubtitleInfo(translation)
         load()
     }
 
-    fun changeHeight(newHeight: Int) {
-        if (newHeight == height) return
-        services.settings.videoHeight = newHeight
+    fun changeHeight(newHeight: Int, savedHeights: List<Int> = emptyList()) {
+        val isSaved = newHeight in savedHeights
+        if (current != null && newHeight == height && isSaved == playsSaved) return
+        prefersSaved = savedHeights.isEmpty() || isSaved
+        if (isSaved) chosenSavedHeight = newHeight else services.settings.videoHeight = newHeight
         if (current == null) {
-            height = newHeight
+            if (!isSaved) height = newHeight
+            if (state == PlayerState.Loading && savedHeights.isNotEmpty()) load()
             return
         }
         close()
-        address = 0
-        start()
+        if (isSaved != playsSaved || video?.qualities.orEmpty().none { it.height == newHeight }) {
+            load()
+        } else {
+            address = 0
+            start()
+        }
     }
 
     fun showSubtitles(isShown: Boolean) {
@@ -220,11 +257,13 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
 
     fun retry() {
         playsWhenReady = true
+        prefersSaved = true
         load()
     }
 
     fun stop() {
         close()
+        listing?.cancel()
         state = PlayerState.Idle
     }
 
@@ -263,11 +302,11 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         state = PlayerState.Loading
         address = 0
         heightsError = null
-        val known = prepared?.takeIf { it.translationId == translationId && it.isFresh }
-        prepared = null
         loading = scope.launch {
             try {
-                val loaded = known?.video?.await() ?: loadVideo(translationId)
+                val saved = if (prefersSaved) services.downloads.video(translationId) else null
+                playsSaved = saved != null
+                val loaded = saved ?: takePrepared() ?: loadVideo(translationId)
                 video = loaded
                 useSubtitles { loadSubtitles(loaded) }
                 if (startPositionMs == null) {
@@ -278,6 +317,12 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
                 fail(error)
             }
         }
+    }
+
+    private suspend fun takePrepared(): Video? {
+        val known = prepared?.takeIf { it.isFresh }
+        prepared = null
+        return known?.video?.await()
     }
 
     private suspend fun loadVideo(id: Int): Video {
@@ -335,19 +380,39 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
     private suspend fun loadPlainSubtitles(video: Video): Subtitles? =
         video.vttUrl?.let { Subtitles(download(it, "vtt"), MimeTypes.TEXT_VTT) }
 
-    private suspend fun download(url: String, extension: String): File =
-        core.catalog.subtitles(url, File(services.context.cacheDir, "subtitles"), "$translationId.$extension")
+    private suspend fun download(url: String, extension: String): File {
+        val folder = File(services.context.cacheDir, "subtitles")
+        val name = "$translationId.$extension"
+        if (url.startsWith("http")) return core.catalog.subtitles(url, folder, name)
+        return withContext(Dispatchers.IO) {
+            try {
+                File(folder, name).also { core.downloadFiles.copy(url, it) }
+            } catch (_: IOException) {
+                throw ApiException(ApiErrorKind.NOT_FOUND)
+            }
+        }
+    }
 
     private suspend fun fail(error: ApiException) {
         state = PlayerState.Failed(failureText(error))
         if (error.kind == ApiErrorKind.ACCESS_DENIED) services.session.verify()
     }
 
+    private fun chosenQuality(): VideoQuality? {
+        val qualities = video?.qualities.orEmpty()
+        if (!playsSaved) return preferredQuality(qualities, services.settings.videoHeight)
+        return qualities.find { it.height == chosenSavedHeight } ?: qualities.firstOrNull()
+    }
+
     private fun start() {
-        val quality = preferredQuality(video?.qualities.orEmpty(), services.settings.videoHeight) ?: return
+        val quality = chosenQuality() ?: return
         val player = createPlayer()
         state = PlayerState.Ready(player)
-        heights = video?.qualities.orEmpty().map { it.height }
+        if (!playsSaved) {
+            showHeights(video?.qualities.orEmpty())
+        } else if (listedId != translationId) {
+            heights = emptyList()
+        }
         height = quality.height
         isPlaying = playsWhenReady
         hasEnded = false
@@ -441,7 +506,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
 
     private fun recover(error: PlaybackException) {
         close()
-        val quality = preferredQuality(video?.qualities.orEmpty(), services.settings.videoHeight)
+        val quality = chosenQuality()
         val isSourceProblem = error.errorCode in 2000..3999
         when {
             isSourceProblem && address < quality?.urls.orEmpty().lastIndex -> {
@@ -451,7 +516,20 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
 
             !isSourceProblem && subtitles?.mimeType == MimeTypes.TEXT_SSA -> replaceStyledSubtitles()
 
+            isSourceProblem && playsSaved && quality != null -> replaceDeletedFile(quality.height, error)
+
             else -> state = PlayerState.Failed(playbackErrorText(error))
+        }
+    }
+
+    private fun replaceDeletedFile(deletedHeight: Int, error: PlaybackException) {
+        loading = scope.launch {
+            val left = services.downloads.video(translationId)?.qualities.orEmpty()
+            if (left.any { it.height == deletedHeight }) {
+                state = PlayerState.Failed(playbackErrorText(error))
+            } else {
+                load()
+            }
         }
     }
 
@@ -490,7 +568,7 @@ fun preferredQuality(qualities: List<VideoQuality>, height: Int): VideoQuality? 
     qualities.firstOrNull { it.height <= height } ?: qualities.lastOrNull()
 
 @StringRes
-private fun failureText(error: ApiException): Int =
+internal fun failureText(error: ApiException): Int =
     if (error.kind == ApiErrorKind.ACCESS_DENIED) R.string.player_subscription else errorText(error)
 
 @StringRes

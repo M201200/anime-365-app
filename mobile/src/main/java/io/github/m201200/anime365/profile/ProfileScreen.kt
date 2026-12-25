@@ -24,7 +24,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -36,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -43,6 +46,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.Loaded
 import io.github.m201200.anime365.components.MainButton
@@ -68,6 +72,7 @@ private val contentMaxWidth = 600.dp
 @Composable
 fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
     val model = viewModel { ProfileViewModel(services) }
+    val isWifiOnly by services.downloads.isWifiOnly.collectAsStateWithLifecycle()
     val links = LocalUriHandler.current
     val context = LocalContext.current
     val version = remember {
@@ -93,7 +98,10 @@ fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
         ProfileContent(
             user = model.user.state,
             version = version,
-            screenshotFolder = screenshotFolderOptions(services.settings),
+            screenshotFolder = screenshotFolderOptions(services),
+            downloadFolder = downloadFolderOptions(services),
+            isWifiOnly = isWifiOnly,
+            onWifiOnly = services.downloads::setWifiOnly,
             onRetry = model.user::refresh,
             onLink = links::openUri,
             onLogout = model::logout,
@@ -105,7 +113,10 @@ fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
 internal fun ProfileContent(
     user: LoadState<User>,
     version: String,
-    screenshotFolder: ScreenshotFolderOptions?,
+    screenshotFolder: FolderOptions?,
+    downloadFolder: FolderOptions,
+    isWifiOnly: Boolean,
+    onWifiOnly: (Boolean) -> Unit,
     onRetry: () -> Unit,
     onLink: (String) -> Unit,
     onLogout: () -> Unit,
@@ -120,7 +131,18 @@ internal fun ProfileContent(
             .widthIn(max = contentMaxWidth),
     ) {
         Loaded(user, onRetry, Modifier.fillMaxWidth(), loading = { AccountSkeleton() }) { AccountRows(it, onLink) }
-        if (screenshotFolder != null) ScreenshotFolderRow(screenshotFolder)
+        FolderRow(R.string.profile_downloads, downloadFolder)
+        ListItem(
+            checked = isWifiOnly,
+            onCheckedChange = onWifiOnly,
+            trailingContent = { Switch(isWifiOnly, onCheckedChange = null) },
+            verticalAlignment = Alignment.CenterVertically,
+            colors = ListItemDefaults.colors(
+                selectedContainerColor = Color.Transparent,
+                selectedContentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        ) { Text(stringResource(R.string.profile_downloads_wifi)) }
+        if (screenshotFolder != null) FolderRow(R.string.profile_screenshots, screenshotFolder)
         ListItem(
             onClick = { onLink(SITE_PROFILE_URL) },
             supportingContent = { Text(stringResource(R.string.profile_settings_details)) },

@@ -77,6 +77,7 @@ internal fun PlayerControls(
     heights: List<Int>,
     @StringRes heightsError: Int?,
     height: Int,
+    savedHeights: List<Int>,
     isFullscreen: Boolean,
     subtitles: SubtitleOptions?,
     actions: PlayerActions,
@@ -125,6 +126,7 @@ internal fun PlayerControls(
                     heights = heights,
                     error = heightsError,
                     selected = height,
+                    saved = savedHeights,
                     isOpen = isChoosingHeight,
                     onOpenChange = {
                         isChoosingHeight = it
@@ -249,12 +251,18 @@ private fun QualityMenu(
     heights: List<Int>,
     @StringRes error: Int?,
     selected: Int,
+    saved: List<Int>,
     isOpen: Boolean,
     onOpenChange: (Boolean) -> Unit,
     onSelect: (Int) -> Unit,
 ) {
     Box {
-        PlainButton({ onOpenChange(true) }) { Text("${selected}p", color = Color.White) }
+        PlainButton({ onOpenChange(true) }) {
+            Text(
+                if (selected > 0) "${selected}p" else stringResource(R.string.player_quality),
+                color = Color.White,
+            )
+        }
         DropdownMenu(
             isOpen,
             { onOpenChange(false) },
@@ -265,7 +273,7 @@ private fun QualityMenu(
             } else if (heights.isEmpty()) {
                 CircularProgressIndicator(Modifier.padding(horizontal = 32.dp, vertical = 8.dp).size(24.dp))
             }
-            heights.forEach { height ->
+            (heights + saved).distinct().sortedDescending().forEach { height ->
                 DropdownMenuItem(
                     text = { Text("${height}p") },
                     onClick = {
@@ -273,6 +281,17 @@ private fun QualityMenu(
                         onSelect(height)
                     },
                     leadingIcon = { RadioButton(height == selected, onClick = null) },
+                    trailingIcon = if (height in saved) {
+                        {
+                            Text(
+                                stringResource(R.string.download_done),
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    } else {
+                        null
+                    },
                 )
             }
         }

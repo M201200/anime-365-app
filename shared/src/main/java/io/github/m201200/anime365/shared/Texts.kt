@@ -10,6 +10,7 @@ import io.github.m201200.anime365.core.api.ListSeries
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.SITE_URL
 import io.github.m201200.anime365.core.api.Series
+import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.User
 import java.time.LocalDate
 import java.time.Period
@@ -132,3 +133,15 @@ fun translationTypeText(type: String): Int = when (type) {
     "raw" -> R.string.translation_raw
     else -> R.string.translation_voice_other
 }
+
+val Translation.authors: String
+    get() {
+        val isMarked = authorsSummary.contains("(BD)", ignoreCase = true)
+        return if (qualityType == "bd" && authorsSummary.isNotBlank() &&
+            !isMarked
+        ) {
+            "$authorsSummary (BD)"
+        } else {
+            authorsSummary
+        }
+    }

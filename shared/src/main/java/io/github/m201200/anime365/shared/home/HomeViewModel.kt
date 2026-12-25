@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.shared.AppServices
+import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.loading.Loader
 import java.time.LocalDate
 
@@ -52,7 +53,10 @@ class HomeViewModel(services: AppServices) : ViewModel() {
     }
 
     fun onShown() {
-        if (wasShown) watchNext?.refresh()
+        if (wasShown) {
+            watchNext?.refresh()
+            listOf(ongoing, recent).filter { it.state is LoadState.Failed }.forEach { it.refresh() }
+        }
         wasShown = true
     }
 

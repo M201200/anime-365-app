@@ -89,7 +89,6 @@ class CatalogTest {
         val translation = episode.translations.first()
         assertEquals("subRu", translation.type)
         assertEquals("Crunchyroll", translation.authorsSummary)
-        assertEquals(1080, translation.height)
     }
 
     @Test
@@ -120,6 +119,19 @@ class CatalogTest {
         val video = catalog.video(1)
         assertNull(video.assUrl)
         assertNull(video.vttUrl)
+    }
+
+    @Test
+    fun seriesTranslationsStopAtTheLastPage() = runBlocking {
+        val fullPage = (1..1000).joinToString(",") { """{"id":$it,"episodeId":5,"type":"voiceRu"}""" }
+        test.reply("""{"data":[$fullPage]}""")
+        test.reply("""{"data":[{"id":1001,"episodeId":6,"type":"subRu"}]}""")
+        val translations = catalog.seriesTranslations(14302)
+        assertEquals(1001, translations.size)
+        assertEquals(6, translations.last().episodeId)
+        assertEquals("14302", test.request().url.queryParameter("seriesId"))
+        assertEquals("1000", test.request().url.queryParameter("offset"))
+        assertEquals(2, test.server.requestCount)
     }
 
     @Test

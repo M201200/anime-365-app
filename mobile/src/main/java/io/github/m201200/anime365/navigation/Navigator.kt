@@ -28,6 +28,12 @@ data object OngoingRoute : NavKey
 data object RecentRoute : NavKey
 
 @Serializable
+data object DownloadsRoute : NavKey
+
+@Serializable
+data class DownloadAllRoute(val seriesId: Int) : NavKey
+
+@Serializable
 data class SeriesRoute(val id: Int) : NavKey
 
 @Serializable

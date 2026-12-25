@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -113,6 +114,7 @@ fun SeriesScreen(
     onEpisode: (Int) -> Unit,
     onGenre: (Int) -> Unit,
     onSeason: (String) -> Unit,
+    onDownloadAll: () -> Unit,
     onBack: () -> Unit,
 ) {
     val model = viewModel { SeriesViewModel(services, id) }
@@ -146,7 +148,14 @@ fun SeriesScreen(
             Modifier.fillMaxSize(),
             loading = { SeriesSkeleton(hasActions = services.session.isSignedIn) },
         ) { series ->
-            SeriesContent(series, list.entry.value, onEpisode, onGenre, onSeason) {
+            SeriesContent(
+                series,
+                list.entry.value,
+                onEpisode,
+                onGenre,
+                onSeason,
+                onDownloadAll.takeIf { services.session.isSignedIn },
+            ) {
                 if (services.session.isSignedIn) {
                     Loaded(
                         list.entry.state,
@@ -181,6 +190,7 @@ internal fun SeriesContent(
     onEpisode: (Int) -> Unit,
     onGenre: (Int) -> Unit,
     onSeason: (String) -> Unit,
+    onDownloadAll: (() -> Unit)?,
     actions: @Composable () -> Unit,
 ) {
     val description = series.descriptions.firstOrNull { it.value.isNotBlank() }
@@ -208,19 +218,37 @@ internal fun SeriesContent(
                 }
             }
         }
-        episodes(series, entry, episodeColumns, onEpisode)
+        episodes(series, entry, episodeColumns, onEpisode, onDownloadAll)
     }
 }
 
-private fun LazyListScope.episodes(series: Series, entry: ListEntry?, columns: Int, onEpisode: (Int) -> Unit) {
+private fun LazyListScope.episodes(
+    series: Series,
+    entry: ListEntry?,
+    columns: Int,
+    onEpisode: (Int) -> Unit,
+    onDownloadAll: (() -> Unit)?,
+) {
     val episodes = series.episodes.filter { it.isActive == 1 }
     item {
         EpisodesPanel(Modifier.padding(top = 16.dp), isStart = true, isEnd = episodes.isEmpty()) {
-            Text(
-                stringResource(if (episodes.isEmpty()) R.string.series_no_episodes else R.string.series_episodes),
-                Modifier.padding(16.dp),
-                style = MaterialTheme.typography.titleMedium,
-            )
+            Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(if (episodes.isEmpty()) R.string.series_no_episodes else R.string.series_episodes),
+                    Modifier.weight(1f).padding(16.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (onDownloadAll != null && episodes.isNotEmpty()) {
+                    PlainButton(onDownloadAll) {
+                        Icon(
+                            painterResource(R.drawable.download),
+                            contentDescription = null,
+                            Modifier.padding(end = 8.dp).size(18.dp),
+                        )
+                        Text(stringResource(R.string.download_all))
+                    }
+                }
+            }
         }
     }
     val rows = episodes.chunked(columns)

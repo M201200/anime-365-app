@@ -56,6 +56,7 @@ private val screenshotMessageTime = 4.seconds
 internal fun PlayerArea(
     player: EpisodePlayer,
     settings: Settings,
+    savedHeights: List<Int>,
     title: String,
     isGuest: Boolean,
     isFullscreen: Boolean,
@@ -81,6 +82,7 @@ internal fun PlayerArea(
                 ControlsLayer(
                     player = player,
                     settings = settings,
+                    savedHeights = savedHeights,
                     title = title,
                     isStarted = state is PlayerState.Ready,
                     isFullscreen = isFullscreen,
@@ -152,6 +154,7 @@ internal fun SubtitlesFailure(onRetry: () -> Unit, modifier: Modifier = Modifier
 private fun ControlsLayer(
     player: EpisodePlayer,
     settings: Settings,
+    savedHeights: List<Int>,
     title: String,
     isStarted: Boolean,
     isFullscreen: Boolean,
@@ -204,7 +207,8 @@ private fun ControlsLayer(
                 durationMs = player.durationMs,
                 heights = player.heights,
                 heightsError = player.heightsError,
-                height = player.height,
+                height = player.shownHeight(savedHeights),
+                savedHeights = savedHeights,
                 isFullscreen = isFullscreen,
                 subtitles = subtitleOptions(player),
                 actions = PlayerActions(
@@ -212,7 +216,7 @@ private fun ControlsLayer(
                     onSeekBy = player::seekBy,
                     onSeekTo = player::seekTo,
                     onOpenHeights = player::loadHeights,
-                    onHeight = player::changeHeight,
+                    onHeight = { player.changeHeight(it, savedHeights) },
                     onFullscreen = onFullscreen,
                     onScreenshot = if (isStarted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         {

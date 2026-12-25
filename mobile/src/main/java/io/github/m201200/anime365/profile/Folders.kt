@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,51 +21,73 @@ import androidx.core.net.toUri
 import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.episode.DEFAULT_SCREENSHOT_FOLDER
 import io.github.m201200.anime365.episode.folderName
+import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
-import io.github.m201200.anime365.shared.Settings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val FOLDER_ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
-internal class ScreenshotFolderOptions(val name: String, val onChoose: () -> Unit, val onReset: (() -> Unit)?)
+internal class FolderOptions(val name: String, val onChoose: () -> Unit, val onReset: (() -> Unit)?)
 
 @Composable
-internal fun screenshotFolderOptions(settings: Settings): ScreenshotFolderOptions? {
+internal fun screenshotFolderOptions(services: AppServices): FolderOptions? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+    val settings = services.settings
+    return folderOptions(services, settings.screenshotFolder, DEFAULT_SCREENSHOT_FOLDER) {
+        settings.screenshotFolder = it
+    }
+}
+
+@Composable
+internal fun downloadFolderOptions(services: AppServices): FolderOptions {
+    val settings = services.settings
+    return folderOptions(services, settings.downloadFolder, stringResource(R.string.profile_downloads_default)) {
+        settings.downloadFolder = it
+    }
+}
+
+@Composable
+private fun folderOptions(
+    services: AppServices,
+    saved: String?,
+    defaultName: String,
+    onSave: (String?) -> Unit,
+): FolderOptions {
     val resolver = LocalContext.current.contentResolver
-    var folder by remember { mutableStateOf(settings.screenshotFolder?.toUri()) }
+    var folder by remember { mutableStateOf(saved?.toUri()) }
     val name by produceState("", folder) {
         val chosen = folder
-        value = if (chosen == null) {
-            DEFAULT_SCREENSHOT_FOLDER
-        } else {
-            withContext(Dispatchers.IO) { folderName(resolver, chosen) }
-        }
+        value = if (chosen == null) defaultName else withContext(Dispatchers.IO) { folderName(resolver, chosen) }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { chosen ->
         if (chosen == null) return@rememberLauncherForActivityResult
         resolver.takePersistableUriPermission(chosen, FOLDER_ACCESS)
-        settings.screenshotFolder = chosen.toString()
+        onSave(chosen.toString())
         folder = chosen
-        releaseOtherFolders(resolver, settings)
+        releaseUnusedFolders(resolver, services)
     }
     val onReset = {
-        settings.screenshotFolder = null
+        onSave(null)
         folder = null
-        releaseOtherFolders(resolver, settings)
+        releaseUnusedFolders(resolver, services)
     }
-    return ScreenshotFolderOptions(name, { picker.launch(folder) }, onReset.takeIf { folder != null })
+    return FolderOptions(name, { picker.launch(folder) }, onReset.takeIf { folder != null })
 }
 
-private fun releaseOtherFolders(resolver: ContentResolver, settings: Settings) {
-    resolver.persistedUriPermissions
-        .filter { it.uri.toString() != settings.screenshotFolder }
-        .forEach { resolver.releasePersistableUriPermission(it.uri, FOLDER_ACCESS) }
+private fun releaseUnusedFolders(resolver: ContentResolver, services: AppServices) {
+    services.scope.launch {
+        val used = services.downloads.usedFolders() +
+            setOfNotNull(services.settings.screenshotFolder, services.settings.downloadFolder)
+        resolver.persistedUriPermissions
+            .filter { it.uri.toString() !in used }
+            .forEach { resolver.releasePersistableUriPermission(it.uri, FOLDER_ACCESS) }
+    }
 }
 
 @Composable
-internal fun ScreenshotFolderRow(options: ScreenshotFolderOptions) {
+internal fun FolderRow(@StringRes title: Int, options: FolderOptions) {
     val onReset = options.onReset
     ListItem(
         onClick = options.onChoose,
@@ -72,8 +95,8 @@ internal fun ScreenshotFolderRow(options: ScreenshotFolderOptions) {
         trailingContent = if (onReset == null) {
             null
         } else {
-            { PlainButton(onReset) { Text(stringResource(R.string.profile_screenshots_reset)) } }
+            { PlainButton(onReset) { Text(stringResource(R.string.profile_folder_reset)) } }
         },
         verticalAlignment = Alignment.CenterVertically,
-    ) { Text(stringResource(R.string.profile_screenshots)) }
+    ) { Text(stringResource(title)) }
 }

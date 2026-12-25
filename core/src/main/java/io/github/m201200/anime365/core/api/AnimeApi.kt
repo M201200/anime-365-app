@@ -22,6 +22,8 @@ private const val SERIES_LIST_FIELDS =
 private const val TRANSLATION_FEED_FIELDS =
     "id,seriesId,episodeId,type,typeKind,typeLang,authorsSummary,title,addedDateTime,activeDateTime,isActive,episode,series"
 
+private const val SERIES_TRANSLATION_FIELDS = "id,seriesId,episodeId,type,authorsSummary,qualityType,priority,isActive"
+
 interface AnimeApi {
     @GET("login")
     suspend fun login(
@@ -56,6 +58,15 @@ interface AnimeApi {
         @Query("offset") offset: Int = 0,
         @Query("limit") limit: Int = PAGE_SIZE,
         @Query("fields") fields: String = TRANSLATION_FEED_FIELDS,
+    ): ApiResponse<List<Translation>>
+
+    @GET("translations/")
+    suspend fun seriesTranslations(
+        @Query("seriesId") seriesId: Int,
+        @Query("offset") offset: Int,
+        @Query("limit") limit: Int = MAX_PAGE_SIZE,
+        @Query("isActive") isActive: Int = 1,
+        @Query("fields") fields: String = SERIES_TRANSLATION_FIELDS,
     ): ApiResponse<List<Translation>>
 
     @GET("translations/embed/{id}")

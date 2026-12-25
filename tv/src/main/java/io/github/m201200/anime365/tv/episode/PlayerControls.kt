@@ -48,6 +48,7 @@ import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.authors
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.episode.EpisodePlayer
@@ -272,7 +273,7 @@ private fun RowScope.PanelButtonContent(panel: PlayerPanel, translation: Transla
         PlayerPanel.TRANSLATIONS -> if (translation != null) {
             val type = stringResource(translationTypeText(translation.type))
             ButtonText(
-                listOf(type, translation.authorsSummary).filter { it.isNotBlank() }.joinToString(" · "),
+                listOf(type, translation.authors).filter { it.isNotBlank() }.joinToString(" · "),
             )
         }
 

@@ -225,6 +225,18 @@ class RulesTest {
     }
 
     @Test
+    fun blurayTranslationsAreMarkedOnce() {
+        fun authors(
+            name: String,
+            quality: String,
+        ) = Translation(1, authorsSummary = name, qualityType = quality).authors
+        assertEquals("Crunchyroll (BD)", authors("Crunchyroll", "bd"))
+        assertEquals("Crunchyroll (BD)", authors("Crunchyroll (BD)", "bd"))
+        assertEquals("Crunchyroll", authors("Crunchyroll", "tv"))
+        assertEquals("", authors("", "bd"))
+    }
+
+    @Test
     fun everyGenreHasItsOwnIcon() {
         val icons = genres.map { genreIcon(it.id) }.toSet()
         assertEquals(genres.size, icons.size)

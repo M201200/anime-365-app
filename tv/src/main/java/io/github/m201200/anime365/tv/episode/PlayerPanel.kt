@@ -34,6 +34,7 @@ import androidx.tv.material3.Switch
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.authors
 import io.github.m201200.anime365.shared.episode.EpisodePlayer
 import io.github.m201200.anime365.shared.episode.EpisodeViewModel
 import io.github.m201200.anime365.shared.episode.NORMAL_SUBTITLE_SIZE
@@ -152,7 +153,6 @@ private fun TranslationRows(
                     modifier = Modifier
                         .padding(start = 12.dp)
                         .then(if (translation.id == firstId) Modifier.focusRequester(firstFocus) else Modifier),
-                    details = "${translation.height}p".takeIf { translation.height > 0 },
                 )
             }
         }
@@ -161,7 +161,7 @@ private fun TranslationRows(
 
 @Composable
 private fun authorsText(translation: Translation): String =
-    translation.authorsSummary.ifBlank { stringResource(R.string.translation_unknown_author) }
+    translation.authors.ifBlank { stringResource(R.string.translation_unknown_author) }
 
 @Composable
 private fun SubtitleRows(player: EpisodePlayer, firstFocus: FocusRequester, onClose: () -> Unit) {

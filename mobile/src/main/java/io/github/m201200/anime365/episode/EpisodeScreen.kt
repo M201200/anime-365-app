@@ -46,6 +46,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +69,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.BorderButton
 import io.github.m201200.anime365.components.Loaded
@@ -76,10 +78,15 @@ import io.github.m201200.anime365.components.hasTwoPanes
 import io.github.m201200.anime365.components.sideInsetsPadding
 import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.Translation
+import io.github.m201200.anime365.core.downloads.DownloadStatus
+import io.github.m201200.anime365.downloads.EpisodeDownloads
+import io.github.m201200.anime365.downloads.TranslationDownload
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.authors
 import io.github.m201200.anime365.shared.displayTitle
+import io.github.m201200.anime365.shared.downloads.commonStatus
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.episode.EpisodeViewModel
 import io.github.m201200.anime365.shared.loading.LoadState
@@ -94,6 +101,7 @@ fun EpisodeScreen(
     episodeId: Int,
     onSeries: (Int) -> Unit,
     onOtherEpisode: (Int) -> Unit,
+    onDownloads: () -> Unit,
     onBack: () -> Unit,
 ) {
     val model = viewModel { EpisodeViewModel(services, episodeId) }
@@ -125,6 +133,29 @@ fun EpisodeScreen(
     val shownVideo = Triple(isFullscreen, episodeId, model.translation)
     var lastShownVideo by remember { mutableStateOf(shownVideo) }
 
+    val downloads = services.downloads.episodes.collectAsStateWithLifecycle()
+    val active = services.downloads.active.collectAsStateWithLifecycle()
+    val savedHeights by remember(model) {
+        derivedStateOf {
+            downloads.value.orEmpty().map { it.download }
+                .filter { it.translationId == model.translation?.id && it.status == DownloadStatus.DONE }
+                .map { it.height }
+        }
+    }
+    val downloadButton: @Composable (Translation) -> Unit = { translation ->
+        if (services.session.isSignedIn) {
+            val own by remember(translation.id) {
+                derivedStateOf {
+                    downloads.value.orEmpty().map { it.download }.filter { it.translationId == translation.id }
+                }
+            }
+            val progress by remember(translation.id) {
+                derivedStateOf { active.value?.takeIf { current -> own.any { it.id == current.id } } }
+            }
+            TranslationDownload(commonStatus(own), progress) { model.openDownloadPanel(translation) }
+        }
+    }
+
     LaunchedEffect(episodeId) { model.open(episodeId) }
     LaunchedEffect(shownVideo, isInPictureInPicture) {
         if (isInPictureInPicture || shownVideo == lastShownVideo) return@LaunchedEffect
@@ -155,7 +186,15 @@ fun EpisodeScreen(
             Modifier.fillMaxSize().sideInsetsPadding()
         },
     ) {
-        if (!isFullscreen) EpisodeBar(page) { if (page == null) onBack() else onSeries(page.series.id) }
+        if (!isFullscreen) {
+            EpisodeBar(page) {
+                if (page == null || page.isOffline) {
+                    onBack()
+                } else {
+                    onSeries(page.series.id)
+                }
+            }
+        }
         Row(if (isTwoPane) Modifier.verticalScroll(pageScroll) else Modifier) {
             Column(Modifier.weight(PLAYER_PANE_SHARE)) {
                 SlideDownBox(
@@ -178,6 +217,7 @@ fun EpisodeScreen(
                     PlayerArea(
                         player = model.player,
                         settings = services.settings,
+                        savedHeights = savedHeights,
                         title = listOfNotNull(page?.series?.displayTitle, page?.episode?.episodeFull)
                             .joinToString(" · "),
                         isGuest = !services.session.isSignedIn,
@@ -195,6 +235,7 @@ fun EpisodeScreen(
                     )
                 }
                 if (!isInPictureInPicture) {
+                    EpisodeDownloads(services, model, onDownloads)
                     contentState.SaveableStateProvider(episodeId) {
                         if (isTwoPane) {
                             Loaded(model.page.state, model.page::refresh, Modifier.fillMaxWidth()) {
@@ -203,6 +244,7 @@ fun EpisodeScreen(
                                     selected = model.translation,
                                     onTranslation = model::select,
                                     onOtherEpisode = onOtherEpisode,
+                                    downloadButton = downloadButton,
                                     modifier = Modifier.shrinkOnSlide(slide),
                                 )
                             }
@@ -213,13 +255,14 @@ fun EpisodeScreen(
                                     selected = model.translation,
                                     onTranslation = model::select,
                                     onOtherEpisode = onOtherEpisode,
+                                    downloadButton = downloadButton,
                                     modifier = Modifier.shrinkOnSlide(slide),
                                     menusScroll = rememberScrollState(),
                                 )
                             }
                         } else if (page != null) {
                             Box(Modifier.sideInsetsPadding()) {
-                                EpisodeContent(page, model.translation, model::select, onOtherEpisode)
+                                EpisodeContent(page, model.translation, model::select, onOtherEpisode, downloadButton)
                             }
                         }
                     }
@@ -275,6 +318,7 @@ internal fun EpisodeContent(
     selected: Translation?,
     onTranslation: (Translation) -> Unit,
     onOtherEpisode: (Int) -> Unit,
+    downloadButton: @Composable (Translation) -> Unit,
     modifier: Modifier = Modifier,
     menusScroll: ScrollState? = null,
 ) {
@@ -285,7 +329,7 @@ internal fun EpisodeContent(
         } else {
             val menusModifier =
                 if (menusScroll == null) Modifier else Modifier.fillMaxSize().verticalScroll(menusScroll)
-            TranslationMenus(page, selected, onTranslation, menusModifier)
+            TranslationMenus(page, selected, onTranslation, downloadButton, menusModifier)
         }
     }
 }
@@ -295,6 +339,7 @@ private fun TranslationMenus(
     page: EpisodePage,
     selected: Translation?,
     onTranslation: (Translation) -> Unit,
+    downloadButton: @Composable (Translation) -> Unit,
     modifier: Modifier,
 ) {
     var expandedType by rememberSaveable(page.episode.id) { mutableStateOf(selected?.type) }
@@ -334,7 +379,7 @@ private fun TranslationMenus(
                         HorizontalDivider()
                         Column(Modifier.padding(4.dp)) {
                             translations.forEach { translation ->
-                                TranslationRow(translation, translation.id == selected?.id) {
+                                TranslationRow(translation, translation.id == selected?.id, downloadButton) {
                                     onTranslation(translation)
                                 }
                             }
@@ -380,8 +425,8 @@ private fun TranslationMenuHeader(
 }
 
 @Composable
-private fun authorsText(translation: Translation): String =
-    translation.authorsSummary.ifBlank { stringResource(R.string.translation_unknown_author) }
+internal fun authorsText(translation: Translation): String =
+    translation.authors.ifBlank { stringResource(R.string.translation_unknown_author) }
 
 @Composable
 private fun NeighbourButtons(page: EpisodePage, onOpen: (Int) -> Unit) {
@@ -420,13 +465,17 @@ private fun RowScope.EpisodeName(episode: Episode) {
 }
 
 @Composable
-private fun TranslationRow(translation: Translation, isSelected: Boolean, onClick: () -> Unit) {
-    val quality: @Composable () -> Unit = { Text("${translation.height}p") }
+private fun TranslationRow(
+    translation: Translation,
+    isSelected: Boolean,
+    downloadButton: @Composable (Translation) -> Unit,
+    onClick: () -> Unit,
+) {
     ListItem(
         selected = isSelected,
         onClick = onClick,
         leadingContent = { RadioButton(isSelected, onClick = null) },
-        trailingContent = quality.takeIf { translation.height > 0 },
+        trailingContent = { downloadButton(translation) },
         colors = ListItemDefaults.colors(
             containerColor = Color.Transparent,
             selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,

@@ -14,11 +14,15 @@ import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.WatchNextItem
+import io.github.m201200.anime365.core.downloads.Download
+import io.github.m201200.anime365.core.downloads.DownloadError
+import io.github.m201200.anime365.core.downloads.DownloadStatus
+import io.github.m201200.anime365.shared.downloads.SavedEpisode
 
 internal val sampleTranslations = listOf(
-    Translation(1, type = "subRu", authorsSummary = "Первая команда", height = 1080, isActive = 1),
-    Translation(2, type = "subRu", authorsSummary = "Вторая команда", height = 720, isActive = 1),
-    Translation(3, type = "voiceRu", authorsSummary = "Студия озвучки", height = 1080, isActive = 1),
+    Translation(1, type = "subRu", authorsSummary = "Первая команда", isActive = 1),
+    Translation(2, type = "subRu", authorsSummary = "Вторая команда", qualityType = "bd", isActive = 1),
+    Translation(3, type = "voiceRu", authorsSummary = "Студия озвучки", isActive = 1),
 )
 
 internal val sampleEpisodes = (1..6).map {
@@ -87,4 +91,35 @@ internal val sampleWatchNext = sampleEpisodes.map {
 
 internal val sampleRecent = sampleEpisodes.map {
     Translation(it.id, episodeId = it.id, episode = it, series = sampleSeries[it.id - 1])
+}
+
+internal val sampleDownloads = listOf(
+    DownloadStatus.DONE,
+    DownloadStatus.DONE,
+    DownloadStatus.QUEUED,
+    DownloadStatus.QUEUED,
+    DownloadStatus.PAUSED,
+    DownloadStatus.FAILED,
+).mapIndexed { index, status ->
+    val series = sampleSeries[index / 4]
+    val download = Download(
+        id = index + 1,
+        translationId = index + 1,
+        translationType = "voiceRu",
+        authors = "AniLibria",
+        height = 1080,
+        isHeightExact = status != DownloadStatus.QUEUED,
+        episodeId = index + 1,
+        episodeTitle = "${index + 1} серия",
+        episodeNumber = index + 1.0,
+        episodeType = "tv",
+        seriesId = series.id,
+        seriesTitle = series.titles.getValue("ru"),
+        folder = null,
+        queuedAt = 0,
+        status = status,
+        error = DownloadError.VIDEO.takeIf { status == DownloadStatus.FAILED },
+        totalBytes = if (status == DownloadStatus.PAUSED) 354_000_000 else 0,
+    )
+    SavedEpisode(download, if (status == DownloadStatus.QUEUED) 0 else 180_000_000)
 }

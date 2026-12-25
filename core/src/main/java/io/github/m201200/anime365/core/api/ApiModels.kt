@@ -85,8 +85,6 @@ data class Translation(
     val addedDateTime: String = "",
     val activeDateTime: String = "",
     val duration: Double = 0.0,
-    val width: Int = 0,
-    val height: Int = 0,
     val episode: Episode? = null,
     val series: Series? = null,
 )

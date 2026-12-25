@@ -95,14 +95,12 @@ fun ChoiceRow(
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    details: String? = null,
 ) {
     PanelRow(
         text = text,
         onClick = onClick,
         modifier = modifier,
         leading = { RadioButton(isSelected, onClick = null) },
-        trailing = details?.let { { Text(it) } },
     )
 }
 

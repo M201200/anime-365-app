@@ -18,6 +18,8 @@ private const val SUBTITLE_SIZE = "subtitle_size"
 private const val DEFAULT_SUBTITLE_SIZE = 100
 private const val SUBTITLE_OFFSET = "subtitle_offset_"
 private const val SCREENSHOT_FOLDER = "screenshot_folder"
+private const val DOWNLOAD_FOLDER = "download_folder"
+private const val DOWNLOADS_ONLY_ON_WIFI = "downloads_only_on_wifi"
 private const val DIMMING_MINUTES = "dimming_minutes"
 private const val DEFAULT_DIMMING_MINUTES = 5
 private const val DIMMING_PERCENT = "dimming_percent"
@@ -49,6 +51,14 @@ class Settings(context: Context, private val account: Account) {
     var screenshotFolder: String?
         get() = storage.getString(SCREENSHOT_FOLDER, null)
         set(value) = storage.edit { putString(SCREENSHOT_FOLDER, value) }
+
+    var downloadFolder: String?
+        get() = storage.getString(DOWNLOAD_FOLDER, null)
+        set(value) = storage.edit { putString(DOWNLOAD_FOLDER, value) }
+
+    var downloadsOnlyOnWifi: Boolean
+        get() = storage.getBoolean(DOWNLOADS_ONLY_ON_WIFI, true)
+        set(value) = storage.edit { putBoolean(DOWNLOADS_ONLY_ON_WIFI, value) }
 
     var dimmingMinutes: Int
         get() = storage.getInt(DIMMING_MINUTES, DEFAULT_DIMMING_MINUTES)
