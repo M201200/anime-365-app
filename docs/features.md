@@ -83,7 +83,7 @@ The type chosen for this anime comes first, then the type chosen last in any ani
 
 - **Landscape means fullscreen** for signed-in users. The fullscreen button locks the orientation until the phone is held that way for a second with auto-rotate on.
 - **The lock** ignores everything except «Разблокировать». It goes off when fullscreen ends or the video fails, so an error can always be left.
-- **Filling the screen** crops the video together with its ASS subtitles.
+- **Filling the screen** crops the video. ASS subtitles are part of it, so they are raised into the part that stays visible. The size of the video comes from its format, because Media3 does not report it while subtitles are drawn into the frames.
 - **Picture-in-picture** starts when the app is left or the video is slid down, also for a paused video.
 - **Screenshots** need Android 10 and go to `Pictures/Anime 365` or the folder chosen in the settings. If that folder is gone, the first one is used. The profile counts them in the folder it opens, by the app's file name pattern, so other pictures there are left out.
 

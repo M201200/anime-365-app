@@ -5,6 +5,8 @@ import android.util.Rational
 import android.view.ViewGroup
 import android.view.accessibility.CaptioningManager
 import androidx.annotation.OptIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
@@ -15,6 +17,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -27,10 +31,13 @@ import androidx.media3.common.Player
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.SubtitleView
-import androidx.media3.ui.compose.ContentFrame
+import androidx.media3.ui.compose.PlayerSurface
+import androidx.media3.ui.compose.modifiers.resizeWithContentScale
+import androidx.media3.ui.compose.state.rememberPresentationState
 import kotlin.math.roundToInt
 
 private const val MAX_LIFT_SHARE = 0.5f
+private const val EDGE_SHARE = 0.04f
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -57,22 +64,22 @@ fun VideoWithSubtitles(player: EpisodePlayer, video: Player, subtitleLift: Dp, f
         video.addListener(listener)
         onDispose { video.removeListener(listener) }
     }
-    ContentFrame(
-        video,
-        Modifier.fillMaxSize(),
-        contentScale = if (fillsScreen) ContentScale.Crop else ContentScale.Fit,
-    )
+    val videoSize = Size(player.aspectRatio.numerator.toFloat(), player.aspectRatio.denominator.toFloat())
+    val contentScale = if (fillsScreen) ContentScale.Crop else ContentScale.Fit
+    PlayerSurface(video, Modifier.fillMaxSize().resizeWithContentScale(contentScale, videoSize))
+    if (rememberPresentationState(video).coverSurface) Box(Modifier.fillMaxSize().background(Color.Black))
     AndroidView({ subtitles }, Modifier.fillMaxSize().onSizeChanged { area = it }.offset { IntOffset(0, -lift) }) {
         it.setFractionalTextSize(subtitleTextFraction(context, player.subtitleSize))
     }
 }
 
 internal fun liftShare(lift: Int, area: IntSize, ratio: Rational, fillsScreen: Boolean): Float {
-    if (lift == 0 || area.height == 0) return 0f
+    if (area.height == 0 || (lift == 0 && !fillsScreen)) return 0f
     val fitted = area.width / ratio.toFloat()
     val height = if (fillsScreen) maxOf(fitted, area.height.toFloat()) else minOf(fitted, area.height.toFloat())
     val bottomBar = (area.height - height) / 2
-    val share = ((lift - bottomBar) / height).coerceIn(0f, MAX_LIFT_SHARE)
+    val distance = maxOf(lift.toFloat(), area.height * EDGE_SHARE)
+    val share = ((distance - bottomBar) / height).coerceIn(0f, MAX_LIFT_SHARE)
     return (share * 100).roundToInt() / 100f
 }
 

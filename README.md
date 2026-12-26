@@ -1,23 +1,142 @@
-<img src="docs/logo.svg" width="128" alt="A365">
+<div align="center">
 
-# Anime 365 for Android
+<img src="docs/logo.svg" width="112" alt="A365">
 
-An unofficial Android client for [Anime 365](https://smotret-anime.com), not affiliated with the site. The interface is in Russian. There is one app for phones and tablets and another for Android TV.
+# Anime 365 для Android
 
-- **Both apps:** new episodes and ongoing anime, catalog with filters, your list, video with subtitles, sign-in without a password, updates from inside the app
-- **Phone and tablet:** episode downloads, picture-in-picture, screenshots of the video
-- **TV:** control with the remote alone, episodes on the TV home screen, screen dimming
+Неофициальное приложение [Anime 365](https://smotret-anime.com) для телефонов, планшетов и Android TV
 
-## Install
+**Русский** | [English](README.en.md)
 
-Download the APK from the [latest release](https://github.com/M201200/anime-365-app/releases/latest) and open it on the device: `anime-365-mobile.apk` for a phone or tablet, `anime-365-tv.apk` for Android TV. Android 8.0 or newer is required, and an Anime 365 subscription to watch video.
+[![Версия](https://img.shields.io/github/v/release/M201200/anime-365-app?label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&color=2E7D32)](https://github.com/M201200/anime-365-app/releases/latest)
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-2E7D32)
+[![Лицензия MIT](https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-2E7D32)](LICENSE)
 
-Android asks to allow installing apps from this source, and Play Protect may offer to scan the app, also when it updates; "Install without scanning" is under "More details". The app finds new versions itself and offers them with a green arrow button.
+[![Скачать для телефона и планшета](https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-%D0%A2%D0%B5%D0%BB%D0%B5%D1%84%D0%BE%D0%BD%20%D0%B8%20%D0%BF%D0%BB%D0%B0%D0%BD%D1%88%D0%B5%D1%82-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/M201200/anime-365-app/releases/latest/download/anime-365-mobile.apk)
+[![Скачать для Android TV](https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-Android%20TV-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/M201200/anime-365-app/releases/latest/download/anime-365-tv.apk)
 
-## Development
+<img src="docs/images/cover.png" width="900" alt="Приложение на телевизоре и на телефоне">
 
-How to build the apps, how they work and how to publish a version is in the [developer documentation](docs/README.md).
+</div>
 
-## Licence
+Я делал это приложение для себя, но старался следовать лучшим практикам. Это проект с открытым исходным кодом, поэтому вы тоже можете внести свой вклад: вот [правила для разработчиков](#разработчикам).
 
-[MIT](LICENSE). The genre icons, the TV menu icons and the update icon are [Material Design Icons](https://github.com/Templarian/MaterialDesign) by Pictogrammers, some of them combined or changed, under [Apache 2.0](licenses/apache-2.0.txt). The player icons are [Material Symbols](https://github.com/google/material-design-icons) by Google, under the same licence.
+## Что есть в приложении
+
+**Каталог и список**
+
+- На главной собраны серии к просмотру, новые серии и новые онгоинги
+- Общий каталог аниме с поиском и фильтрами (без студии)
+- «Мой список» с вашими аниме по статусам
+
+**Плеер**
+
+- Субтитры показываются со всеми стилями и эффектами. Их размер и сдвиг по времени относительно видео настраиваются
+- Выбранный перевод запоминается для каждого аниме (локально на устройстве)
+- Серию можно продолжить с места остановки (локально на устройстве). Просмотренные серии отмечаются на сайте сами
+- Кнопка `+85` для простого и быстрого пропуска опенинга в один клик
+- Выбор качества и скорости воспроизведения
+
+**Только на телефоне и планшете**
+
+- Серии и целые сезоны можно скачать в память приложения или в выбранную папку, чтобы смотреть их офлайн или при слабом интернет-соединении
+- Видео можно свернуть в картинку в картинке
+- Кадр можно сохранить как изображение (Android 10 и новее)
+- В плеере есть заполнение экрана и блокировка от случайных нажатий
+
+**Только на телевизоре**
+
+- Всё управляется с пульта. Короткое нажатие перематывает на 10 секунд, удержание включает плавную перемотку для точного поиска нужного момента
+- Серии к просмотру и начатые серии можно поставить прямо на главный экран Android TV. На Google TV доступны только начатые
+- Затемнение экрана при бездействии. Время и степень настраиваются
+
+**Вход.** На телефоне можно войти через браузер, на телевизоре по QR-коду. Этих способов нет в официальном API, они взяты с веб-сайта, поэтому могут сломаться при изменениях на сайте. Вход по паролю тоже есть. Пароль отправляется только на сайт, приложение его не хранит. Можно зайти и без регистрации, но просмотр видео и многое другое будет недоступно.
+
+## Чего в нём нет и почему
+
+| Чего нет | Почему |
+|---|---|
+| Комментарии и «Моменты» | Их нет в официальном API сайта |
+| Оплата подписки, смена пароля и аватара | Через API это сделать нельзя, поэтому приложение просто открывает нужную страницу сайта |
+| Продолжение серии с той же минуты на другом устройстве | Сайт не запоминает, на какой минуте вы остановились, поэтому приложение хранит её только на вашем устройстве. Просмотренные серии отмечаются на сайте и видны везде |
+| Фильтр по студии | API не возвращает список студий |
+| Реклама и аналитика | На данный момент (да и вообще, наверное) я не собираюсь зарабатывать на этом проекте, и мне нет нужды собирать телеметрию о пользователях |
+
+В дальнейшем могу добавить комментарии с «Моментами», фильтр по студиям и настройки профиля, если администрация сайта расширит свой API или разрешит мне использовать запросы веб-сайта.
+
+## Скриншоты
+
+<details>
+<summary><b>Телефон</b></summary>
+
+<p align="center">
+  <img src="docs/images/phone-home.jpg" width="31%" alt="Главная страница">
+  <img src="docs/images/phone-title.jpg" width="31%" alt="Страница аниме">
+  <img src="docs/images/phone-downloads.jpg" width="31%" alt="Загрузки">
+</p>
+<p align="center">
+  <img src="docs/images/phone-player.jpg" width="94%" alt="Плеер на весь экран">
+</p>
+
+</details>
+
+<details>
+<summary><b>Телевизор</b></summary>
+
+<p align="center">
+  <img src="docs/images/tv-player.jpg" width="94%" alt="Плеер">
+</p>
+<p align="center">
+  <img src="docs/images/tv-home.jpg" width="47%" alt="Главная страница">
+  <img src="docs/images/tv-title.jpg" width="47%" alt="Страница аниме">
+</p>
+
+</details>
+
+## Установка
+
+Для установки приложения требуется устройство с Android 8.0 или новее. Для просмотра аниме нужна [подписка](https://smotret-anime.com/support/index). Без подписки доступны только каталог, страницы аниме и «Мой список» (после входа). Воспроизведение видео недоступно.
+
+**Телефон и планшет**
+
+1. Скачайте [anime-365-mobile.apk](https://github.com/M201200/anime-365-app/releases/latest/download/anime-365-mobile.apk) и откройте файл.
+2. Разрешите установку из этого источника, когда Android об этом спросит.
+
+**Телевизор**
+
+1. Скачайте [anime-365-tv.apk](https://github.com/M201200/anime-365-app/releases/latest/download/anime-365-tv.apk) в браузере телевизора или перешлите файл с телефона, например через Send files to TV.
+2. Откройте файл на телевизоре и разрешите установку из этого источника.
+
+Play Protect может предложить проверить приложение, потому что оно установлено не из Google Play.
+
+**Обновления.** Приложение само находит новую версию и показывает кнопку с зелёной стрелкой. Без вашего согласия ничего не устанавливается.
+
+## История изменений
+
+<details>
+<summary><b>Все версии</b></summary>
+
+### 1.0 (26 декабря 2026)
+
+- Первая версия для телефона, планшета и телевизора
+- Новые версии устанавливаются прямо из приложения
+
+</details>
+
+## Обратная связь
+
+Если у вас есть предложения или вы нашли баг, сообщите в разделе [Issues](https://github.com/M201200/anime-365-app/issues) этого репозитория.
+
+## Важно
+
+Это неофициальный проект, он не связан с Anime 365. Приложение не распространяет видео: оно загружается с сайта через вашу учётную запись.
+
+## Разработчикам
+
+Сборка, устройство приложений и выпуск версий описаны в [документации](docs/README.md) на английском.
+
+Все коммиты и комментарии оставляйте, пожалуйста, на английском. Старайтесь не оставлять комментарии в коде: он должен быть самодокументируемым.
+
+## Лицензия
+
+[MIT](LICENSE). Иконки жанров, меню на телевизоре и обновления взяты из [Material Design Icons](https://github.com/Templarian/MaterialDesign) от Pictogrammers, некоторые объединены или изменены, лицензия [Apache 2.0](licenses/apache-2.0.txt). Иконки плеера взяты из [Material Symbols](https://github.com/google/material-design-icons) от Google, лицензия та же.
