@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,13 +66,14 @@ private val closedItemWidth = 56.dp
 private val openItemWidth = 224.dp
 internal val closedMenuWidth = closedItemWidth + menuPadding * 2
 
-private val scrolledPages = Page.entries.filter { it.parent == null && it != Page.ACCOUNT }
+private val scrolledPages = listOf(Page.HOME, Page.CATALOG, Page.LIST)
 
 private val Page.icon: ImageVector
     get() = when (this) {
         Page.HOME -> Icons.Default.Home
         Page.CATALOG -> Icons.Default.Search
         Page.LIST -> Icons.AutoMirrored.Filled.List
+        Page.SETTINGS -> Icons.Default.Settings
         else -> Icons.Default.Person
     }
 
@@ -96,8 +98,8 @@ internal fun NavigationDrawerScope.Menu(
             .onFocusChanged { if (it.isFocused) onFocus(page) }
             .onPreviewKeyEvent { event ->
                 val oppositeEnd = when {
-                    page == Page.HOME && event.key == Key.DirectionUp -> Page.ACCOUNT
-                    page == Page.ACCOUNT && event.key == Key.DirectionDown -> Page.HOME
+                    page == Page.HOME && event.key == Key.DirectionUp -> Page.SETTINGS
+                    page == Page.SETTINGS && event.key == Key.DirectionDown -> Page.HOME
                     else -> return@onPreviewKeyEvent false
                 }
                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
@@ -141,7 +143,7 @@ internal fun NavigationDrawerScope.Menu(
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
             scrolledPages.forEach { page ->
                 if (page != scrolledPages.first()) Separator(width)
-                TopItem(page, width, page == selected.top, isSignedIn, onClick, itemModifier(page))
+                TopItem(page, width, page == selected.top, onClick, itemModifier(page))
                 if (page == expanded) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Page.entries.filter {
@@ -149,7 +151,7 @@ internal fun NavigationDrawerScope.Menu(
                         }.forEach { subPage ->
                             SubItem(
                                 icon = checkNotNull(subPage.section?.icon ?: subPage.status?.icon),
-                                title = stringResource(subPage.title(isSignedIn)),
+                                title = stringResource(subPage.title),
                                 width = width,
                                 isSelected = subPage == selected,
                                 onClick = { onClick(subPage) },
@@ -177,7 +179,9 @@ internal fun NavigationDrawerScope.Menu(
                     .height(40.dp),
             )
         }
-        TopItem(Page.ACCOUNT, width, selected == Page.ACCOUNT, isSignedIn, onClick, itemModifier(Page.ACCOUNT))
+        listOf(if (isSignedIn) Page.PROFILE else Page.LOGIN, Page.SETTINGS).forEach { page ->
+            TopItem(page, width, page == selected, onClick, itemModifier(page))
+        }
     }
 }
 
@@ -189,13 +193,12 @@ private fun NavigationDrawerScope.TopItem(
     page: Page,
     width: Dp,
     isSelected: Boolean,
-    isSignedIn: Boolean,
     onClick: (Page) -> Unit,
     modifier: Modifier,
 ) = MenuItem(
     icon = rememberVectorPainter(page.icon),
     iconSize = 20.dp,
-    title = stringResource(page.title(isSignedIn)),
+    title = stringResource(page.title),
     textStyle = MaterialTheme.typography.titleSmall,
     isSelected = isSelected,
     containerColor = if (isSelected) Palette.brand else Color.Transparent,

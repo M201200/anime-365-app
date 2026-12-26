@@ -14,8 +14,10 @@ import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.VideoQuality
 import io.github.m201200.anime365.core.downloads.Download
+import io.github.m201200.anime365.core.downloads.DownloadError
 import io.github.m201200.anime365.core.downloads.DownloadException
 import io.github.m201200.anime365.core.downloads.DownloadStatus
+import io.github.m201200.anime365.core.downloads.MoveSpace
 import io.github.m201200.anime365.shared.Settings
 import io.github.m201200.anime365.shared.authors
 import io.github.m201200.anime365.shared.displayTitle
@@ -57,6 +59,10 @@ data class DownloadResult(val finished: Int, val failed: Int)
 
 data class ActiveDownload(val id: Int, val bytes: Long, val totalBytes: Long)
 
+data class FileMove(val bytes: Long, val totalBytes: Long)
+
+data class FileMoveResult(val moved: Int, val error: DownloadError?)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class Downloads(
     context: Context,
@@ -72,12 +78,19 @@ class Downloads(
     private val running = Mutex()
     private val progress = MutableStateFlow<ActiveDownload?>(null)
     private val wifiOnly = MutableStateFlow(settings.downloadsOnlyOnWifi)
+    private val moving = Mutex()
+    private val currentMove = MutableStateFlow<FileMove?>(null)
+    private val lastMoveError = MutableStateFlow<DownloadError?>(null)
+    private val chosenFolder = MutableStateFlow(settings.downloadFolder)
 
     var onQueued: () -> Unit = {}
     var isRunning = false
         private set
     val active: StateFlow<ActiveDownload?> = progress.asStateFlow()
     val isWifiOnly: StateFlow<Boolean> = wifiOnly.asStateFlow()
+    val fileMove: StateFlow<FileMove?> = currentMove.asStateFlow()
+    val moveError: StateFlow<DownloadError?> = lastMoveError.asStateFlow()
+    val folder: StateFlow<String?> = chosenFolder.asStateFlow()
     val canUseNetwork: Flow<Boolean> = combine(networks(), wifiOnly) { network, isWifiOnly ->
         network != null &&
             network.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
@@ -89,6 +102,8 @@ class Downloads(
         .flowOn(Dispatchers.IO)
         .catch { if (it is SQLException) emit(emptyList()) else throw it }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
+    val episodesElsewhere: Flow<List<SavedEpisode>> =
+        combine(episodes, folder) { saved, folder -> finishedElsewhere(saved.orEmpty(), folder) }
 
     fun refresh() {
         finishedSizes.clear()
@@ -100,6 +115,62 @@ class Downloads(
         wifiOnly.value = isWifiOnly
         resumeRunning()
     }
+
+    fun setFolder(folder: String?) {
+        settings.downloadFolder = folder
+        chosenFolder.value = folder
+        lastMoveError.value = null
+        change { dao.setFolderOfUnstarted(folder) }
+    }
+
+    fun hasFilesElsewhere(): Boolean = finishedElsewhere(episodes.value.orEmpty(), folder.value).isNotEmpty()
+
+    suspend fun spaceToMove(episodes: List<SavedEpisode>): MoveSpace = moving.withLock {
+        core.downloadMover.space(episodes.associate { it.download to it.bytes }, folder.value)
+    }
+
+    suspend fun moveFiles(): FileMoveResult = moving.withLock {
+        var moved = 0
+        lastMoveError.value = null
+        val error = try {
+            moveEach { moved++ }
+        } catch (failure: DownloadException) {
+            failure.error
+        } catch (_: SQLException) {
+            DownloadError.UNEXPECTED
+        } finally {
+            currentMove.value = null
+        }
+        lastMoveError.value = error
+        FileMoveResult(moved, error)
+    }
+
+    private suspend fun moveEach(onMoved: () -> Unit): DownloadError? {
+        val skipped = mutableSetOf<Int>()
+        var movedBytes = 0L
+        while (true) {
+            val target = folder.value
+            val saved = withContext(Dispatchers.IO) { withSizes(dao.all().first()) }
+            val left = finishedElsewhere(saved, target).filter { it.download.id !in skipped }
+            val next = left.firstOrNull() ?: return DownloadError.UNEXPECTED.takeIf { skipped.isNotEmpty() }
+            val doneBytes = movedBytes
+            val totalBytes = doneBytes + left.sumOf { it.bytes }
+            currentMove.value = FileMove(doneBytes, totalBytes)
+            try {
+                core.downloadMover.move(next.download, target) {
+                    currentMove.value = FileMove(doneBytes + it, totalBytes)
+                }
+                movedBytes += next.bytes
+                onMoved()
+            } catch (failure: DownloadException) {
+                if (failure.error != DownloadError.NOT_FOUND) throw failure
+                skipped += next.download.id
+            }
+        }
+    }
+
+    private fun finishedElsewhere(saved: List<SavedEpisode>, folder: String?): List<SavedEpisode> =
+        saved.filter { it.download.status == DownloadStatus.DONE && it.download.folder != folder }
 
     fun resumeRunning() {
         change {
@@ -115,7 +186,7 @@ class Downloads(
         isHeightExact: Boolean,
     ) {
         val now = System.currentTimeMillis()
-        val folder = settings.downloadFolder
+        val folder = folder.value
         val added =
             chosen.mapIndexed { index, (episode, translation) ->
                 Download(
@@ -173,8 +244,7 @@ class Downloads(
 
     fun remove(ids: List<Int>) {
         change {
-            val removed = ids.mapNotNull { dao.find(it) }
-            dao.remove(ids)
+            val removed = dao.take(ids)
             withContext(Dispatchers.IO) {
                 removed.flatMap { listOfNotNull(it.videoUri, it.subtitlesUri) }.forEach(files::delete)
                 removed.distinctBy { it.folder to it.seriesTitle }.forEach(files::deleteEmptyDirectory)

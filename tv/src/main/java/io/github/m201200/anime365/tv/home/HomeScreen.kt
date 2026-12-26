@@ -30,9 +30,11 @@ import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.home.HomeViewModel
 import io.github.m201200.anime365.shared.loading.LoadState
+import io.github.m201200.anime365.shared.loading.connectionFailure
 import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.uploadDate
 import io.github.m201200.anime365.shared.uploadTime
+import io.github.m201200.anime365.tv.components.Loaded
 import io.github.m201200.anime365.tv.components.PosterCard
 import io.github.m201200.anime365.tv.components.PosterGrid
 import io.github.m201200.anime365.tv.components.SeriesPosterCard
@@ -134,55 +136,63 @@ internal fun HomeContent(
         lastRow = row
         wasButtonLast = isButton
     }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .focusRestorer(if (wasButtonLast) lastFocus.button else lastFocus.cards)
-            .focusGroup()
-            .padding(vertical = screenEdge),
-        Arrangement.spacedBy(24.dp),
+    Loaded(
+        connectionFailure(watchNext, ongoing, recent) ?: LoadState.Ready(Unit),
+        onRetry,
+        loading = {},
+        Modifier.fillMaxSize(),
+        isCentered = true,
     ) {
-        if (watchNext != null) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .focusRestorer(if (wasButtonLast) lastFocus.button else lastFocus.cards)
+                .focusGroup()
+                .padding(vertical = screenEdge),
+            Arrangement.spacedBy(24.dp),
+        ) {
+            if (watchNext != null) {
+                HomeRow(
+                    icon = HomeSection.WATCH_NEXT.icon,
+                    title = R.string.home_watch_next,
+                    state = watchNext,
+                    emptyText = R.string.home_watch_next_empty,
+                    focus = watchNextFocus,
+                    focusAbove = null,
+                    focusBelow = ongoingFocus,
+                    onFocus = { rememberFocus(HomeSection.WATCH_NEXT, it) },
+                    onRetry = onRetry,
+                    onOpenList = { onSection(HomeSection.WATCH_NEXT) },
+                ) { item, modifier -> WatchNextCard(item, onEpisode, modifier) }
+            }
             HomeRow(
-                icon = HomeSection.WATCH_NEXT.icon,
-                title = R.string.home_watch_next,
-                state = watchNext,
-                emptyText = R.string.home_watch_next_empty,
-                focus = watchNextFocus,
-                focusAbove = null,
-                focusBelow = ongoingFocus,
-                onFocus = { rememberFocus(HomeSection.WATCH_NEXT, it) },
+                icon = HomeSection.ONGOING.icon,
+                title = R.string.home_ongoing,
+                state = ongoing,
+                emptyText = R.string.nothing_found,
+                focus = ongoingFocus,
+                focusAbove = if (watchNext == null) null else watchNextFocus,
+                focusBelow = recentFocus,
+                onFocus = { rememberFocus(HomeSection.ONGOING, it) },
                 onRetry = onRetry,
-                onOpenList = { onSection(HomeSection.WATCH_NEXT) },
-            ) { item, modifier -> WatchNextCard(item, onEpisode, modifier) }
-        }
-        HomeRow(
-            icon = HomeSection.ONGOING.icon,
-            title = R.string.home_ongoing,
-            state = ongoing,
-            emptyText = R.string.nothing_found,
-            focus = ongoingFocus,
-            focusAbove = if (watchNext == null) null else watchNextFocus,
-            focusBelow = recentFocus,
-            onFocus = { rememberFocus(HomeSection.ONGOING, it) },
-            onRetry = onRetry,
-            onOpenList = { onSection(HomeSection.ONGOING) },
-        ) { series, modifier -> SeriesPosterCard(series, onSeries, modifier) }
-        HomeRow(
-            icon = HomeSection.RECENT.icon,
-            title = R.string.home_recent,
-            state = recent,
-            emptyText = R.string.nothing_found,
-            focus = recentFocus,
-            focusAbove = ongoingFocus,
-            focusBelow = null,
-            onFocus = { rememberFocus(HomeSection.RECENT, it) },
-            onRetry = onRetry,
-            onOpenList = { onSection(HomeSection.RECENT) },
-        ) { translation, modifier ->
-            val uploaded = translation.episode?.uploadDate.orEmpty().substringBeforeLast('.')
-            RecentCard(translation, uploaded, onEpisode, modifier)
+                onOpenList = { onSection(HomeSection.ONGOING) },
+            ) { series, modifier -> SeriesPosterCard(series, onSeries, modifier) }
+            HomeRow(
+                icon = HomeSection.RECENT.icon,
+                title = R.string.home_recent,
+                state = recent,
+                emptyText = R.string.nothing_found,
+                focus = recentFocus,
+                focusAbove = ongoingFocus,
+                focusBelow = null,
+                onFocus = { rememberFocus(HomeSection.RECENT, it) },
+                onRetry = onRetry,
+                onOpenList = { onSection(HomeSection.RECENT) },
+            ) { translation, modifier ->
+                val uploaded = translation.episode?.uploadDate.orEmpty().substringBeforeLast('.')
+                RecentCard(translation, uploaded, onEpisode, modifier)
+            }
         }
     }
 }

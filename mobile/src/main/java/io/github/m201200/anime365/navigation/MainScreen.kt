@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
@@ -76,6 +77,7 @@ import io.github.m201200.anime365.list.GuestListScreen
 import io.github.m201200.anime365.list.ListScreen
 import io.github.m201200.anime365.profile.ProfileScreen
 import io.github.m201200.anime365.series.SeriesScreen
+import io.github.m201200.anime365.settings.SettingsScreen
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
@@ -179,8 +181,8 @@ private fun TabsScreen(
                     isSignedIn = isSignedIn,
                     onSelect = navigator::select,
                     onAccount = if (isSignedIn) ({ navigator.open(ProfileRoute) }) else onLogin,
+                    onSettings = { navigator.open(SettingsRoute) },
                     onUpdate = services.updates.takeIf { it.available != null }?.let { it::open },
-                    onDownloads = if (isSignedIn) ({ navigator.open(DownloadsRoute) }) else null,
                     insets = railInsets.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
                 )
             }
@@ -203,8 +205,8 @@ internal fun TabsRail(
     isSignedIn: Boolean,
     onSelect: (Tab) -> Unit,
     onAccount: () -> Unit,
+    onSettings: () -> Unit,
     onUpdate: (() -> Unit)?,
-    onDownloads: (() -> Unit)?,
     insets: WindowInsets = WindowInsets(0),
 ) {
     val colors = NavigationRailItemDefaults.colors(indicatorColor = Color.Transparent)
@@ -240,23 +242,19 @@ internal fun TabsRail(
                     ),
                 )
             }
-            if (onDownloads != null) {
-                NavigationRailItem(
-                    selected = false,
-                    onClick = onDownloads,
-                    icon = {
-                        Icon(painterResource(R.drawable.download), railDescription(R.string.downloads, hasLabels))
-                    },
-                    label = railLabel(R.string.downloads, hasLabels),
-                    colors = colors,
-                )
-            }
             val account = if (isSignedIn) R.string.profile else R.string.login_action
             NavigationRailItem(
                 selected = false,
                 onClick = onAccount,
                 icon = { Icon(Icons.Default.Person, railDescription(account, hasLabels)) },
                 label = railLabel(account, hasLabels),
+                colors = colors,
+            )
+            NavigationRailItem(
+                selected = false,
+                onClick = onSettings,
+                icon = { Icon(Icons.Default.Settings, railDescription(R.string.settings, hasLabels)) },
+                label = railLabel(R.string.settings, hasLabels),
                 colors = colors,
             )
         }
@@ -326,8 +324,9 @@ private fun TabScreen(
             onAllOngoing = { navigator.open(OngoingRoute) },
             onAllRecent = { navigator.open(RecentRoute) },
             onProfile = { navigator.open(ProfileRoute) },
-            onDownloads = { navigator.open(DownloadsRoute) },
             onLogin = onLogin,
+            onSettings = { navigator.open(SettingsRoute) },
+            onDownloads = { navigator.open(DownloadsRoute) },
         )
 
         Tab.CATALOG -> CatalogScreen(services, openSeries)
@@ -342,7 +341,9 @@ private fun RouteScreen(route: NavKey, services: AppServices, homeOwner: ViewMod
     val openSeries = { id: Int -> navigator.open(SeriesRoute(id)) }
     val back = { if (navigator.screens.last() == route) navigator.back() }
     when (route) {
-        ProfileRoute -> ProfileScreen(services, back)
+        ProfileRoute -> ProfileScreen(services, { navigator.open(DownloadsRoute) }, back)
+
+        SettingsRoute -> SettingsScreen(services, back)
 
         DownloadsRoute -> DownloadsScreen(services, { navigator.open(EpisodeRoute(it)) }, back)
 

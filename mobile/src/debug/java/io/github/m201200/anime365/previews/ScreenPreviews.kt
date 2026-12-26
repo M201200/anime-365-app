@@ -56,15 +56,20 @@ import io.github.m201200.anime365.login.LoginContent
 import io.github.m201200.anime365.navigation.Tab
 import io.github.m201200.anime365.navigation.TabsBar
 import io.github.m201200.anime365.navigation.TabsRail
-import io.github.m201200.anime365.profile.FolderOptions
 import io.github.m201200.anime365.profile.ProfileContent
+import io.github.m201200.anime365.profile.SavedFiles
 import io.github.m201200.anime365.series.ListEntryCard
 import io.github.m201200.anime365.series.SeriesActions
 import io.github.m201200.anime365.series.SeriesContent
 import io.github.m201200.anime365.series.SeriesSkeleton
+import io.github.m201200.anime365.settings.FolderOptions
+import io.github.m201200.anime365.settings.MoveDialog
+import io.github.m201200.anime365.settings.MoveOptions
+import io.github.m201200.anime365.settings.SettingsContent
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.downloads.ActiveDownload
 import io.github.m201200.anime365.shared.downloads.DownloadPanel
+import io.github.m201200.anime365.shared.downloads.FileMove
 import io.github.m201200.anime365.shared.downloads.SavedEpisode
 import io.github.m201200.anime365.shared.downloads.SeasonPage
 import io.github.m201200.anime365.shared.episode.EpisodePage
@@ -110,6 +115,7 @@ private fun HomePreview() = PreviewTheme {
         onToggleView = {},
         onRetry = {},
         onAccount = {},
+        onSettings = {},
         onUpdate = {},
         onDownloads = {},
         hasDownloads = true,
@@ -134,7 +140,7 @@ private annotation class WidePreviews
 @Composable
 private fun HomeWidePreview() = PreviewTheme {
     Row {
-        TabsRail(Tab.HOME, isSignedIn = true, onSelect = {}, onAccount = {}, onUpdate = {}, onDownloads = {})
+        TabsRail(Tab.HOME, isSignedIn = true, onSelect = {}, onAccount = {}, onSettings = {}, onUpdate = {})
         HomePreview()
     }
 }
@@ -143,7 +149,7 @@ private fun HomeWidePreview() = PreviewTheme {
 @Composable
 private fun CatalogWidePreview() = PreviewTheme {
     Row {
-        TabsRail(Tab.CATALOG, isSignedIn = true, onSelect = {}, onAccount = {}, onUpdate = {}, onDownloads = {})
+        TabsRail(Tab.CATALOG, isSignedIn = true, onSelect = {}, onAccount = {}, onSettings = {}, onUpdate = {})
         CatalogSample(isCards = true)
     }
 }
@@ -152,7 +158,7 @@ private fun CatalogWidePreview() = PreviewTheme {
 @Composable
 private fun ListWidePreview() = PreviewTheme {
     Row {
-        TabsRail(Tab.LIST, isSignedIn = false, onSelect = {}, onAccount = {}, onUpdate = {}, onDownloads = {})
+        TabsRail(Tab.LIST, isSignedIn = false, onSelect = {}, onAccount = {}, onSettings = {}, onUpdate = {})
         ListPreview()
     }
 }
@@ -171,7 +177,7 @@ private fun SeriesLoadingWidePreview() = SeriesLoadingPreview()
 
 @WidePreviews
 @Composable
-private fun ProfileWidePreview() = ProfilePreview()
+private fun ProfileWidePreview() = SettingsPreview()
 
 @Preview(locale = "ru")
 @Composable
@@ -179,7 +185,7 @@ private fun HomeProblemsPreview() = PreviewTheme {
     HomeContent(
         isGuest = false,
         watchNext = LoadState.Ready(emptyList()),
-        ongoing = LoadState.Failed(ApiException(ApiErrorKind.NETWORK)),
+        ongoing = LoadState.Failed(ApiException(ApiErrorKind.SERVER)),
         recent = LoadState.Loading,
         collapsed = emptySet(),
         onToggle = {},
@@ -187,9 +193,43 @@ private fun HomeProblemsPreview() = PreviewTheme {
         onToggleView = {},
         onRetry = {},
         onAccount = {},
+        onSettings = {},
         onUpdate = {},
         onDownloads = {},
         hasDownloads = true,
+        onSeries = {},
+        onEpisode = {},
+        onAllWatchNext = {},
+        onAllOngoing = {},
+        onAllRecent = {},
+    )
+}
+
+@Preview(locale = "ru", heightDp = 800)
+@Composable
+private fun HomeOfflinePreview() = HomeOfflineSample(hasDownloads = true)
+
+@Preview(locale = "ru", heightDp = 800)
+@Composable
+private fun HomeOfflineEmptyPreview() = HomeOfflineSample(hasDownloads = false)
+
+@Composable
+private fun HomeOfflineSample(hasDownloads: Boolean) = PreviewTheme {
+    HomeContent(
+        isGuest = false,
+        watchNext = LoadState.Failed(ApiException(ApiErrorKind.NETWORK)),
+        ongoing = LoadState.Loading,
+        recent = LoadState.Loading,
+        collapsed = emptySet(),
+        onToggle = {},
+        shownAsCards = emptySet(),
+        onToggleView = {},
+        onRetry = {},
+        onAccount = {},
+        onSettings = {},
+        onUpdate = null,
+        onDownloads = {},
+        hasDownloads = hasDownloads,
         onSeries = {},
         onEpisode = {},
         onAllWatchNext = {},
@@ -212,6 +252,7 @@ private fun HomeLoadingPreview() = PreviewTheme {
         onToggleView = {},
         onRetry = {},
         onAccount = {},
+        onSettings = {},
         onUpdate = {},
         onDownloads = {},
         hasDownloads = true,
@@ -493,19 +534,40 @@ private fun ProfilePreview() = PreviewTheme {
 private fun ProfileLoadingPreview() = PreviewTheme { ProfileSample(LoadState.Loading) }
 
 @Composable
-private fun ProfileSample(user: LoadState<User>) {
-    ProfileContent(
-        user = user,
+private fun ProfileSample(
+    user: LoadState<User>,
+) = ProfileContent(
+    user = user,
+    downloads = SavedFiles(12, 4_600_000_000),
+    images = SavedFiles(8, 19_000_000),
+    onRetry = {},
+    onDownloads = {},
+    onImages = {},
+    onLink = {},
+    onLogout = {},
+)
+
+@Preview(locale = "ru")
+@Composable
+private fun MoveDialogPreview() = PreviewTheme { MoveDialog(12, 4_600_000_000, 0, {}, {}) }
+
+@Preview(locale = "ru")
+@Composable
+private fun MoveDialogNoSpacePreview() = PreviewTheme { MoveDialog(12, 4_600_000_000, 194_000_000, {}, {}) }
+
+@Preview(locale = "ru")
+@Composable
+private fun SettingsPreview() = PreviewTheme {
+    SettingsContent(
+        downloadFolder = FolderOptions(stringResource(R.string.settings_downloads_default), {}, null),
+        move = MoveOptions(12, 4_600_000_000, FileMove(1_300_000_000, 4_600_000_000), null, {}, {}),
+        isWifiOnly = true,
+        onWifiOnly = {},
+        screenshotFolder = FolderOptions("Pictures/Anime 365", onChoose = {}, onReset = {}),
         version = "1.0",
         versionDetails = stringResource(R.string.update_check),
         onVersion = {},
-        downloadFolder = FolderOptions(stringResource(R.string.profile_downloads_default), {}, null),
-        isWifiOnly = true,
-        onWifiOnly = {},
-        screenshotFolder = FolderOptions("Pictures/Кадры", onChoose = {}, onReset = {}),
-        onRetry = {},
         onLink = {},
-        onLogout = {},
     )
 }
 

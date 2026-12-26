@@ -40,8 +40,15 @@
             android:name=".downloads.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <service
+            android:name=".downloads.FileMoveService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <receiver
             android:name=".downloads.PauseDownloadsReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".downloads.StopMovingReceiver"
             android:exported="false" />
     </application>
 

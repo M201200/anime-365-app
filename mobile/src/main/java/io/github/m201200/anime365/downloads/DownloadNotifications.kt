@@ -95,7 +95,7 @@ internal fun progressNotification(
         .build()
 }
 
-private fun notification(context: Context): NotificationCompat.Builder {
+internal fun notification(context: Context): NotificationCompat.Builder {
     val channel =
         NotificationChannel(CHANNEL, context.getString(R.string.download_channel), NotificationManager.IMPORTANCE_LOW)
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)

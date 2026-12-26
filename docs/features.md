@@ -52,6 +52,8 @@ A `GET` request is repeated once after a server error. Other requests are never 
 | «Мой список» | Every time its screen is shown |
 | Catalog | When the search text or filters change |
 
+**Without a connection** the home screen is one message for all sections, on the phone with a button to the downloaded episodes. Any other failure is shown in its own section, and sections that are already loaded stay (`connectionFailure` in `Loader.kt`).
+
 **«Мой список»** is loaded whole, because the API sorts it only by last update and the apps sort it by title. A refresh stops at the first page that ends with a known entry, so it usually takes one request. An anime removed on the site may therefore stay visible until the app restarts (`UserList.entries`).
 
 **Search with filters** pauses after every 200 titles until «Искать дальше» is pressed, so a rare combination does not load the whole catalog. The search text and filters come back when Android closes the app in the background.
@@ -82,7 +84,7 @@ The type chosen for this anime comes first, then the type chosen last in any ani
 - **The lock** ignores everything except «Разблокировать». It goes off when fullscreen ends or the video fails, so an error can always be left.
 - **Filling the screen** crops the video together with its ASS subtitles.
 - **Picture-in-picture** starts when the app is left or the video is slid down, also for a paused video.
-- **Screenshots** need Android 10 and go to `Pictures/Anime 365` or the folder chosen in the profile. If that folder is gone, the first one is used.
+- **Screenshots** need Android 10 and go to `Pictures/Anime 365` or the folder chosen in the settings. If that folder is gone, the first one is used. The profile counts them in the folder it opens, by the app's file name pattern, so other pictures there are left out.
 
 ## 5. Progress
 
@@ -100,14 +102,16 @@ The type chosen for this anime comes first, then the type chosen last in any ani
 
 **«Скачать все»** cannot know the real quality of every episode without asking for each, so the chosen height is an upper limit. «Загрузки» shows «до 1080p» until the download starts. An episode without the chosen team gets the team with the most episodes. Failed episodes of the same choice continue from where they stopped. Queued, paused and finished ones cannot be chosen again.
 
-**Files** go to the app's own storage or a chosen folder, and each download remembers its folder. An unfinished video is called `.mp4.part`. A finished episode whose file is gone disappears from «Загрузки».
+**Files** go to the app's own storage or a chosen folder, and each download remembers its folder. An unfinished video is called `.mp4.part`. A finished episode whose file is gone disappears from «Загрузки». If an unfinished file is removed during the download, only that episode fails. Other files in the folder are ignored.
 
-**Watching** prefers the downloaded file. Its quality menu marks the saved heights and offers the others from the site. Without internet the episode page is built from the downloaded episodes of the anime.
+**Another folder** is used by downloads that have not started yet. For finished ones the app offers to move the files, right after the change and later in the settings. A foreground service copies one file at a time as `.moving`, saves its new place and only then deletes the old one, so a stopped move loses nothing. On the same storage this needs free space for the largest episode only, and between two chosen folders there the system moves the video without copying. The dialog mentions space only when some is missing and says how much to free. Caches the system can clear count as free. An episode being watched switches to the moved file. The folder cannot be changed during a move.
+
+**Watching** prefers the downloaded file. Its quality menu marks the saved heights and offers the others from the site. Without internet the episode page is built from the downloaded episodes of the anime. A saved file that cannot be played or has no video in it is replaced by the video from the site. If the saved subtitles are missing or are not subtitles, «Повторить» loads them from the site.
 
 ## 7. Updates
 
-- The apps ask GitHub for the latest release when they open, at most once a day. The version row in the profile asks at any time.
-- A found version is offered with a button and never installed by itself. On the phone it waits until no episode is downloading.
+- The apps ask GitHub for the latest release when they open, at most once a day. The version row in the settings asks at any time.
+- A found version is offered with a button and never installed by itself. On the phone it waits until no episode is being downloaded or moved.
 - Android asks for permission the first time. Android 12 and newer usually do not ask again; older versions ask every time.
 - Android refuses an APK signed with another key. Such a file is deleted, so «Повторить» downloads it again.
 

@@ -4,8 +4,6 @@ import android.content.Context
 import android.database.SQLException
 import android.database.sqlite.SQLiteFullException
 import android.os.ParcelFileDescriptor
-import android.system.ErrnoException
-import android.system.Os
 import io.github.m201200.anime365.core.Catalog
 import io.github.m201200.anime365.core.Video
 import io.github.m201200.anime365.core.api.ApiErrorKind
@@ -19,8 +17,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-
-private const val SPARE_BYTES = 20 * 1024 * 1024L
 
 class DownloadException(val error: DownloadError) : Exception(error.name)
 
@@ -108,7 +104,8 @@ class EpisodeDownloader(
             }
         }
         withContext(NonCancellable) {
-            val finished = files.rename(uri, "$name.mp4") ?: throw DownloadException(DownloadError.FOLDER)
+            val finished = files.rename(uri, "$name.mp4")
+                ?: throw DownloadException(if (files.exists(uri)) DownloadError.FOLDER else DownloadError.UNEXPECTED)
             if (dao.finish(download.id, finished) == 0) files.delete(finished)
         }
     }
@@ -146,16 +143,6 @@ class EpisodeDownloader(
 
     private fun openForWriting(uri: String): ParcelFileDescriptor =
         files.open(uri, "rw") ?: throw DownloadException(DownloadError.FOLDER)
-
-    private fun writingFailure(descriptor: ParcelFileDescriptor) = DownloadException(
-        if (freeBytes(descriptor) < SPARE_BYTES) DownloadError.NO_SPACE else DownloadError.FOLDER,
-    )
-
-    private fun freeBytes(descriptor: ParcelFileDescriptor): Long = try {
-        Os.fstatvfs(descriptor.fileDescriptor).run { f_bavail * f_frsize }
-    } catch (_: ErrnoException) {
-        Long.MAX_VALUE
-    }
 }
 
 private fun downloadError(error: ApiException) = when (error.kind) {

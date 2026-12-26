@@ -6,6 +6,7 @@ import io.github.m201200.anime365.core.api.PAGE_SIZE
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.loading.Loader
 import io.github.m201200.anime365.shared.loading.Pager
+import io.github.m201200.anime365.shared.loading.connectionFailure
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -28,6 +29,16 @@ class LoadingTest {
     }
 
     @Test
+    fun connectionFailsOnlyWhenNothingIsLoaded() {
+        val offline = LoadState.Failed(ApiException(ApiErrorKind.NETWORK))
+        val broken = LoadState.Failed(ApiException(ApiErrorKind.SERVER))
+        assertEquals(offline, connectionFailure(null, LoadState.Loading, offline))
+        assertEquals(offline, connectionFailure(broken, offline))
+        assertNull(connectionFailure(LoadState.Ready(1), offline))
+        assertNull(connectionFailure(LoadState.Loading, broken))
+    }
+
+    @Test
     fun loaderShowsErrorThenRecovers() = runTest {
         failure = ApiErrorKind.NETWORK
         val loader = Loader(this, { deniedCount++ }) { failIfAsked().let { 1 } }
@@ -39,6 +50,18 @@ class LoadingTest {
         runCurrent()
         assertEquals(1, loader.value)
         assertEquals(0, deniedCount)
+    }
+
+    @Test
+    fun loaderKeepsFailureWhileRefreshingQuietly() = runTest {
+        failure = ApiErrorKind.NETWORK
+        val loader = Loader(this, {}) { failIfAsked().let { 1 } }
+        runCurrent()
+        failure = null
+        loader.refreshQuietly()
+        assertTrue(loader.state is LoadState.Failed)
+        runCurrent()
+        assertEquals(1, loader.value)
     }
 
     @Test

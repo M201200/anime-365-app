@@ -37,6 +37,7 @@ fun UpdateDialog(services: AppServices) {
     val update = updates.available ?: return
     if (!updates.isOpen) return
     val activeDownload by services.downloads.active.collectAsStateWithLifecycle()
+    val fileMove by services.downloads.fileMove.collectAsStateWithLifecycle()
     val activity = LocalContext.current
     val stage = updates.stage
     if (stage is UpdateStage.Confirming) LaunchedEffect(stage) { updates.confirm(activity, stage.intent) }
@@ -44,7 +45,7 @@ fun UpdateDialog(services: AppServices) {
         update = update,
         stage = stage,
         downloadedBytes = updates.downloadedBytes,
-        isBlocked = activeDownload != null,
+        isBlocked = activeDownload != null || fileMove != null,
         onInstall = updates::install,
         onClose = updates::close,
     )

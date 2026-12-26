@@ -9,6 +9,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
@@ -118,8 +119,27 @@ interface DownloadDao {
     @Query("UPDATE Download SET status = 'DONE', error = NULL, videoUri = :uri WHERE id = :id")
     suspend fun finish(id: Int, uri: String): Int
 
+    @Query(
+        "UPDATE Download SET folder = :folder, videoUri = :videoUri, subtitlesUri = :subtitlesUri WHERE id = :id",
+    )
+    suspend fun move(id: Int, folder: String?, videoUri: String, subtitlesUri: String?): Int
+
+    @Query(
+        "UPDATE Download SET folder = :folder " +
+            "WHERE status != 'DONE' AND videoUri IS NULL AND subtitlesUri IS NULL AND id IS NOT " +
+            "(SELECT id FROM Download WHERE status = 'QUEUED' ORDER BY queuedAt, id LIMIT 1)",
+    )
+    suspend fun setFolderOfUnstarted(folder: String?)
+
     @Query("DELETE FROM Download WHERE id IN (:ids)")
     suspend fun remove(ids: List<Int>)
+
+    @Transaction
+    suspend fun take(ids: List<Int>): List<Download> {
+        val taken = ids.mapNotNull { find(it) }
+        remove(ids)
+        return taken
+    }
 }
 
 @Database(entities = [Download::class], version = 2, exportSchema = false)

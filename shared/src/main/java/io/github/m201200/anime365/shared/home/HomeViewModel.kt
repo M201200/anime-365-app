@@ -54,8 +54,8 @@ class HomeViewModel(services: AppServices) : ViewModel() {
 
     fun onShown() {
         if (wasShown) {
-            watchNext?.refresh()
-            listOf(ongoing, recent).filter { it.state is LoadState.Failed }.forEach { it.refresh() }
+            watchNext?.refreshQuietly()
+            listOf(ongoing, recent).filter { it.state is LoadState.Failed }.forEach { it.refreshQuietly() }
         }
         wasShown = true
     }

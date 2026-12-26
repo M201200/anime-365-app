@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.profile
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -17,36 +17,37 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.m201200.anime365.components.ExternalLinkIcon
 import io.github.m201200.anime365.components.Loaded
 import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.components.PlainButton
@@ -61,23 +62,29 @@ import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.profile.ProfileViewModel
 import io.github.m201200.anime365.shared.profile.SITE_PROFILE_URL
 import io.github.m201200.anime365.shared.profile.SITE_SUBSCRIPTION_URL
-import io.github.m201200.anime365.shared.profile.SOURCE_CODE
 import io.github.m201200.anime365.shared.profile.subscriptionText
 import io.github.m201200.anime365.shared.rememberPulse
-import io.github.m201200.anime365.shared.updates.versionDetails
 
 private val contentMaxWidth = 600.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
+fun ProfileScreen(services: AppServices, onDownloads: () -> Unit, onBack: () -> Unit) {
     val model = viewModel { ProfileViewModel(services) }
-    val isWifiOnly by services.downloads.isWifiOnly.collectAsStateWithLifecycle()
-    val openLink = linkOpener()
     LifecycleResumeEffect(model) {
         model.onShown()
         onPauseOrDispose {}
     }
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val episodes by services.downloads.episodes.collectAsStateWithLifecycle()
+    val screenshotFolder = services.settings.screenshotFolder?.toUri()
+    val images by produceState<SavedFiles?>(null, screenshotFolder) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            value = savedScreenshots(context.contentResolver, screenshotFolder)
+        }
+    }
+    val onImages = { openScreenshots(context, screenshotFolder, hasImages = (images?.count ?: 0) > 0) }
 
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TopAppBar(
@@ -94,15 +101,12 @@ fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
         )
         ProfileContent(
             user = model.user.state,
-            version = services.updates.version,
-            versionDetails = versionDetails(services.updates),
-            onVersion = services.updates::openOrCheck,
-            screenshotFolder = screenshotFolderOptions(services),
-            downloadFolder = downloadFolderOptions(services),
-            isWifiOnly = isWifiOnly,
-            onWifiOnly = services.downloads::setWifiOnly,
+            downloads = episodes?.let { saved -> SavedFiles(saved.count { it.bytes > 0 }, saved.sumOf { it.bytes }) },
+            images = images,
             onRetry = model.user::refresh,
-            onLink = openLink,
+            onDownloads = onDownloads,
+            onImages = onImages.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q },
+            onLink = linkOpener(),
             onLogout = model::logout,
         )
     }
@@ -111,14 +115,11 @@ fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
 @Composable
 internal fun ProfileContent(
     user: LoadState<User>,
-    version: String,
-    versionDetails: String,
-    onVersion: () -> Unit,
-    screenshotFolder: FolderOptions?,
-    downloadFolder: FolderOptions,
-    isWifiOnly: Boolean,
-    onWifiOnly: (Boolean) -> Unit,
+    downloads: SavedFiles?,
+    images: SavedFiles?,
     onRetry: () -> Unit,
+    onDownloads: () -> Unit,
+    onImages: (() -> Unit)?,
     onLink: (String) -> Unit,
     onLogout: () -> Unit,
 ) {
@@ -132,41 +133,27 @@ internal fun ProfileContent(
             .widthIn(max = contentMaxWidth),
     ) {
         Loaded(user, onRetry, Modifier.fillMaxWidth(), loading = { AccountSkeleton() }) { AccountRows(it, onLink) }
-        FolderRow(R.string.profile_downloads, downloadFolder)
         ListItem(
-            checked = isWifiOnly,
-            onCheckedChange = onWifiOnly,
-            trailingContent = { Switch(isWifiOnly, onCheckedChange = null) },
+            onClick = onDownloads,
+            supportingContent = { Text(savedFilesText(downloads)) },
+            trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
             verticalAlignment = Alignment.CenterVertically,
-            colors = ListItemDefaults.colors(
-                selectedContainerColor = Color.Transparent,
-                selectedContentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-        ) { Text(stringResource(R.string.profile_downloads_wifi)) }
-        if (screenshotFolder != null) FolderRow(R.string.profile_screenshots, screenshotFolder)
+        ) { Text(stringResource(R.string.downloads)) }
+        if (onImages != null) {
+            ListItem(
+                onClick = onImages,
+                supportingContent = { Text(savedFilesText(images)) },
+                trailingContent = { ExternalLinkIcon() },
+                verticalAlignment = Alignment.CenterVertically,
+            ) { Text(stringResource(R.string.images)) }
+        }
         ListItem(
             onClick = { onLink(SITE_PROFILE_URL) },
             supportingContent = { Text(stringResource(R.string.profile_settings_details)) },
             trailingContent = { ExternalLinkIcon() },
             verticalAlignment = Alignment.CenterVertically,
         ) { Text(stringResource(R.string.profile_settings)) }
-        ListItem(
-            onClick = { onLink("https://$SOURCE_CODE") },
-            supportingContent = { Text(SOURCE_CODE) },
-            trailingContent = { ExternalLinkIcon() },
-            verticalAlignment = Alignment.CenterVertically,
-        ) { Text(stringResource(R.string.profile_source_code)) }
-        ListItem(onClick = onVersion, supportingContent = { Text(versionDetails) }) {
-            Text(stringResource(R.string.profile_version, version))
-        }
-        HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         ListItem(onClick = { isLoggingOut = true }) { Text(stringResource(R.string.logout)) }
-        Text(
-            stringResource(R.string.unofficial),
-            Modifier.padding(16.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-        )
     }
     if (isLoggingOut) {
         LogoutDialog(
@@ -254,9 +241,4 @@ private fun AccountSkeleton() {
 @Composable
 private fun AccountHeader(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), content = content)
-}
-
-@Composable
-private fun ExternalLinkIcon() {
-    Icon(painterResource(R.drawable.external_link), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
 }

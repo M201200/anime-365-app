@@ -44,6 +44,7 @@ A feature has a folder with the same name in `shared`, `mobile` and `tv`.
 | Downloads | `shared/downloads`, `core/downloads` | `downloads` | |
 | Updates | `shared/updates`, `core/updates` | `updates/UpdateDialog.kt` | `updates/UpdateDialog.kt` |
 | Profile | `shared/profile/ProfileViewModel.kt` | `profile/ProfileScreen.kt` | `profile/ProfileScreen.kt` |
+| Settings | `shared/Settings.kt` | `settings/SettingsScreen.kt` | `settings/SettingsScreen.kt` |
 | Home screen rows | `core/WatchNext.kt` | | `launcher/LauncherRows.kt` |
 | Screen dimming | | | `dimming/DimmingOverlay.kt` |
 

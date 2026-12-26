@@ -12,6 +12,8 @@ import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.ModalNavigationDrawer
 import androidx.tv.material3.rememberDrawerState
 import io.github.m201200.anime365.core.CatalogFilters
+import io.github.m201200.anime365.core.api.ApiErrorKind
+import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.api.Description
 import io.github.m201200.anime365.core.api.DisplayDate
 import io.github.m201200.anime365.core.api.Episode
@@ -39,6 +41,7 @@ import io.github.m201200.anime365.tv.series.ListCard
 import io.github.m201200.anime365.tv.series.SeriesContent
 import io.github.m201200.anime365.tv.series.SeriesSkeleton
 import io.github.m201200.anime365.tv.series.WatchButton
+import io.github.m201200.anime365.tv.settings.SettingsContent
 import io.github.m201200.anime365.tv.updates.UpdateContent
 
 private const val TV_SCREEN = "spec:width=960dp,height=540dp,dpi=320"
@@ -118,6 +121,13 @@ private fun HomeLoadingPreview() = TvTheme {
 
 @Preview(device = TV_SCREEN)
 @Composable
+private fun HomeOfflinePreview() = TvTheme {
+    val failure = LoadState.Failed(ApiException(ApiErrorKind.NETWORK))
+    HomeContent(failure, failure, failure, {}, {}, {}, {})
+}
+
+@Preview(device = TV_SCREEN)
+@Composable
 private fun SeriesPreview() = TvTheme {
     SeriesContent(
         series = series,
@@ -160,19 +170,9 @@ private fun CatalogPreview() = TvTheme {
 
 @Preview(device = TV_SCREEN)
 @Composable
-private fun ProfilePreview() = TvTheme {
-    ProfileContent(
-        LoadState.Ready(User(id = 1, name = "Луффи", isPremium = true, premiumUntil = "2027-03-01 00:00:00")),
-        version = "1.0",
-        versionDetails = "Проверить обновления",
-        onVersion = {},
-        dimming = "Через 5 мин. без нажатий, на 70%",
-        onRetry = {},
-        onLink = {},
-        onDimming = {},
-        onLogout = {},
-    )
-}
+private fun ProfilePreview() = ProfileSample(
+    LoadState.Ready(User(id = 1, name = "Луффи", isPremium = true, premiumUntil = "2027-03-01 00:00:00")),
+)
 
 @Preview(device = TV_SCREEN)
 @Composable
@@ -180,17 +180,23 @@ private fun SeriesLoadingPreview() = TvTheme { SeriesSkeleton(hasActions = true)
 
 @Preview(device = TV_SCREEN)
 @Composable
-private fun ProfileLoadingPreview() = TvTheme {
-    ProfileContent(
-        LoadState.Loading,
+private fun ProfileLoadingPreview() = ProfileSample(LoadState.Loading)
+
+@Composable
+private fun ProfileSample(user: LoadState<User>) = TvTheme {
+    ProfileContent(user, onRetry = {}, onLink = {}, onLogout = {})
+}
+
+@Preview(device = TV_SCREEN)
+@Composable
+private fun SettingsPreview() = TvTheme {
+    SettingsContent(
+        dimming = "Через 5 мин. без нажатий, на 70%",
+        onDimming = {},
         version = "1.0",
         versionDetails = "Проверить обновления",
         onVersion = {},
-        dimming = "Через 5 мин. без нажатий, на 70%",
-        onRetry = {},
         onLink = {},
-        onDimming = {},
-        onLogout = {},
     )
 }
 

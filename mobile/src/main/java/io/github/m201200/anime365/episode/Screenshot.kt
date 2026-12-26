@@ -37,7 +37,7 @@ import kotlinx.coroutines.withContext
 
 internal const val DEFAULT_SCREENSHOT_FOLDER = "Pictures/Anime 365"
 private const val SCREENSHOT_TYPE = "image/png"
-private const val DEVICE_FILES = "com.android.externalstorage.documents"
+internal const val DEVICE_FILES = "com.android.externalstorage.documents"
 private val forbiddenInFileNames = Regex("""[\\/:*?"<>|]""")
 
 internal class Screenshot(val uri: Uri?, val folder: String)

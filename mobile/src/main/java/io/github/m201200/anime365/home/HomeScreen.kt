@@ -4,18 +4,19 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -26,19 +27,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.m201200.anime365.components.BorderButton
 import io.github.m201200.anime365.components.LocalPosterAttempt
 import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.components.hasSideRail
-import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.WatchNextItem
@@ -49,6 +52,7 @@ import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.home.HomeViewModel
 import io.github.m201200.anime365.shared.loading.LoadState
+import io.github.m201200.anime365.shared.loading.connectionFailure
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,8 +65,9 @@ fun HomeScreen(
     onAllOngoing: () -> Unit,
     onAllRecent: () -> Unit,
     onProfile: () -> Unit,
-    onDownloads: () -> Unit,
     onLogin: () -> Unit,
+    onSettings: () -> Unit,
+    onDownloads: () -> Unit,
 ) {
     val model = viewModel(homeOwner) { HomeViewModel(services) }
     val isGuest = !services.session.isSignedIn
@@ -93,6 +98,7 @@ fun HomeScreen(
                 onToggleView = model::toggleView,
                 onRetry = model::refresh,
                 onAccount = if (isGuest) onLogin else onProfile,
+                onSettings = onSettings,
                 onUpdate = services.updates.takeIf { it.available != null }?.let { it::open },
                 onDownloads = onDownloads.takeUnless { isGuest },
                 hasDownloads = downloads.orEmpty().any { it.download.status == DownloadStatus.DONE },
@@ -119,6 +125,7 @@ internal fun HomeContent(
     onToggleView: (HomeSection) -> Unit,
     onRetry: () -> Unit,
     onAccount: () -> Unit,
+    onSettings: () -> Unit,
     onUpdate: (() -> Unit)?,
     onDownloads: (() -> Unit)?,
     hasDownloads: Boolean,
@@ -129,7 +136,6 @@ internal fun HomeContent(
     onAllRecent: () -> Unit,
 ) {
     val hasRail = hasSideRail()
-    val isOffline = (watchNext as? LoadState.Failed)?.error?.kind == ApiErrorKind.NETWORK
     Column(if (hasRail) Modifier.fillMaxSize().statusBarsPadding() else Modifier.fillMaxSize()) {
         if (!hasRail) {
             TopAppBar(
@@ -146,23 +152,24 @@ internal fun HomeContent(
                             )
                         }
                     }
-                    if (onDownloads != null) {
-                        IconButton(onDownloads) {
-                            Icon(painterResource(R.drawable.download), stringResource(R.string.downloads))
-                        }
+                    if (isGuest) {
+                        PlainButton(onAccount) { Text(stringResource(R.string.login_action)) }
+                    } else {
+                        IconButton(onAccount) { Icon(Icons.Default.Person, stringResource(R.string.profile)) }
                     }
-                    PlainButton(onAccount) {
-                        Text(stringResource(if (isGuest) R.string.login_action else R.string.profile))
-                    }
+                    IconButton(onSettings) { Icon(Icons.Default.Settings, stringResource(R.string.settings)) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.bar),
             )
+        }
+        if (connectionFailure(watchNext, ongoing, recent) != null) {
+            OfflineContent(onRetry, onDownloads.takeIf { hasDownloads })
+            return@Column
         }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(8.dp),
             Arrangement.spacedBy(16.dp),
         ) {
-            if (isOffline && hasDownloads && onDownloads != null) OfflineCard(onDownloads)
             if (watchNext != null) {
                 val isCards = HomeSection.WATCH_NEXT in shownAsCards
                 ShelfSection(
@@ -215,15 +222,18 @@ internal fun HomeContent(
 }
 
 @Composable
-private fun OfflineCard(onDownloads: () -> Unit) {
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+private fun OfflineContent(onRetry: () -> Unit, onDownloads: (() -> Unit)?) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(24.dp),
+        Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        Alignment.CenterHorizontally,
     ) {
-        Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.downloads_offline))
-            MainButton(onDownloads) { Text(stringResource(R.string.downloads)) }
-        }
+        Text(
+            stringResource(if (onDownloads == null) R.string.error_network else R.string.downloads_offline),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        if (onDownloads != null) MainButton(onDownloads) { Text(stringResource(R.string.downloads)) }
+        BorderButton(onRetry) { Text(stringResource(R.string.retry)) }
     }
 }

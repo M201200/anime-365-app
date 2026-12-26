@@ -17,6 +17,11 @@ sealed interface LoadState<out T> {
     data class Ready<T>(val value: T) : LoadState<T>
 }
 
+fun connectionFailure(vararg states: LoadState<*>?): LoadState.Failed? {
+    if (states.any { it is LoadState.Ready }) return null
+    return states.filterIsInstance<LoadState.Failed>().firstOrNull { it.error.kind == ApiErrorKind.NETWORK }
+}
+
 class Loader<T>(
     private val scope: CoroutineScope,
     private val onAccessDenied: suspend () -> Unit,
@@ -35,8 +40,12 @@ class Loader<T>(
     }
 
     fun refresh() {
-        job?.cancel()
         if (state is LoadState.Failed) state = LoadState.Loading
+        refreshQuietly()
+    }
+
+    fun refreshQuietly() {
+        job?.cancel()
         isRefreshing = true
         job = scope.launch {
             try {

@@ -1,7 +1,9 @@
 package io.github.m201200.anime365.downloads
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -26,7 +30,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -47,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -70,6 +74,7 @@ import io.github.m201200.anime365.shared.downloads.progressText
 import io.github.m201200.anime365.shared.downloads.waitingText
 
 private val columns = StaggeredGridCells.Adaptive(340.dp)
+private val titleStart = 48.dp
 
 internal class DownloadActions(
     val onOpen: (Int) -> Unit,
@@ -226,7 +231,6 @@ private fun AnimeCard(
                 onRemove = { onAskRemoval(Removal(episodes, isWholeAnime = true)) },
             )
             if (isCollapsed) return@Column
-            HorizontalDivider()
             episodes.forEach { episode ->
                 val id = episode.download.id
                 key(id) {
@@ -264,12 +268,20 @@ private fun AnimeHeader(
         if (unfinished > 0) stringResource(R.string.download_left, unfinished) else null,
     )
     Row(
-        Modifier.clickable(onClickLabel = action, onClick = onToggle).heightIn(min = 64.dp).padding(start = 16.dp),
+        Modifier
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .clickable(onClickLabel = action, onClick = onToggle)
+            .heightIn(min = 72.dp)
+            .padding(end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(vertical = 8.dp), Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.width(titleStart), Alignment.Center) {
+            Icon(if (isCollapsed) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp, action)
+        }
+        Column(Modifier.weight(1f).padding(vertical = 12.dp), Arrangement.spacedBy(4.dp)) {
             Text(
                 episodes.first().download.seriesTitle,
+                fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleMedium,
@@ -281,11 +293,6 @@ private fun AnimeHeader(
             )
         }
         IconButton(onRemove) { Icon(Icons.Default.Delete, stringResource(R.string.download_remove)) }
-        Icon(
-            if (isCollapsed) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
-            action,
-            Modifier.padding(start = 12.dp, end = 16.dp),
-        )
     }
 }
 
@@ -304,15 +311,16 @@ private fun DownloadRow(
     Row(
         Modifier
             .clickable(enabled = isDone) { actions.onOpen(download.episodeId) }
-            .heightIn(min = 64.dp)
-            .padding(start = 16.dp, end = 4.dp),
+            .heightIn(min = 56.dp)
+            .padding(start = titleStart, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(vertical = 8.dp), Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.weight(1f).padding(vertical = 8.dp), Arrangement.spacedBy(2.dp)) {
             Text(
                 listOf(download.episodeTitle, download.authors).filter { it.isNotBlank() }.joinToString(" · "),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium,
             )
             Text(
                 "${heightText(download)} · ${statusText(download, bytes, total, active != null, waiting)}",
@@ -324,7 +332,10 @@ private fun DownloadRow(
                 style = MaterialTheme.typography.bodySmall,
             )
             if (!isDone && total > 0) {
-                LinearProgressIndicator(progress = { bytes.toFloat() / total }, Modifier.fillMaxWidth())
+                LinearProgressIndicator(
+                    progress = { bytes.toFloat() / total },
+                    Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
             }
         }
         StatusButton(download, actions.onPause, actions.onResume)
@@ -332,6 +343,8 @@ private fun DownloadRow(
             Icon(
                 if (isDone) Icons.Default.Delete else Icons.Default.Close,
                 stringResource(if (isDone) R.string.download_remove else R.string.cancel),
+                Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

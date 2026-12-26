@@ -1,4 +1,4 @@
-package io.github.m201200.anime365.profile
+package io.github.m201200.anime365.settings
 
 import android.content.ActivityNotFoundException
 import android.content.ContentResolver
@@ -8,9 +8,11 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,10 +50,11 @@ internal fun screenshotFolderOptions(services: AppServices): FolderOptions? {
 }
 
 @Composable
-internal fun downloadFolderOptions(services: AppServices): FolderOptions {
-    val settings = services.settings
-    return folderOptions(services, settings.downloadFolder, stringResource(R.string.profile_downloads_default)) {
-        settings.downloadFolder = it
+internal fun downloadFolderOptions(services: AppServices, onChanged: () -> Unit): FolderOptions {
+    val saved = services.settings.downloadFolder
+    return folderOptions(services, saved, stringResource(R.string.settings_downloads_default)) {
+        services.downloads.setFolder(it)
+        onChanged()
     }
 }
 
@@ -97,9 +100,9 @@ private fun folderOptions(
 }
 
 private fun showFailure(context: Context) =
-    Toast.makeText(context, R.string.profile_folder_failed, Toast.LENGTH_LONG).show()
+    Toast.makeText(context, R.string.settings_folder_failed, Toast.LENGTH_LONG).show()
 
-private fun releaseUnusedFolders(resolver: ContentResolver, services: AppServices) {
+internal fun releaseUnusedFolders(resolver: ContentResolver, services: AppServices) {
     services.scope.launch {
         val downloadFolders = services.downloads.usedFolders() ?: return@launch
         val used = downloadFolders +
@@ -111,20 +114,22 @@ private fun releaseUnusedFolders(resolver: ContentResolver, services: AppService
 }
 
 @Composable
-internal fun FolderRow(@StringRes title: Int, options: FolderOptions) {
+internal fun FolderRow(options: FolderOptions, isEnabled: Boolean = true) {
     val onReset = options.onReset
     ListItem(
         onClick = options.onChoose,
+        enabled = isEnabled,
         supportingContent = {
             Column {
                 Text(options.name)
                 if (onReset != null) {
-                    PlainButton(onReset, Modifier.offset(x = (-12).dp)) {
-                        Text(stringResource(R.string.profile_folder_reset))
+                    PlainButton(onReset, Modifier.offset(x = (-12).dp), enabled = isEnabled) {
+                        Text(stringResource(R.string.settings_folder_reset))
                     }
                 }
             }
         },
+        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
         verticalAlignment = Alignment.CenterVertically,
-    ) { Text(stringResource(title)) }
+    ) { Text(stringResource(R.string.settings_folder)) }
 }

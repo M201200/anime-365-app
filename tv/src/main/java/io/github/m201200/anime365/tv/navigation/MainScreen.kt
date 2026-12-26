@@ -49,6 +49,7 @@ import io.github.m201200.anime365.tv.list.ListScreen
 import io.github.m201200.anime365.tv.profile.ProfileScreen
 import io.github.m201200.anime365.tv.series.SeriesScreen
 import io.github.m201200.anime365.tv.series.screenSide
+import io.github.m201200.anime365.tv.settings.SettingsScreen
 import io.github.m201200.anime365.tv.updates.UpdateDialog
 import kotlinx.coroutines.launch
 
@@ -106,7 +107,7 @@ fun MainScreen(
 
     fun choose(chosen: Page) {
         isOpenedFromHome = false
-        if (chosen == Page.ACCOUNT && !isSignedIn) onLogin() else enter(chosen)
+        if (chosen == Page.LOGIN) onLogin() else enter(chosen)
     }
 
     fun openRoute(route: NavKey) {
@@ -247,13 +248,16 @@ private fun PageScreen(
 
         page.top == Page.LIST && isSignedIn -> ListScreen(services, page.status, onSeries)
 
-        page == Page.ACCOUNT && isSignedIn -> ProfileScreen(services)
+        page == Page.PROFILE -> ProfileScreen(services)
+
+        page == Page.SETTINGS -> SettingsScreen(services)
 
         else -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             MessageWithButton(
-                stringResource(if (page.top == Page.LIST) R.string.list_guest else R.string.player_guest),
+                stringResource(R.string.list_guest),
                 stringResource(R.string.login_action),
                 onLogin,
+                isCentered = true,
             )
         }
     }

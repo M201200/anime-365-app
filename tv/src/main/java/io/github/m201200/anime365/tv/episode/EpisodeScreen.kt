@@ -75,7 +75,12 @@ fun EpisodeScreen(
 ) {
     if (!services.session.isSignedIn) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            MessageWithButton(stringResource(R.string.player_guest), stringResource(R.string.login_action), onLogin)
+            MessageWithButton(
+                stringResource(R.string.player_guest),
+                stringResource(R.string.login_action),
+                onLogin,
+                isCentered = true,
+            )
         }
         return
     }

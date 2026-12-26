@@ -7,6 +7,7 @@ import io.github.m201200.anime365.core.auth.Account
 import io.github.m201200.anime365.core.auth.TokenStore
 import io.github.m201200.anime365.core.downloads.DownloadDatabase
 import io.github.m201200.anime365.core.downloads.DownloadFiles
+import io.github.m201200.anime365.core.downloads.DownloadMover
 import io.github.m201200.anime365.core.downloads.EpisodeDownloader
 import io.github.m201200.anime365.core.downloads.qualityMigration
 import io.github.m201200.anime365.core.progress.Progress
@@ -32,4 +33,5 @@ class AnimeCore(context: Context) {
     val downloads = downloadDatabase.downloads()
     val downloadFiles = DownloadFiles(context)
     val episodeDownloader = EpisodeDownloader(context, catalog, downloads, downloadFiles)
+    val downloadMover = DownloadMover(downloads, downloadFiles)
 }

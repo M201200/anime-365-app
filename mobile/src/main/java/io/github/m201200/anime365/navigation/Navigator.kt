@@ -19,6 +19,9 @@ data object TabsRoute : NavKey
 data object ProfileRoute : NavKey
 
 @Serializable
+data object SettingsRoute : NavKey
+
+@Serializable
 data object WatchNextRoute : NavKey
 
 @Serializable

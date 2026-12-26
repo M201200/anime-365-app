@@ -58,6 +58,7 @@ private const val MIN_RESUME_MS = 10_000L
 private const val MAX_SUBTITLE_PIXELS = 1920 * 1080
 private const val SUBTITLE_TRACK_ID = "subtitles"
 private const val MAX_PREPARED_AGE_MS = 10 * 60_000L
+private val subtitleMarks = listOf("[Script Info]", "Dialogue:", "WEBVTT")
 const val OPENING_SKIP_MS = 85_000L
 val playbackSpeeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 
@@ -271,7 +272,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
     fun retrySubtitles() {
         val loaded = video ?: return
         close()
-        startWithSubtitles { loadSubtitles(loaded) }
+        startWithSubtitles { loadSubtitles(if (playsSaved) siteVideo(translationId) else loaded) }
     }
 
     fun retry() {
@@ -323,7 +324,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         current?.seekTo(positionMs)
     }
 
-    private fun load() {
+    private fun load(isFileBroken: Boolean = false) {
         loading?.cancel()
         state = PlayerState.Loading
         address = 0
@@ -342,7 +343,11 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
                 }
                 start()
             } catch (error: ApiException) {
-                fail(error)
+                if (isFileBroken && error.kind == ApiErrorKind.NETWORK) {
+                    state = PlayerState.Failed(R.string.player_file_broken)
+                } else {
+                    fail(error)
+                }
             }
         }
     }
@@ -414,10 +419,12 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         if (url.startsWith("http")) return core.catalog.subtitles(url, folder, name)
         return withContext(Dispatchers.IO) {
             try {
-                File(folder, name).also { core.downloadFiles.copy(url, it) }
+                val file = File(folder, "saved_$name").also { core.downloadFiles.copy(url, it) }
+                val text = file.readText(Charsets.ISO_8859_1)
+                file.takeIf { subtitleMarks.any { it in text } }
             } catch (_: IOException) {
-                throw ApiException(ApiErrorKind.NOT_FOUND)
-            }
+                null
+            } ?: throw ApiException(ApiErrorKind.NOT_FOUND)
         }
     }
 
@@ -530,6 +537,10 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         val player = current ?: return
         savePosition(player)
         startPositionMs = player.currentPosition.takeIf { player.playbackState != Player.STATE_ENDED }
+        release(player)
+    }
+
+    private fun release(player: ExoPlayer) {
         state = PlayerState.Loading
         isPlaying = false
         player.release()
@@ -552,20 +563,17 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
 
             !isSourceProblem && subtitles?.mimeType == MimeTypes.TEXT_SSA -> replaceStyledSubtitles()
 
-            isSourceProblem && playsSaved && quality != null -> replaceDeletedFile(quality.height, error)
+            playsSaved && quality != null && error.errorCode in 2000..4999 -> replaceSavedFile(quality)
 
             else -> state = PlayerState.Failed(playbackErrorText(error))
         }
     }
 
-    private fun replaceDeletedFile(deletedHeight: Int, error: PlaybackException) {
+    private fun replaceSavedFile(unplayable: VideoQuality) {
         loading = scope.launch {
-            val left = services.downloads.video(translationId)?.qualities.orEmpty()
-            if (left.any { it.height == deletedHeight }) {
-                state = PlayerState.Failed(playbackErrorText(error))
-            } else {
-                load()
-            }
+            val isBroken = unplayable in services.downloads.video(translationId)?.qualities.orEmpty()
+            prefersSaved = !isBroken
+            load(isBroken)
         }
     }
 
@@ -579,6 +587,15 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
             if (current !== player) return
             playsWhenReady = player.playWhenReady
             hasEnded = player.playbackState == Player.STATE_ENDED
+            val isPrepared = hasEnded || player.playbackState == Player.STATE_READY
+            val quality = chosenQuality()
+            if (playsSaved && isPrepared && quality != null && !player.currentTracks.containsType(C.TRACK_TYPE_VIDEO)) {
+                updating?.cancel()
+                redrawing?.cancel()
+                release(player)
+                replaceSavedFile(quality)
+                return
+            }
             isPlaying = player.playWhenReady && !hasEnded
             isBuffering = player.playbackState == Player.STATE_BUFFERING
             val format = player.videoFormat ?: return

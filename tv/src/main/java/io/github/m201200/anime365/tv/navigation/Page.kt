@@ -23,24 +23,29 @@ enum class Page(
     COMPLETED(LIST, status = ListStatus.COMPLETED, needsAccount = true),
     ON_HOLD(LIST, status = ListStatus.ON_HOLD, needsAccount = true),
     DROPPED(LIST, status = ListStatus.DROPPED, needsAccount = true),
-    ACCOUNT,
+    LOGIN,
+    PROFILE(needsAccount = true),
+    SETTINGS,
     ;
 
     val top: Page
         get() = parent ?: this
 
-    fun title(isSignedIn: Boolean): Int = when (this) {
-        HOME -> R.string.tab_home
-        WATCH_NEXT -> R.string.home_watch_next
-        ONGOING -> R.string.home_ongoing
-        RECENT -> R.string.home_recent
-        CATALOG -> R.string.tab_catalog
-        LIST -> R.string.tab_list
-        WATCHING -> statusText(ListStatus.WATCHING)
-        PLANNED -> statusText(ListStatus.PLANNED)
-        COMPLETED -> statusText(ListStatus.COMPLETED)
-        ON_HOLD -> statusText(ListStatus.ON_HOLD)
-        DROPPED -> statusText(ListStatus.DROPPED)
-        ACCOUNT -> if (isSignedIn) R.string.profile else R.string.login_action
-    }
+    val title: Int
+        get() = when (this) {
+            HOME -> R.string.tab_home
+            WATCH_NEXT -> R.string.home_watch_next
+            ONGOING -> R.string.home_ongoing
+            RECENT -> R.string.home_recent
+            CATALOG -> R.string.tab_catalog
+            LIST -> R.string.tab_list
+            WATCHING -> statusText(ListStatus.WATCHING)
+            PLANNED -> statusText(ListStatus.PLANNED)
+            COMPLETED -> statusText(ListStatus.COMPLETED)
+            ON_HOLD -> statusText(ListStatus.ON_HOLD)
+            DROPPED -> statusText(ListStatus.DROPPED)
+            LOGIN -> R.string.login_action
+            PROFILE -> R.string.profile
+            SETTINGS -> R.string.settings
+        }
 }
