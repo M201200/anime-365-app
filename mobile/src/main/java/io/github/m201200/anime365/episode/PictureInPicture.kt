@@ -104,7 +104,7 @@ internal fun rememberPictureInPicture(player: EpisodePlayer, playerBounds: Rect)
     if (!hasVideo) return null
     return { slidBy ->
         val slidBounds = Rect(playerBounds).apply { offset(0, slidBy) }
-        activity.enterPictureInPictureMode(windowParams(activity, isPlaying, hasVideo, ratio, slidBounds))
+        activity.enterPictureInPictureMode(windowParams(activity, isPlaying, hasVideo = true, ratio, slidBounds))
     }
 }
 

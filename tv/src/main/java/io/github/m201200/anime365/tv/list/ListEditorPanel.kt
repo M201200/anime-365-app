@@ -141,7 +141,7 @@ private fun CommentField(state: ListEditorState, modifier: Modifier) {
         label = stringResource(R.string.list_comment),
         isTyping = isTyping,
         onTypingChange = { isTyping = it },
-        frameModifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) { fieldModifier, decorator ->
         BasicTextField(
             text,

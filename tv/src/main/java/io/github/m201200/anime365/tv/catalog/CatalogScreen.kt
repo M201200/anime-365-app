@@ -226,7 +226,7 @@ private fun SearchField(query: String, onType: (String) -> Unit) {
         InputFrame(
             isTyping = isTyping,
             onTypingChange = { isTyping = it },
-            frameModifier = Modifier.width(searchWidth).height(controlHeight),
+            modifier = Modifier.width(searchWidth).height(controlHeight),
             field = { modifier, decorator ->
                 BasicTextField(
                     text,

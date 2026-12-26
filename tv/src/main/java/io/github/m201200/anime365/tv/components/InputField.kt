@@ -48,12 +48,12 @@ fun InputField(
     label: String,
     isTyping: Boolean,
     onTypingChange: (Boolean) -> Unit,
-    frameModifier: Modifier,
+    modifier: Modifier,
     field: @Composable (Modifier, TextFieldDecorator) -> Unit,
 ) = InputFrame(
     isTyping = isTyping,
     onTypingChange = onTypingChange,
-    frameModifier = frameModifier,
+    modifier = modifier,
     field = field,
 ) { innerField ->
     Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(2.dp)) {
@@ -70,7 +70,7 @@ fun InputField(
 fun InputFrame(
     isTyping: Boolean,
     onTypingChange: (Boolean) -> Unit,
-    frameModifier: Modifier,
+    modifier: Modifier,
     field: @Composable (Modifier, TextFieldDecorator) -> Unit,
     content: @Composable (innerField: @Composable () -> Unit) -> Unit,
 ) {
@@ -87,7 +87,7 @@ fun InputFrame(
         fieldPlace.bringIntoView()
     }
     KeepScreenBright(isFocused && keyboardHeight > 0)
-    val modifier = Modifier
+    val fieldModifier = Modifier
         .bringIntoViewRequester(fieldPlace)
         .onFocusChanged {
             if (isFocused && !it.isFocused) onTypingChange(false)
@@ -103,9 +103,9 @@ fun InputFrame(
             }
             true
         }
-    field(modifier) { innerField ->
+    field(fieldModifier) { innerField ->
         Box(
-            frameModifier
+            modifier
                 .background(colors.surfaceVariant, shape)
                 .border(focusBorderWidth, if (isFocused) colors.primary else colors.surfaceVariant, shape),
             contentAlignment = Alignment.CenterStart,

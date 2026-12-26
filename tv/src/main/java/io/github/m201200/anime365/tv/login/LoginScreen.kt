@@ -120,7 +120,7 @@ internal fun LoginContent(
                         typing = Typing.NONE
                     }
                 },
-                frameModifier = widthModifier,
+                modifier = widthModifier,
             ) { modifier, decorator ->
                 BasicTextField(
                     email,
@@ -150,7 +150,7 @@ internal fun LoginContent(
                         typing = Typing.NONE
                     }
                 },
-                frameModifier = widthModifier,
+                modifier = widthModifier,
             ) { modifier, decorator ->
                 BasicSecureTextField(
                     password,

@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -107,7 +106,6 @@ internal fun episodeColumns(): Int = when {
     else -> 1
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SeriesScreen(
     services: AppServices,

@@ -308,7 +308,7 @@ private fun NeighbourButton(
 }
 
 @Composable
-private fun RowScope.PanelButtonContent(panel: PlayerPanel, translation: Translation?, player: EpisodePlayer) {
+private fun PanelButtonContent(panel: PlayerPanel, translation: Translation?, player: EpisodePlayer) {
     when (panel) {
         PlayerPanel.TRANSLATIONS -> if (translation != null) {
             val type = stringResource(translationTypeText(translation.type))

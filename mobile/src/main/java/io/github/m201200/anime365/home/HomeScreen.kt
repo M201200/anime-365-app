@@ -54,7 +54,6 @@ import io.github.m201200.anime365.shared.home.HomeViewModel
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.loading.connectionFailure
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     services: AppServices,

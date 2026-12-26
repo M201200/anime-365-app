@@ -82,7 +82,6 @@ internal class DownloadChoiceActions(
     val onDownload: (List<EpisodeChoice>) -> Unit,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownloadAllScreen(services: AppServices, seriesId: Int, onAdded: () -> Unit, onBack: () -> Unit) {
     val model = viewModel { DownloadAllViewModel(services, seriesId) }

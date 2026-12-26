@@ -1,7 +1,6 @@
 package io.github.m201200.anime365.tv.series
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -158,7 +157,6 @@ fun SeriesScreen(
     list.editor?.let { ListEditorPanel(it, list::closeEditor) }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SeriesContent(
     series: Series,
