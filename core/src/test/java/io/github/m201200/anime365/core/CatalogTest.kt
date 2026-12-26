@@ -2,6 +2,7 @@ package io.github.m201200.anime365.core
 
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
+import io.github.m201200.anime365.core.api.Genre
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.genres
 import java.io.File
@@ -39,7 +40,7 @@ class CatalogTest {
     fun tokenIsSentOnlyWithTheListFilter() = runBlocking {
         test.tokens.write(TEST_TOKEN)
         repeat(2) { test.reply("""{"data":[]}""") }
-        catalog.filtered(CatalogFilters(genres = setOf(8, 35)), offset = 50)
+        catalog.filtered(CatalogFilters(genres = setOf(Genre(8, "Драма"), Genre(35, "Гарем"))), offset = 50)
         val byGenre = test.request().url
         assertEquals("genre@=8,35;genre_op=and", byGenre.queryParameter("chips"))
         assertEquals("50", byGenre.queryParameter("offset"))

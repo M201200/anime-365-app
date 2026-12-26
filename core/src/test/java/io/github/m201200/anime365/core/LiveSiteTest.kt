@@ -2,6 +2,7 @@ package io.github.m201200.anime365.core
 
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
+import io.github.m201200.anime365.core.api.Genre
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.SITE_URL
 import io.github.m201200.anime365.core.api.apiCall
@@ -76,8 +77,8 @@ class LiveSiteTest {
     fun siteFiltersMatchLocalOnes() = runBlocking {
         val statuses = userList.entries().associate { it.seriesId to it.status }
         val everyFilter = listOf(
-            CatalogFilters(genres = setOf(8, 35)),
-            CatalogFilters(genres = setOf(8), excludedGenres = setOf(1)),
+            CatalogFilters(genres = setOf(Genre(8, "Драма"), Genre(35, "Гарем"))),
+            CatalogFilters(genres = setOf(Genre(8, "Драма")), excludedGenres = setOf(Genre(1, "Экшен"))),
             CatalogFilters(types = setOf(SeriesType.MOVIE, SeriesType.TV_SPECIAL)),
             CatalogFilters(excludedTypes = setOf(SeriesType.TV, SeriesType.MOVIE)),
             CatalogFilters(seasons = setOf(Season.WINTER)),

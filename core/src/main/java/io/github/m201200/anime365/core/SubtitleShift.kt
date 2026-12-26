@@ -1,11 +1,14 @@
 package io.github.m201200.anime365.core
 
 private const val TIME = """((?:\d+:)?\d+:\d+[.:]\d+)"""
-private val assTimes = Regex("""^Dialogue:([^,\r\n]*),\s*$TIME\s*,\s*$TIME\s*,""", RegexOption.MULTILINE)
-private val vttTimes = Regex("""^$TIME([ \t]+-->[ \t]+)$TIME""", RegexOption.MULTILINE)
+private val assTimes = Regex("""^Dialogue:([^,\r\n]*),\s*$TIME\s*,\s*$TIME\s*,""")
+private val vttTimes = Regex("""^$TIME([ \t]+-->[ \t]+)$TIME""")
 
-fun shiftSubtitles(text: String, offsetMs: Long): String {
-    val shiftedAss = assTimes.replace(text) { match ->
+fun shiftSubtitles(text: String, offsetMs: Long): String =
+    text.splitToSequence('\n').joinToString("\n") { shiftedLine(it, offsetMs) }
+
+private fun shiftedLine(line: String, offsetMs: Long): String {
+    val shiftedAss = assTimes.replace(line) { match ->
         val (layer, start, end) = match.destructured
         val newEnd = milliseconds(end) + offsetMs
         val kind = if (newEnd > 0) "Dialogue" else "Comment"

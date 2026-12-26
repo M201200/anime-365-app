@@ -14,7 +14,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,6 +50,8 @@ private val titleShade = Brush.verticalGradient(
     1f to Color.Black.copy(alpha = 0.9f),
 )
 
+internal val LocalPosterAttempt = compositionLocalOf { 0 }
+
 @Composable
 fun Poster(url: String, modifier: Modifier = Modifier, fullUrl: String = url) {
     var hasFailed by remember(url, fullUrl) { mutableStateOf(false) }
@@ -56,12 +60,14 @@ fun Poster(url: String, modifier: Modifier = Modifier, fullUrl: String = url) {
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
-        AsyncImage(
-            if (hasFailed) fullUrl else url,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            onError = { hasFailed = true },
-        )
+        key(if (hasFailed) LocalPosterAttempt.current else 0) {
+            AsyncImage(
+                if (hasFailed) fullUrl else url,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                onError = { hasFailed = true },
+            )
+        }
     }
 }
 

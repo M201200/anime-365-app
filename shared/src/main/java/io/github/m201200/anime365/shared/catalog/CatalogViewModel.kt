@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.m201200.anime365.core.CatalogFilters
@@ -16,19 +17,24 @@ import kotlinx.coroutines.delay
 
 private val typingPause = 1.seconds
 private const val SEARCH_STEP = 200
-private const val CATALOG_VIEW = "catalog"
+private const val QUERY = "query"
+private const val FILTERS = "filters"
 
-class CatalogViewModel(services: AppServices, initialFilters: CatalogFilters) : ViewModel() {
+class CatalogViewModel(
+    services: AppServices,
+    initialFilters: CatalogFilters,
+    private val savedState: SavedStateHandle,
+) : ViewModel() {
     private val core = services.core
     private val settings = services.settings
     private var listStatuses = emptyMap<Int, ListStatus?>()
 
-    var query by mutableStateOf("")
+    var query by mutableStateOf(savedState[QUERY] ?: "")
         private set
-    var filters by mutableStateOf(initialFilters)
+    var filters by mutableStateOf(savedState.get<String>(FILTERS)?.let(CatalogFilters::fromJson) ?: initialFilters)
         private set
-    var isShownAsCards by mutableStateOf(settings.isShownAsCards(CATALOG_VIEW, default = true))
-        private set
+    val isShownAsCards: Boolean
+        get() = settings.isCatalogShownAsCards
     val pages = Pager(viewModelScope, services.session::verify, Series::id) { offset ->
         if (query.isBlank()) {
             core.catalog.filtered(filters, offset)
@@ -58,19 +64,18 @@ class CatalogViewModel(services: AppServices, initialFilters: CatalogFilters) : 
     fun type(text: String) {
         val isChanged = text.trim() != query.trim()
         query = text
+        savedState[QUERY] = text
         if (isChanged) restart { delay(typingPause) }
     }
 
     fun filter(newFilters: CatalogFilters) {
         if (newFilters == filters) return
         filters = newFilters
+        savedState[FILTERS] = newFilters.toJson()
         restart()
     }
 
-    fun toggleView() {
-        isShownAsCards = !isShownAsCards
-        settings.setShownAsCards(CATALOG_VIEW, isShownAsCards)
-    }
+    fun toggleView() = settings.toggleCatalogView()
 
     fun loadMore() {
         if (!isPaused) pages.loadMore()

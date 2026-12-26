@@ -2,12 +2,14 @@ package io.github.m201200.anime365.core
 
 import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.auth.TokenStore
+import java.security.ProviderException
 import javax.crypto.KeyGenerator
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -116,5 +118,45 @@ class AccountTest {
     fun damagedTokenFileIsDiscarded() {
         test.tokenFile.writeBytes(byteArrayOf(1, 2, 3))
         assertNull(test.tokens.read())
+        assertFalse(test.tokenFile.exists())
+    }
+
+    private fun storeWithFailures(count: Int): TokenStore {
+        val key = KeyGenerator.getInstance("AES").generateKey()
+        TokenStore(test.tokenFile) { key }.write(TEST_TOKEN)
+        var failures = 0
+        return TokenStore(test.tokenFile) { if (failures++ < count) throw ProviderException() else key }
+    }
+
+    @Test
+    fun oneKeyFailureIsRetried() {
+        assertEquals(TEST_TOKEN, storeWithFailures(1).read())
+    }
+
+    @Test
+    fun keyFailureKeepsTheTokenForTheNextStart() {
+        val store = storeWithFailures(2)
+        repeat(2) { assertNull(store.read()) }
+        assertTrue(test.tokenFile.exists())
+        store.write("new")
+        assertEquals("new", store.read())
+    }
+
+    @Test
+    fun brokenKeyIsReplacedWhenSigningIn() {
+        val newKey = KeyGenerator.getInstance("AES").generateKey()
+        var isBroken = true
+        val store = TokenStore(test.tokenFile, deleteKey = { isBroken = false }) {
+            if (isBroken) throw ProviderException() else newKey
+        }
+        store.write(TEST_TOKEN)
+        assertEquals(TEST_TOKEN, TokenStore(test.tokenFile) { newKey }.read())
+    }
+
+    @Test
+    fun unsavedTokenIsAnErrorAndKeepsTheOldOne() {
+        val store = storeWithFailures(2)
+        assertThrows(ApiException::class.java) { store.write("new") }
+        assertEquals(TEST_TOKEN, store.read())
     }
 }

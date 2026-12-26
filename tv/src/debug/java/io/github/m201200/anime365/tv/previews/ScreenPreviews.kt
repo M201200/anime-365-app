@@ -11,6 +11,7 @@ import io.github.m201200.anime365.core.CatalogFilters
 import io.github.m201200.anime365.core.api.Description
 import io.github.m201200.anime365.core.api.DisplayDate
 import io.github.m201200.anime365.core.api.Episode
+import io.github.m201200.anime365.core.api.Genre
 import io.github.m201200.anime365.core.api.ListSeries
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.User
@@ -118,7 +119,12 @@ private fun SeriesPreview() = TvTheme {
 private fun CatalogPreview() = TvTheme {
     CatalogContent(
         query = "",
-        filters = CatalogFilters(genres = setOf(4), excludedGenres = setOf(8), firstYear = 2020, minRating = 7.0),
+        filters = CatalogFilters(
+            genres = setOf(Genre(4, "Комедия")),
+            excludedGenres = setOf(Genre(8, "Драма")),
+            firstYear = 2020,
+            minRating = 7.0,
+        ),
         series = ongoing,
         isLoading = true,
         isComplete = false,

@@ -129,6 +129,28 @@ class ProgressTest {
     }
 
     @Test
+    fun oddMarkWaitsWhileTheRestAreSent() = runBlocking {
+        (1..3).forEach { dao.enqueue(PendingWatch(userId = 1, translationId = it, createdAt = it.toLong())) }
+        test.reply("[]")
+        repeat(2) { test.replyFile("watched") }
+        progress.sendPending()
+        assertEquals(listOf(1), dao.queue.map { it.translationId })
+        assertEquals(3, test.server.requestCount)
+        test.replyFile("watched")
+        progress.sendPending()
+        assertTrue(dao.queue.isEmpty())
+    }
+
+    @Test
+    fun accessErrorStopsSending() = runBlocking {
+        (1..2).forEach { dao.enqueue(PendingWatch(userId = 1, translationId = it, createdAt = it.toLong())) }
+        test.replyError(403, status = 403)
+        progress.sendPending()
+        assertEquals(2, dao.queue.size)
+        assertEquals(1, test.server.requestCount)
+    }
+
+    @Test
     fun nothingIsSavedWithoutAccount() = runBlocking {
         test.tokens.clear()
         progress.save(1, 10, positionMs = 950_000, durationMs = 1_000_000)

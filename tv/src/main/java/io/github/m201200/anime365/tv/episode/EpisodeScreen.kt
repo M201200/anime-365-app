@@ -81,12 +81,13 @@ fun EpisodeScreen(
     }
     val model = viewModel { EpisodeViewModel(services, route.id, startsPlaying = true) }
     LaunchedEffect(route) { model.open(route.id, resumes = route.resumedAt > 0) }
-    PlayerScreen(model, onWatched, onEpisode)
+    PlayerScreen(model, route.id, onWatched, onEpisode)
 }
 
 @Composable
 private fun PlayerScreen(
     model: EpisodeViewModel,
+    episodeId: Int,
     onWatched: (EpisodePage, Long, Long) -> Unit,
     onEpisode: (Int) -> Unit,
 ) {
@@ -106,7 +107,7 @@ private fun PlayerScreen(
     var areControlsShown by remember { mutableStateOf(true) }
     var isTimeBarShown by remember { mutableStateOf(false) }
     var isTimeBarFocused by remember { mutableStateOf(false) }
-    var panel by remember { mutableStateOf<PlayerPanel?>(null) }
+    var panel by remember(episodeId) { mutableStateOf<PlayerPanel?>(null) }
     var lastControl by remember { mutableStateOf(PlayerControl.PLAY) }
     var keyPresses by remember { mutableIntStateOf(0) }
     var handledKey by remember { mutableStateOf<Key?>(null) }
@@ -186,6 +187,7 @@ private fun PlayerScreen(
     KeepScreenBright(player.isPlaying)
     LaunchedEffect(isStopped) { if (isStopped) areControlsShown = true }
     LaunchedEffect(place) {
+        if (place == FocusPlace.MESSAGE) seeking.cancel()
         if (place == FocusPlace.VIDEO) {
             withFrameNanos {}
             videoFocus.requestFocus()
@@ -200,7 +202,8 @@ private fun PlayerScreen(
         if (!isSeeking) delay(timeBarTimeout)
         isTimeBarShown = isSeeking
     }
-    BackHandler(isSeeking || place == FocusPlace.PANEL || canCloseControls || player.resumeMs > 0) {
+    val isResumeOffered = place == FocusPlace.VIDEO && player.resumeMs > 0
+    BackHandler(isSeeking || place == FocusPlace.PANEL || canCloseControls || isResumeOffered) {
         when {
             isSeeking -> seeking.cancel()
             place == FocusPlace.PANEL -> panel = null
@@ -219,13 +222,10 @@ private fun PlayerScreen(
                 val isFirstDown = isDown && event.nativeKeyEvent.repeatCount == 0
                 val direction = seekDirection(event.key, place == FocusPlace.VIDEO || isOnTimeBar)
                 if (isDown) keyPresses++
+                if (!isDown && seekDirection(event.key, true) != 0) seeking.release()
                 when {
                     direction != 0 -> {
-                        if (isFirstDown) {
-                            seeking.press(direction)
-                        } else if (!isDown) {
-                            seeking.release()
-                        }
+                        if (isFirstDown) seeking.press(direction)
                         true
                     }
 

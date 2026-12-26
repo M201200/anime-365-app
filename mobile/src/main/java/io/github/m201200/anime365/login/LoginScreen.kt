@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
@@ -46,6 +46,7 @@ import io.github.m201200.anime365.components.LoadingBox
 import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.Session
+import io.github.m201200.anime365.shared.linkOpener
 import io.github.m201200.anime365.shared.login.BrowserLoginState
 import io.github.m201200.anime365.shared.login.LoginViewModel
 import io.github.m201200.anime365.shared.login.browserLoginModel
@@ -54,13 +55,14 @@ import io.github.m201200.anime365.shared.login.browserLoginModel
 fun LoginScreen(session: Session, onGuest: () -> Unit) {
     val model = viewModel { LoginViewModel(session) }
     val browserLogin = browserLoginModel(session)
-    val links = LocalUriHandler.current
+    DisposableEffect(model) { onDispose(model::forgetError) }
+    val openLink = linkOpener()
     if (browserLogin.state == BrowserLoginState.SigningIn) {
         LoadingBox(Modifier.fillMaxSize())
         return
     }
     LoginContent(model.isBusy, model.error, model::login, browserLogin::start, onGuest)
-    browserLogin.state?.let { BrowserLoginDialog(it, links::openUri, browserLogin::start, browserLogin::stop) }
+    browserLogin.state?.let { BrowserLoginDialog(it, openLink, browserLogin::start, browserLogin::stop) }
 }
 
 @Composable

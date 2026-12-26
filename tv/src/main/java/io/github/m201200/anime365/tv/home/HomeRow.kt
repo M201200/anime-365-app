@@ -126,7 +126,8 @@ private fun <T> CardRow(
                     up = focusUp
                     down = focusDown
                 }
-            card(item, if (index == lastCard) cardModifier.focusRequester(lastCardFocus) else cardModifier)
+            val isLastCard = index == lastCard.coerceAtMost(items.lastIndex)
+            card(item, if (isLastCard) cardModifier.focusRequester(lastCardFocus) else cardModifier)
         }
     }
 }

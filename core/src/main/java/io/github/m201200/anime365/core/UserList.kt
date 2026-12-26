@@ -22,9 +22,11 @@ class UserList(private val api: AnimeApi, private val account: Account) {
         val items = mutableListOf<WatchNextItem>()
         do {
             val page = apiCall { api.watchNext(token, items.size, MAX_PERSONAL_PAGE_SIZE) }
+            val loadedIds = items.map { it.episode.id }.toSet()
+            val hasNew = page.any { it.episode.id !in loadedIds }
             items += page
-        } while (page.size == MAX_PERSONAL_PAGE_SIZE)
-        return items
+        } while (page.size == MAX_PERSONAL_PAGE_SIZE && hasNew)
+        return items.distinctBy { it.episode.id }
     }
 
     suspend fun entries(): List<ListEntry> {
@@ -34,8 +36,9 @@ class UserList(private val api: AnimeApi, private val account: Account) {
         var unchanged = emptyList<ListEntry>()
         do {
             val page = apiCall { api.listEntries(token, fresh.size, MAX_PERSONAL_PAGE_SIZE) }
+            val loadedIds = fresh.map { it.seriesId }.toSet()
+            val hasMore = page.size == MAX_PERSONAL_PAGE_SIZE && page.any { it.seriesId !in loadedIds }
             fresh += page
-            val hasMore = page.size == MAX_PERSONAL_PAGE_SIZE
             val knownPosition = if (hasMore) known.indexOf(page.last()) else -1
             if (knownPosition >= 0) unchanged = known.drop(knownPosition + 1)
         } while (hasMore && knownPosition < 0)

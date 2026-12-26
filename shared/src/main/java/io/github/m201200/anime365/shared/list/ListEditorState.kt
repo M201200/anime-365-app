@@ -19,6 +19,7 @@ class ListEditorState(
     private val scope: CoroutineScope,
     val entry: ListEntry,
     val episodeTotal: Int,
+    private val onFailed: (ListEditorState) -> Unit,
     private val onChanged: (ListEntry?) -> Unit,
 ) {
     private val initialComment = entry.comment.orEmpty()
@@ -64,6 +65,7 @@ class ListEditorState(
             } catch (failure: ApiException) {
                 if (failure.kind == ApiErrorKind.ACCESS_DENIED) services.session.verify()
                 error = errorText(failure)
+                onFailed(this@ListEditorState)
             }
             isBusy = false
         }

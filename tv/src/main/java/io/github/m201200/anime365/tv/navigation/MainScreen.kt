@@ -29,13 +29,15 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.tv.material3.DrawerState
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.ModalNavigationDrawer
-import androidx.tv.material3.rememberDrawerState
 import io.github.m201200.anime365.core.CatalogFilters
+import io.github.m201200.anime365.core.genreFilters
 import io.github.m201200.anime365.core.seasonFilters
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.updates.isBusy
 import io.github.m201200.anime365.tv.catalog.CatalogScreen
 import io.github.m201200.anime365.tv.components.ConfirmDialog
 import io.github.m201200.anime365.tv.components.MessageWithButton
@@ -63,7 +65,7 @@ fun MainScreen(
     val isSignedIn = services.session.isSignedIn
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var focusedPage by remember { mutableStateOf(page) }
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val drawerState = remember { DrawerState(DrawerValue.Closed) }
     val isMenuOpen = drawerState.currentValue == DrawerValue.Open
     var isMenuRequested by remember { mutableStateOf(false) }
     var isOpenedFromHome by rememberSaveable { mutableStateOf(false) }
@@ -142,11 +144,11 @@ fun MainScreen(
                         services = services,
                         id = it.id,
                         onEpisode = openEpisode,
-                        onGenre = { id -> openRoute(GenreRoute(id)) },
+                        onGenre = { genre -> openRoute(GenreRoute(genre.id, genre.title)) },
                         onSeason = { title -> openRoute(SeasonRoute(title)) },
                     )
 
-                    is GenreRoute -> OpenedCatalog(services, CatalogFilters(genres = setOf(it.id)), openSeries)
+                    is GenreRoute -> OpenedCatalog(services, genreFilters(it.id, it.title), openSeries)
 
                     is SeasonRoute ->
                         OpenedCatalog(services, seasonFilters(it.title) ?: CatalogFilters(), openSeries)
@@ -159,6 +161,7 @@ fun MainScreen(
     LaunchedEffect(chosenEpisode) {
         if (chosenEpisode == null) return@LaunchedEffect
         isExiting = false
+        if (!services.updates.stage.isBusy) services.updates.close()
         openRoute(EpisodeRoute(chosenEpisode, resumedAt = SystemClock.elapsedRealtime()))
         onEpisodeOpened()
     }

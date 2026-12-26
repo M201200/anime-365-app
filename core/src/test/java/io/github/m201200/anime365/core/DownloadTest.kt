@@ -101,6 +101,17 @@ class DownloadTest {
     }
 
     @Test
+    fun malformedLinkIsAFailedAddress() = runBlocking {
+        val results = listOf(
+            runCatching { FileTransfer().size("wrong link") },
+            RandomAccessFile(file, "rw").use {
+                runCatching { FileTransfer().download("wrong link", it.channel, 0, {}, { _, _ -> }) }
+            },
+        )
+        assertTrue(results.all { it.exceptionOrNull() is IOException })
+    }
+
+    @Test
     fun cancellingStopsASlowDownload() = runBlocking {
         test.server.enqueue(
             MockResponse.Builder().body("0".repeat(1_000_000)).throttleBody(300_000, 60, TimeUnit.SECONDS).build(),

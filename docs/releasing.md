@@ -48,7 +48,3 @@ $env:RELEASE_KEY_PASSWORD = Read-Host -MaskInput
 ```
 
 `-MaskInput` needs PowerShell 7. Without the two variables release builds are not signed. Without `-PappVersion` the version comes from `gradle.properties`.
-
-## Debug builds
-
-Debug builds have the app ID with `.debug` at the end, so they are installed beside the released app with their own sign-in and data. They never look for updates.

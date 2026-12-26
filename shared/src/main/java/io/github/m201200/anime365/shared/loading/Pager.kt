@@ -46,9 +46,10 @@ class Pager<T>(
 
     private suspend fun loadNext() {
         val page = loadPage(offset)
-        items = (items + page).distinctBy(id)
+        val loaded = (items + page).distinctBy(id)
+        isComplete = page.size < PAGE_SIZE || loaded.size == items.size
+        items = loaded
         offset += PAGE_SIZE
-        isComplete = page.size < PAGE_SIZE
     }
 
     private fun launch(action: suspend () -> Unit) {

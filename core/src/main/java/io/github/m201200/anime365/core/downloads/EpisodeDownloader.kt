@@ -1,6 +1,8 @@
 package io.github.m201200.anime365.core.downloads
 
 import android.content.Context
+import android.database.SQLException
+import android.database.sqlite.SQLiteFullException
 import android.os.ParcelFileDescriptor
 import android.system.ErrnoException
 import android.system.Os
@@ -58,11 +60,19 @@ class EpisodeDownloader(
             saveVideo(download, quality, onProgress)
         } catch (error: ApiException) {
             throw DownloadException(downloadError(error))
+        } catch (_: SQLiteFullException) {
+            throw DownloadException(DownloadError.NO_SPACE)
+        } catch (_: SQLException) {
+            throw DownloadException(DownloadError.UNEXPECTED)
         }
     }
 
     private suspend fun saveSubtitles(download: Download, video: Video) {
-        val source = loadSubtitles(download.translationId, video) ?: return
+        val source = try {
+            loadSubtitles(download.translationId, video)
+        } catch (error: ApiException) {
+            if (error.kind == ApiErrorKind.NOT_FOUND) null else throw error
+        } ?: return
         val uri = create(download, "${fileName(download)}.${source.extension}")
         openForWriting(uri).use { descriptor ->
             try {

@@ -23,9 +23,11 @@ import io.github.m201200.anime365.shared.errorText
 import java.io.File
 import java.io.IOException
 import kotlin.time.Duration.Companion.days
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -124,7 +126,7 @@ class Updates(
         downloadedBytes = 0
         stage = UpdateStage.Downloading
         installing = scope.launch {
-            stage = try {
+            val result = try {
                 val apk = apkFile(update)
                 withContext(Dispatchers.IO) { folder.mkdirs() }
                 releases.download(update, apk) { downloadedBytes = it }
@@ -136,9 +138,13 @@ class Updates(
                 UpdateStage.Failed(R.string.download_error_space)
             } catch (_: IOException) {
                 UpdateStage.Failed(R.string.download_error_space)
-            } catch (_: SecurityException) {
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: RuntimeException) {
                 UpdateStage.Failed(R.string.update_failed)
             }
+            ensureActive()
+            stage = result
         }
     }
 
@@ -147,9 +153,15 @@ class Updates(
         try {
             activity.startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            installing?.cancel()
-            stage = UpdateStage.Failed(R.string.update_failed)
+            failConfirmation()
+        } catch (_: SecurityException) {
+            failConfirmation()
         }
+    }
+
+    private fun failConfirmation() {
+        installing?.cancel()
+        stage = UpdateStage.Failed(R.string.update_failed)
     }
 
     private suspend fun find() {

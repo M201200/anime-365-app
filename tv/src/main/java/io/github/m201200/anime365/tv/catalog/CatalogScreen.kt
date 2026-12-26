@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -84,7 +85,7 @@ fun CatalogScreen(
     onSeries: (Int) -> Unit,
     initialFilters: CatalogFilters = CatalogFilters(),
 ) {
-    val model = viewModel { CatalogViewModel(services, initialFilters) }
+    val model = viewModel { CatalogViewModel(services, initialFilters, createSavedStateHandle()) }
     val pages = model.pages
     var isFilterPanelOpen by remember { mutableStateOf(false) }
 

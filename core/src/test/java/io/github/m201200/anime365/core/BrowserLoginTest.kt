@@ -60,9 +60,11 @@ class BrowserLoginTest {
 
     @Test
     fun changedPageIsAnError() {
-        test.reply("<html></html>")
-        val error = assertThrows(ApiException::class.java) { runBlocking { login.start() } }
-        assertEquals(ApiErrorKind.UNEXPECTED, error.kind)
-        assertEquals(1, test.server.requestCount)
+        listOf("<html></html>", """{"csrf":"\x"}""").forEach { page ->
+            test.reply(page)
+            val error = assertThrows(ApiException::class.java) { runBlocking { login.start() } }
+            assertEquals(ApiErrorKind.UNEXPECTED, error.kind)
+        }
+        assertEquals(2, test.server.requestCount)
     }
 }

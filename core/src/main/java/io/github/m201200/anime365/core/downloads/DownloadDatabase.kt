@@ -70,6 +70,12 @@ interface DownloadDao {
     @Query("SELECT * FROM Download WHERE status = 'DONE' AND seriesId = :seriesId ORDER BY episodeNumber, episodeId")
     suspend fun finished(seriesId: Int): List<Download>
 
+    @Query("SELECT * FROM Download WHERE status = 'DONE' AND episodeId = :episodeId")
+    suspend fun finishedOf(episodeId: Int): List<Download>
+
+    @Query("SELECT * FROM Download WHERE status IN ('PAUSED', 'FAILED')")
+    suspend fun unfinished(): List<Download>
+
     @Query("SELECT seriesId FROM Download WHERE episodeId = :episodeId LIMIT 1")
     suspend fun seriesOf(episodeId: Int): Int?
 

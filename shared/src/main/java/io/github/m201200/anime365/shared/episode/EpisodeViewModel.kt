@@ -38,7 +38,7 @@ class EpisodeViewModel(services: AppServices, firstEpisodeId: Int, private val s
         private set
     val page = Loader(viewModelScope, session::verify) {
         val loaded = loadPage()
-        val saved = downloads.page(episodeId)?.translations?.values?.flatten().orEmpty().map { it.id }
+        val saved = downloads.savedTranslations(episodeId)
         val downloaded = loaded.translations.values.flatten().find { it.id in saved }
         val type = preferredType(
             loaded.translations.keys,
@@ -60,7 +60,7 @@ class EpisodeViewModel(services: AppServices, firstEpisodeId: Int, private val s
             if (resumes) resume()
             return
         }
-        playsWhenLoaded = startsPlaying || player.wantsToPlay
+        playsWhenLoaded = startsPlaying || playsWhenLoaded || player.wantsToPlay
         player.stop()
         closeDownloadPanel()
         episodeId = newEpisodeId
@@ -124,7 +124,11 @@ class EpisodeViewModel(services: AppServices, firstEpisodeId: Int, private val s
 
     suspend fun download(chosen: Translation, height: Int) {
         val shown = page.value ?: return
-        downloads.add(shown.series, listOf(shown.episode to chosen), height, isHeightExact = true)
+        try {
+            downloads.add(shown.series, listOf(shown.episode to chosen), height, isHeightExact = true)
+        } catch (error: ApiException) {
+            downloadPanel = downloadPanel?.copy(error = failureText(error))
+        }
     }
 
     private suspend fun loadPage(): EpisodePage = try {

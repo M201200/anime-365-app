@@ -59,7 +59,7 @@ class BrowserLogin(siteUrl: String = SITE_URL) {
     suspend fun start(): LoginRequest {
         val page = apiCall { ApiResponse(site.page().string()) }
         val quoted = csrfPattern.find(page)?.groupValues?.get(1) ?: throw ApiException(ApiErrorKind.UNEXPECTED)
-        csrf = apiJson.decodeFromString<String>(quoted)
+        csrf = apiCall { ApiResponse(apiJson.decodeFromString<String>(quoted)) }
         return apiCall { ApiResponse(site.start(csrf)) }
     }
 

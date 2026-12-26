@@ -21,6 +21,8 @@ class CatalogFiltersTest {
         genres = listOf(Genre(1, "a"), Genre(2, "b")),
     )
 
+    private fun genres(vararg ids: Int) = ids.map { Genre(it, "") }.toSet()
+
     private fun assertMatches(filters: CatalogFilters) = assertTrue(filters.matches(series, ListStatus.WATCHING))
 
     private fun assertHidden(filters: CatalogFilters) = assertFalse(filters.matches(series, ListStatus.WATCHING))
@@ -40,10 +42,18 @@ class CatalogFiltersTest {
     }
 
     @Test
+    fun openedGenreKeepsItsReadableTitle() {
+        assertEquals("Драма", genreFilters(8, "").genres.single().title)
+        val unknown = genreFilters(99999, "Новый жанр")
+        assertEquals("Новый жанр", unknown.genres.single().title)
+        assertEquals("genre@=99999;genre_op=and", unknown.chips(2027))
+    }
+
+    @Test
     fun everyFilterIsSent() {
         val filters = CatalogFilters(
-            genres = setOf(8, 35),
-            excludedGenres = setOf(1),
+            genres = genres(8, 35),
+            excludedGenres = genres(1),
             types = setOf(SeriesType.TV, SeriesType.PROMO),
             excludedTypes = setOf(SeriesType.OVA),
             seasons = setOf(Season.WINTER, Season.AUTUMN),
@@ -81,9 +91,9 @@ class CatalogFiltersTest {
 
     @Test
     fun genresAndTypesAreCheckedLocally() {
-        assertMatches(CatalogFilters(genres = setOf(1, 2)))
-        assertHidden(CatalogFilters(genres = setOf(1, 3)))
-        assertHidden(CatalogFilters(excludedGenres = setOf(2)))
+        assertMatches(CatalogFilters(genres = genres(1, 2)))
+        assertHidden(CatalogFilters(genres = genres(1, 3)))
+        assertHidden(CatalogFilters(excludedGenres = genres(2)))
         assertMatches(CatalogFilters(types = setOf(SeriesType.TV, SeriesType.OVA)))
         assertHidden(CatalogFilters(types = setOf(SeriesType.OVA)))
         assertHidden(CatalogFilters(excludedTypes = setOf(SeriesType.TV)))
@@ -131,18 +141,32 @@ class CatalogFiltersTest {
 
     @Test
     fun includingAndExcludingReplaceEachOther() {
-        val included = CatalogFilters(genres = setOf(1), types = setOf(SeriesType.TV))
-        val excluded = CatalogFilters(excludedGenres = setOf(1), excludedTypes = setOf(SeriesType.TV))
-        assertEquals(included, CatalogFilters().includeGenre(1).includeType(SeriesType.TV))
-        assertEquals(excluded, included.excludeGenre(1).excludeType(SeriesType.TV))
-        assertEquals(included, excluded.includeGenre(1).includeType(SeriesType.TV))
+        val included = CatalogFilters(genres = genres(1), types = setOf(SeriesType.TV))
+        val excluded = CatalogFilters(excludedGenres = genres(1), excludedTypes = setOf(SeriesType.TV))
+        assertEquals(included, CatalogFilters().includeGenre(Genre(1, "")).includeType(SeriesType.TV))
+        assertEquals(excluded, included.excludeGenre(Genre(1, "")).excludeType(SeriesType.TV))
+        assertEquals(included, excluded.includeGenre(Genre(1, "")).includeType(SeriesType.TV))
     }
 
     @Test
     fun secondTapClears() {
-        val included = CatalogFilters(genres = setOf(1), types = setOf(SeriesType.TV))
-        val excluded = CatalogFilters(excludedGenres = setOf(1), excludedTypes = setOf(SeriesType.TV))
-        assertEquals(CatalogFilters(), included.includeGenre(1).includeType(SeriesType.TV))
-        assertEquals(CatalogFilters(), excluded.excludeGenre(1).excludeType(SeriesType.TV))
+        val included = CatalogFilters(genres = genres(1), types = setOf(SeriesType.TV))
+        val excluded = CatalogFilters(excludedGenres = genres(1), excludedTypes = setOf(SeriesType.TV))
+        assertEquals(CatalogFilters(), included.includeGenre(Genre(1, "")).includeType(SeriesType.TV))
+        assertEquals(CatalogFilters(), excluded.excludeGenre(Genre(1, "")).excludeType(SeriesType.TV))
+    }
+
+    @Test
+    fun filtersSurviveSaving() {
+        val filters = CatalogFilters(
+            genres = genres(1),
+            excludedTypes = setOf(SeriesType.OVA),
+            seasons = setOf(Season.WINTER),
+            minRating = 7.5,
+            statuses = setOf(ListStatus.ON_HOLD),
+            isAiring = true,
+        )
+        assertEquals(filters, CatalogFilters.fromJson(filters.toJson()))
+        assertNull(CatalogFilters.fromJson("{"))
     }
 }

@@ -1,8 +1,13 @@
 package io.github.m201200.anime365.core
 
+import io.github.m201200.anime365.core.api.Genre
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.Series
+import io.github.m201200.anime365.core.api.apiJson
+import io.github.m201200.anime365.core.api.genres
 import java.time.LocalDate
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 
 private const val FIRST_CATALOG_YEAR = 1958
 private const val LOWEST_RATING = 1.0
@@ -30,9 +35,10 @@ enum class Season(val value: String, val title: String) {
     AUTUMN("autumn", "Осень"),
 }
 
+@Serializable
 data class CatalogFilters(
-    val genres: Set<Int> = emptySet(),
-    val excludedGenres: Set<Int> = emptySet(),
+    val genres: Set<Genre> = emptySet(),
+    val excludedGenres: Set<Genre> = emptySet(),
     val types: Set<SeriesType> = emptySet(),
     val excludedTypes: Set<SeriesType> = emptySet(),
     val seasons: Set<Season> = emptySet(),
@@ -44,12 +50,16 @@ data class CatalogFilters(
     val isAiring: Boolean = false,
     val isAvailable: Boolean = false,
 ) {
-    fun includeGenre(id: Int): CatalogFilters =
-        copy(genres = if (id in genres) genres - id else genres + id, excludedGenres = excludedGenres - id)
+    fun toJson(): String = apiJson.encodeToString(this)
 
-    fun excludeGenre(id: Int): CatalogFilters = copy(
-        genres = genres - id,
-        excludedGenres = if (id in excludedGenres) excludedGenres - id else excludedGenres + id,
+    fun includeGenre(genre: Genre): CatalogFilters = copy(
+        genres = if (genre in genres) genres - genre else genres + genre,
+        excludedGenres = excludedGenres - genre,
+    )
+
+    fun excludeGenre(genre: Genre): CatalogFilters = copy(
+        genres = genres - genre,
+        excludedGenres = if (genre in excludedGenres) excludedGenres - genre else excludedGenres + genre,
     )
 
     fun includeType(type: SeriesType): CatalogFilters =
@@ -69,8 +79,8 @@ data class CatalogFilters(
 
     fun matches(series: Series, status: ListStatus?): Boolean {
         val genreIds = series.genres.map { it.id }
-        return genreIds.containsAll(genres) &&
-            genreIds.none { it in excludedGenres } &&
+        return genres.all { it.id in genreIds } &&
+            excludedGenres.none { it.id in genreIds } &&
             (types.isEmpty() || types.any { it.value == series.type }) &&
             excludedTypes.none { it.value == series.type } &&
             matchesDate(series) &&
@@ -94,10 +104,10 @@ data class CatalogFilters(
 
     internal fun chips(newestYear: Int): String? = buildList {
         if (genres.isNotEmpty()) {
-            add("genre@=${genres.joinToString(",")}")
+            add("genre@=${genres.joinToString(",") { "${it.id}" }}")
             add("genre_op=and")
         }
-        if (excludedGenres.isNotEmpty()) add("genre!=${excludedGenres.joinToString(",")}")
+        if (excludedGenres.isNotEmpty()) add("genre!=${excludedGenres.joinToString(",") { "${it.id}" }}")
         if (types.isNotEmpty()) add("type=${types.joinToString(",") { it.value }}")
         if (excludedTypes.isNotEmpty()) add("type!=${excludedTypes.joinToString(",") { it.value }}")
         val years = (firstYear ?: FIRST_CATALOG_YEAR)..(lastYear ?: newestYear)
@@ -114,7 +124,18 @@ data class CatalogFilters(
         if (isAiring) add("isAiring=1")
         if (isAvailable) add("isActive=1")
     }.joinToString(";").ifEmpty { null }
+
+    companion object {
+        fun fromJson(json: String): CatalogFilters? = try {
+            apiJson.decodeFromString(json)
+        } catch (_: SerializationException) {
+            null
+        }
+    }
 }
+
+fun genreFilters(id: Int, siteTitle: String): CatalogFilters =
+    CatalogFilters(genres = setOf(genres.find { it.id == id } ?: Genre(id, siteTitle)))
 
 fun seasonFilters(title: String): CatalogFilters? {
     val season = Season.entries.find { it.title == title.substringBefore(" ") } ?: return null

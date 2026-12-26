@@ -2,6 +2,7 @@ package io.github.m201200.anime365.core
 
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
+import io.github.m201200.anime365.core.api.ApiResponse
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.core.api.WatchedMark
 import io.github.m201200.anime365.core.api.apiCall
@@ -65,6 +66,13 @@ class ApiCallTest {
     }
 
     @Test
+    fun tooManyRequestsCanBeRepeatedLater() {
+        test.reply("", 429)
+        assertEquals(ApiErrorKind.SERVER, failure().kind)
+        assertEquals(1, test.server.requestCount)
+    }
+
+    @Test
     fun neverRetriesPost() {
         test.reply("error code: 502", 502)
         test.replyFile("watched")
@@ -80,6 +88,21 @@ class ApiCallTest {
         test.api
         test.server.close()
         assertEquals(ApiErrorKind.NETWORK, failure().kind)
+    }
+
+    @Test
+    fun emptyAnswerIsAnError() {
+        test.reply("", 204)
+        assertEquals(ApiErrorKind.UNEXPECTED, failure().kind)
+    }
+
+    @Test
+    fun malformedLinkIsAnError() {
+        val error = assertThrows(ApiException::class.java) {
+            runBlocking { apiCall<String> { ApiResponse(test.api.file("https://exa mple").string()) } }
+        }
+        assertEquals(ApiErrorKind.UNEXPECTED, error.kind)
+        assertEquals(0, test.server.requestCount)
     }
 
     @Test

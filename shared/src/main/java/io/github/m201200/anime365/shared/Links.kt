@@ -1,4 +1,4 @@
-package io.github.m201200.anime365.tv.components
+package io.github.m201200.anime365.shared
 
 import android.widget.Toast
 import androidx.compose.runtime.Composable

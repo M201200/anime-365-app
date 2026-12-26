@@ -1,7 +1,6 @@
 package io.github.m201200.anime365.core.api
 
 import java.io.IOException
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
 import retrofit2.HttpException
 
@@ -16,7 +15,9 @@ suspend fun <T : Any> apiCall(request: suspend () -> ApiResponse<T>): T {
         throw httpFailure(error)
     } catch (_: IOException) {
         throw ApiException(ApiErrorKind.NETWORK)
-    } catch (_: SerializationException) {
+    } catch (_: IllegalArgumentException) {
+        throw ApiException(ApiErrorKind.UNEXPECTED)
+    } catch (_: NullPointerException) {
         throw ApiException(ApiErrorKind.UNEXPECTED)
     }
     response.error?.let { throw ApiException(errorKind(it.code), it.message) }
@@ -31,7 +32,7 @@ private fun httpFailure(failure: HttpException): ApiException {
     }
     val error = try {
         apiJson.decodeFromString<ApiResponse<JsonElement>>(body).error
-    } catch (_: SerializationException) {
+    } catch (_: IllegalArgumentException) {
         null
     }
     val kind = errorKind(failure.code())
@@ -41,6 +42,7 @@ private fun httpFailure(failure: HttpException): ApiException {
 private fun errorKind(code: Int) = when (code) {
     401, 403 -> ApiErrorKind.ACCESS_DENIED
     404 -> ApiErrorKind.NOT_FOUND
+    408, 429 -> ApiErrorKind.SERVER
     in 400..499 -> ApiErrorKind.REJECTED
     in 500..599 -> ApiErrorKind.SERVER
     else -> ApiErrorKind.UNEXPECTED

@@ -15,8 +15,9 @@ data class EpisodeChoice(val episode: Episode, val translation: Translation?, va
 class SeasonPage(val series: Series, translations: List<Translation>) {
     val episodes: List<Episode> = series.episodes.filter { it.isActive == 1 }
 
+    private val episodeIds = episodes.map { it.id }.toSet()
     private val byType: Map<String, List<Translation>> = translations
-        .filter { translation -> translation.isActive == 1 && episodes.any { it.id == translation.episodeId } }
+        .filter { it.isActive == 1 && it.episodeId in episodeIds }
         .sortedByDescending { it.priority }
         .groupBy { it.type }
 
@@ -30,12 +31,12 @@ class SeasonPage(val series: Series, translations: List<Translation>) {
         .sortedByDescending { it.episodeCount }
 
     fun choices(type: String, team: String): List<EpisodeChoice> {
-        val order = teams(type).map { it.name.lowercase() }
+        val order = teams(type).withIndex().associate { (index, team) -> team.name.lowercase() to index }
         val byEpisode = byType[type].orEmpty().groupBy { it.episodeId }
         return episodes.map { episode ->
             val available = byEpisode[episode.id].orEmpty()
             val own = available.find { teamName(it.authorsSummary).equals(team, ignoreCase = true) }
-            val other = available.minByOrNull { order.indexOf(teamName(it.authorsSummary).lowercase()) }
+            val other = available.minByOrNull { order.getValue(teamName(it.authorsSummary).lowercase()) }
             EpisodeChoice(episode, own ?: other, isOtherTeam = own == null && other != null)
         }
     }

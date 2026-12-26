@@ -69,6 +69,7 @@ import io.github.m201200.anime365.components.hasSideRail
 import io.github.m201200.anime365.components.hasTwoPanes
 import io.github.m201200.anime365.components.isTabletSize
 import io.github.m201200.anime365.core.api.Episode
+import io.github.m201200.anime365.core.api.Genre
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.seasonFilters
@@ -112,7 +113,7 @@ fun SeriesScreen(
     services: AppServices,
     id: Int,
     onEpisode: (Int) -> Unit,
-    onGenre: (Int) -> Unit,
+    onGenre: (Genre) -> Unit,
     onSeason: (String) -> Unit,
     onDownloadAll: () -> Unit,
     onBack: () -> Unit,
@@ -188,7 +189,7 @@ internal fun SeriesContent(
     series: Series,
     entry: ListEntry?,
     onEpisode: (Int) -> Unit,
-    onGenre: (Int) -> Unit,
+    onGenre: (Genre) -> Unit,
     onSeason: (String) -> Unit,
     onDownloadAll: (() -> Unit)?,
     actions: @Composable () -> Unit,
@@ -308,7 +309,7 @@ private fun EpisodesPanel(
 @Composable
 private fun NarrowHeader(
     series: Series,
-    onGenre: (Int) -> Unit,
+    onGenre: (Genre) -> Unit,
     onSeason: (String) -> Unit,
     actions: @Composable () -> Unit,
 ) {
@@ -323,7 +324,7 @@ private fun NarrowHeader(
 @Composable
 private fun WideHeader(
     series: Series,
-    onGenre: (Int) -> Unit,
+    onGenre: (Genre) -> Unit,
     onSeason: (String) -> Unit,
     actions: @Composable () -> Unit,
 ) {

@@ -49,7 +49,8 @@ internal fun GenreList(
     modifier: Modifier = Modifier,
 ) {
     var query by remember { mutableStateOf("") }
-    val found = genres.filter { searchable(query) in searchable(it.title) }
+    val shownGenres = remember { (genres + filters.genres + filters.excludedGenres).distinct() }
+    val found = shownGenres.filter { searchable(query) in searchable(it.title) }
     Column(modifier) {
         ListHeader(stringResource(R.string.filter_genres), onBack)
         OutlinedTextField(
@@ -70,10 +71,10 @@ internal fun GenreList(
             items(found, key = { it.id }) { genre ->
                 ExcludableRow(
                     title = genre.title,
-                    isIncluded = genre.id in filters.genres,
-                    isExcluded = genre.id in filters.excludedGenres,
-                    onInclude = { onChange(filters.includeGenre(genre.id)) },
-                    onExclude = { onChange(filters.excludeGenre(genre.id)) },
+                    isIncluded = genre in filters.genres,
+                    isExcluded = genre in filters.excludedGenres,
+                    onInclude = { onChange(filters.includeGenre(genre)) },
+                    onExclude = { onChange(filters.excludeGenre(genre)) },
                     icon = genreIcon(genre.id),
                 )
             }

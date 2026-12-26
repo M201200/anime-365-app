@@ -37,7 +37,7 @@ data class DownloadAllRoute(val seriesId: Int) : NavKey
 data class SeriesRoute(val id: Int) : NavKey
 
 @Serializable
-data class GenreRoute(val id: Int) : NavKey
+data class GenreRoute(val id: Int, val title: String = "") : NavKey
 
 @Serializable
 data class SeasonRoute(val title: String) : NavKey

@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.core.progress
 
+import android.database.SQLException
 import io.github.m201200.anime365.core.api.AnimeApi
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
@@ -22,7 +23,7 @@ class Progress(private val dao: ProgressDao, private val api: AnimeApi, private 
 
     suspend fun resumePosition(episodeId: Int): Long {
         val userId = account.userId ?: return 0
-        val saved = dao.position(userId, episodeId) ?: return 0
+        val saved = orElse(null) { dao.position(userId, episodeId) } ?: return 0
         return if (isFinished(saved.positionMs, saved.durationMs)) 0 else saved.positionMs
     }
 
@@ -30,13 +31,15 @@ class Progress(private val dao: ProgressDao, private val api: AnimeApi, private 
         if (durationMs <= 0) return
         val userId = account.userId ?: return
         val newlyWatched = saving.withLock {
-            val now = System.currentTimeMillis()
-            val alreadyWatched = dao.position(userId, episodeId)?.watched == true
-            val isNew = !alreadyWatched && isFinished(positionMs, durationMs)
-            if (isNew) dao.enqueue(PendingWatch(userId, translationId, now))
-            val isWatched = alreadyWatched || isNew
-            dao.save(SavedPosition(userId, episodeId, translationId, positionMs, durationMs, isWatched, now))
-            isNew
+            orElse(false) {
+                val now = System.currentTimeMillis()
+                val alreadyWatched = dao.position(userId, episodeId)?.watched == true
+                val isNew = !alreadyWatched && isFinished(positionMs, durationMs)
+                if (isNew) dao.enqueue(PendingWatch(userId, translationId, now))
+                val isWatched = alreadyWatched || isNew
+                dao.save(SavedPosition(userId, episodeId, translationId, positionMs, durationMs, isWatched, now))
+                isNew
+            }
         }
         if (newlyWatched) sendPending()
     }
@@ -44,21 +47,33 @@ class Progress(private val dao: ProgressDao, private val api: AnimeApi, private 
     suspend fun sendPending() = sending.withLock {
         val userId = account.userId ?: return@withLock
         val token = account.token()
-        for (watch in dao.pending(userId)) {
+        for (watch in orElse(emptyList()) { dao.pending(userId) }) {
             try {
                 updatedEntries.tryEmit(apiCall { api.markWatched(watch.translationId, token) }.userRate)
             } catch (error: ApiException) {
-                if (error.kind != ApiErrorKind.NOT_FOUND && error.kind != ApiErrorKind.REJECTED) return@withLock
+                when (error.kind) {
+                    ApiErrorKind.NOT_FOUND, ApiErrorKind.REJECTED -> Unit
+                    ApiErrorKind.UNEXPECTED -> continue
+                    else -> return@withLock
+                }
             }
-            dao.dequeue(userId, watch.translationId)
+            orElse(Unit) { dao.dequeue(userId, watch.translationId) }
         }
     }
 
     suspend fun claimUnowned() {
         val userId = account.userId ?: return
         if (userId == UNKNOWN_USER_ID) return
-        dao.claimPositions(userId)
-        dao.claimPending(userId)
+        orElse(Unit) {
+            dao.claimPositions(userId)
+            dao.claimPending(userId)
+        }
+    }
+
+    private suspend fun <T> orElse(fallback: T, action: suspend () -> T): T = try {
+        action()
+    } catch (_: SQLException) {
+        fallback
     }
 }
 

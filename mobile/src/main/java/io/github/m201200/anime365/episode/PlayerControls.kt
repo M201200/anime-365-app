@@ -123,7 +123,7 @@ internal fun PlayerControls(
 
     val isMenuOpen = isChoosingHeight || isChoosingSpeed || isAdjustingSubtitles
     LaunchedEffect(isPlaying, seekCount, draggedTo, isMenuOpen, fillsScreen) {
-        if (isPlaying && !isMenuOpen) {
+        if (isPlaying && !isMenuOpen && draggedTo == null) {
             delay(controlsVisibleTime)
             actions.onHide()
         }
@@ -262,19 +262,21 @@ private fun TitleLine(text: String, style: TextStyle, color: Color = Color.White
 private fun ClockAndBattery(batteryPercent: () -> Int, modifier: Modifier) {
     val time = clockText()
     val battery = remember(time) { batteryPercent() }
-    val batteryLabel = stringResource(R.string.player_battery, battery)
     Row(
         modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.clearAndSetSemantics { contentDescription = batteryLabel },
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BatteryIcon(battery / 100f)
-            Text("$battery%", style = MaterialTheme.typography.labelLarge)
+        if (battery in 0..100) {
+            val batteryLabel = stringResource(R.string.player_battery, battery)
+            Row(
+                Modifier.clearAndSetSemantics { contentDescription = batteryLabel },
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BatteryIcon(battery / 100f)
+                Text("$battery%", style = MaterialTheme.typography.labelLarge)
+            }
         }
         Text(time, style = MaterialTheme.typography.labelLarge)
     }

@@ -57,6 +57,16 @@ class SeasonPageTest {
         assertEquals(listOf(false, false, true), choices.map { it.isOtherTeam })
     }
 
+    @Test(timeout = 5_000)
+    fun longAnimeIsPreparedQuickly() {
+        val episodes = (1..3_000).map { Episode(it, isActive = 1) }
+        val translations = episodes.flatMap { episode ->
+            (0 until 10).map { translation(episode.id * 10 + it, episode.id, "Команда $it (Имя)") }
+        }
+        val choices = SeasonPage(Series(1, episodes = episodes), translations).choices("voiceRu", "Команда 7")
+        assertEquals(episodes.map { it.id * 10 + 7 }, choices.map { it.translation?.id })
+    }
+
     @Test
     fun episodesWithoutTheTypeStayEmpty() {
         val choices = page.choices("subRu", "Crunchyroll")

@@ -3,7 +3,6 @@ package io.github.m201200.anime365.shared.catalog
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.m201200.anime365.core.CatalogFilters
-import io.github.m201200.anime365.core.api.genres
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.statusText
 import io.github.m201200.anime365.shared.typeText
@@ -13,9 +12,9 @@ data class ActiveFilter(val title: String, val filtersWithoutIt: CatalogFilters)
 @Composable
 fun activeFilters(filters: CatalogFilters): List<ActiveFilter> = buildList {
     with(filters) {
-        genres.forEach { add(ActiveFilter(genreTitle(it), copy(genres = genres - it))) }
+        genres.forEach { add(ActiveFilter(it.title, copy(genres = genres - it))) }
         excludedGenres.forEach {
-            val title = stringResource(R.string.filter_excluded, genreTitle(it))
+            val title = stringResource(R.string.filter_excluded, it.title)
             add(ActiveFilter(title, copy(excludedGenres = excludedGenres - it)))
         }
         types.forEach { add(ActiveFilter(stringResource(typeText(it)), copy(types = types - it))) }
@@ -57,5 +56,3 @@ private fun ratingsTitle(filters: CatalogFilters): String? {
 }
 
 fun ratingNumber(rating: Double): String = "$rating".removeSuffix(".0")
-
-fun genreTitle(id: Int): String = genres.first { it.id == id }.title

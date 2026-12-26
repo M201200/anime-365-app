@@ -82,6 +82,23 @@ class LoadingTest {
     }
 
     @Test
+    fun pagerStopsAtAPageWithNothingNew() = runTest {
+        val offsets = mutableListOf<Int>()
+        val pager = Pager(this, {}, { item: Int -> item }) { offset ->
+            offsets += offset
+            if (offset == 0) (1..PAGE_SIZE).toList() else (2..PAGE_SIZE + 1).toList()
+        }
+        pager.restart()
+        repeat(5) {
+            runCurrent()
+            pager.loadMore()
+        }
+        assertEquals(listOf(0, PAGE_SIZE, PAGE_SIZE * 2), offsets)
+        assertEquals((1..PAGE_SIZE + 1).toList(), pager.items)
+        assertTrue(pager.isComplete)
+    }
+
+    @Test
     fun pagerStopsAfterErrorUntilRetry() = runTest {
         failure = ApiErrorKind.SERVER
         val pager = Pager(this, {}, { item: Int -> item }) { failIfAsked().let { listOf(1) } }

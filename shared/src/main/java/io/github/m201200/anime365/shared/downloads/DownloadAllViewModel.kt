@@ -13,7 +13,9 @@ import io.github.m201200.anime365.shared.episode.preferredType
 import io.github.m201200.anime365.shared.episode.teamName
 import io.github.m201200.anime365.shared.errorText
 import io.github.m201200.anime365.shared.loading.Loader
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class DownloadAllViewModel(private val services: AppServices, seriesId: Int) : ViewModel() {
     private val core = services.core
@@ -37,10 +39,13 @@ class DownloadAllViewModel(private val services: AppServices, seriesId: Int) : V
         private set
     val page: Loader<SeasonPage> = Loader(viewModelScope, services.session::verify) {
         val series = core.catalog.series(seriesId)
-        val loaded = SeasonPage(series, core.catalog.seriesTranslations(seriesId))
-        preferredType(loaded.types.toSet(), settings.translationType(seriesId), settings.lastTranslationType)
-            ?.let { showType(loaded, it) }
-        loaded
+        val translations = core.catalog.seriesTranslations(seriesId)
+        withContext(Dispatchers.Default) {
+            val loaded = SeasonPage(series, translations)
+            preferredType(loaded.types.toSet(), settings.translationType(seriesId), settings.lastTranslationType)
+                ?.let { showType(loaded, it) }
+            loaded
+        }
     }
 
     fun selectType(newType: String) {
@@ -71,7 +76,10 @@ class DownloadAllViewModel(private val services: AppServices, seriesId: Int) : V
         error = null
         viewModelScope.launch {
             try {
-                if (core.account.user()?.isPremium == true) {
+                val user = core.account.user()
+                if (user == null) {
+                    services.session.verify()
+                } else if (user.isPremium) {
                     val translations = chosen.mapNotNull { choice -> choice.translation?.let { choice.episode to it } }
                     services.downloads.add(series, translations, height, isHeightExact = false)
                     onAdded()

@@ -43,6 +43,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpSize
@@ -62,6 +63,7 @@ import io.github.m201200.anime365.components.hasSideRail
 import io.github.m201200.anime365.components.isTabletSize
 import io.github.m201200.anime365.components.sideInsetsPadding
 import io.github.m201200.anime365.core.CatalogFilters
+import io.github.m201200.anime365.core.genreFilters
 import io.github.m201200.anime365.core.seasonFilters
 import io.github.m201200.anime365.downloads.DownloadAllScreen
 import io.github.m201200.anime365.downloads.DownloadsScreen
@@ -81,6 +83,7 @@ import io.github.m201200.anime365.updates.UpdateDialog
 
 private val fadeBack = defaultPopTransitionSpec<NavKey>()
 private const val EPISODE_ENTRY = "episode"
+private const val LARGE_FONT_SCALE = 1.4f
 private val tabHighlight = DpSize(56.dp, 32.dp)
 
 private val Tab.icon: ImageVector
@@ -205,6 +208,7 @@ internal fun TabsRail(
     insets: WindowInsets = WindowInsets(0),
 ) {
     val colors = NavigationRailItemDefaults.colors(indicatorColor = Color.Transparent)
+    val hasLabels = isTabletSize() || LocalDensity.current.fontScale < LARGE_FONT_SCALE
     CompositionLocalProvider(LocalRippleConfiguration provides null) {
         NavigationRail(containerColor = Palette.bar, windowInsets = insets) {
             if (isTabletSize()) {
@@ -218,8 +222,8 @@ internal fun TabsRail(
                 NavigationRailItem(
                     selected = selected == tab,
                     onClick = { onSelect(tab) },
-                    icon = { TabIcon(tab, selected == tab) },
-                    label = { Text(stringResource(tab.title)) },
+                    icon = { TabIcon(tab, selected == tab, railDescription(tab.title, hasLabels)) },
+                    label = railLabel(tab.title, hasLabels),
                     colors = colors,
                 )
             }
@@ -229,7 +233,7 @@ internal fun TabsRail(
                     selected = false,
                     onClick = onUpdate,
                     icon = { Icon(painterResource(R.drawable.update), contentDescription = null) },
-                    label = { Text(stringResource(R.string.update_action)) },
+                    label = railLabel(R.string.update_action, hasLabels),
                     colors = NavigationRailItemDefaults.colors(
                         indicatorColor = Color.Transparent,
                         unselectedIconColor = Palette.accent,
@@ -240,21 +244,31 @@ internal fun TabsRail(
                 NavigationRailItem(
                     selected = false,
                     onClick = onDownloads,
-                    icon = { Icon(painterResource(R.drawable.download), contentDescription = null) },
-                    label = { Text(stringResource(R.string.downloads)) },
+                    icon = {
+                        Icon(painterResource(R.drawable.download), railDescription(R.string.downloads, hasLabels))
+                    },
+                    label = railLabel(R.string.downloads, hasLabels),
                     colors = colors,
                 )
             }
+            val account = if (isSignedIn) R.string.profile else R.string.login_action
             NavigationRailItem(
                 selected = false,
                 onClick = onAccount,
-                icon = { Icon(Icons.Default.Person, contentDescription = null) },
-                label = { Text(stringResource(if (isSignedIn) R.string.profile else R.string.login_action)) },
+                icon = { Icon(Icons.Default.Person, railDescription(account, hasLabels)) },
+                label = railLabel(account, hasLabels),
                 colors = colors,
             )
         }
     }
 }
+
+private fun railLabel(@StringRes text: Int, isShown: Boolean): (@Composable () -> Unit)? =
+    if (isShown) ({ Text(stringResource(text)) }) else null
+
+@Composable
+private fun railDescription(@StringRes text: Int, hasLabel: Boolean): String? =
+    if (hasLabel) null else stringResource(text)
 
 @Composable
 internal fun TabsBar(selected: Tab, onSelect: (Tab) -> Unit) {
@@ -274,13 +288,13 @@ internal fun TabsBar(selected: Tab, onSelect: (Tab) -> Unit) {
 }
 
 @Composable
-private fun TabIcon(tab: Tab, isSelected: Boolean) {
+private fun TabIcon(tab: Tab, isSelected: Boolean, description: String? = null) {
     val progress by animateFloatAsState(if (isSelected) 1f else 0f)
     val color = MaterialTheme.colorScheme.secondaryContainer
     val corner = MaterialTheme.shapes.small.topStart
     Icon(
         tab.icon,
-        contentDescription = null,
+        description,
         Modifier.drawBehind {
             val highlight = Size(tabHighlight.width.toPx() * progress, tabHighlight.height.toPx())
             drawRoundRect(
@@ -326,40 +340,41 @@ private fun TabScreen(
 @Composable
 private fun RouteScreen(route: NavKey, services: AppServices, homeOwner: ViewModelStoreOwner, navigator: Navigator) {
     val openSeries = { id: Int -> navigator.open(SeriesRoute(id)) }
+    val back = { if (navigator.screens.last() == route) navigator.back() }
     when (route) {
-        ProfileRoute -> ProfileScreen(services, navigator::back)
+        ProfileRoute -> ProfileScreen(services, back)
 
-        DownloadsRoute -> DownloadsScreen(services, { navigator.open(EpisodeRoute(it)) }, navigator::back)
+        DownloadsRoute -> DownloadsScreen(services, { navigator.open(EpisodeRoute(it)) }, back)
 
         is DownloadAllRoute -> DownloadAllScreen(
             services = services,
             seriesId = route.seriesId,
             onAdded = { navigator.openInstead(DownloadsRoute) },
-            onBack = navigator::back,
+            onBack = back,
         )
 
         WatchNextRoute ->
-            WatchNextScreen(services, homeOwner, { navigator.open(EpisodeRoute(it)) }, navigator::back)
+            WatchNextScreen(services, homeOwner, { navigator.open(EpisodeRoute(it)) }, back)
 
-        OngoingRoute -> OngoingScreen(services, homeOwner, openSeries, navigator::back)
+        OngoingRoute -> OngoingScreen(services, homeOwner, openSeries, back)
 
         RecentRoute ->
-            RecentScreen(services, homeOwner, { navigator.open(EpisodeRoute(it)) }, navigator::back)
+            RecentScreen(services, homeOwner, { navigator.open(EpisodeRoute(it)) }, back)
 
         is GenreRoute ->
-            CatalogScreen(services, openSeries, CatalogFilters(genres = setOf(route.id)), navigator::back)
+            CatalogScreen(services, openSeries, genreFilters(route.id, route.title), back)
 
         is SeasonRoute ->
-            CatalogScreen(services, openSeries, seasonFilters(route.title) ?: CatalogFilters(), navigator::back)
+            CatalogScreen(services, openSeries, seasonFilters(route.title) ?: CatalogFilters(), back)
 
         is SeriesRoute -> SeriesScreen(
             services = services,
             id = route.id,
             onEpisode = { navigator.open(EpisodeRoute(it)) },
-            onGenre = { navigator.open(GenreRoute(it)) },
+            onGenre = { navigator.open(GenreRoute(it.id, it.title)) },
             onSeason = { navigator.open(SeasonRoute(it)) },
             onDownloadAll = { navigator.open(DownloadAllRoute(route.id)) },
-            onBack = navigator::back,
+            onBack = back,
         )
 
         is EpisodeRoute -> EpisodeScreen(
@@ -368,7 +383,7 @@ private fun RouteScreen(route: NavKey, services: AppServices, homeOwner: ViewMod
             onSeries = { navigator.openInstead(SeriesRoute(it)) },
             onOtherEpisode = { navigator.open(EpisodeRoute(it)) },
             onDownloads = { navigator.open(DownloadsRoute) },
-            onBack = navigator::back,
+            onBack = back,
         )
     }
 }

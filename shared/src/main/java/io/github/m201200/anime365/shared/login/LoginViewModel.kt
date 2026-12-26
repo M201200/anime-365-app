@@ -32,4 +32,8 @@ class LoginViewModel(private val session: Session) : ViewModel() {
             isBusy = false
         }
     }
+
+    fun forgetError() {
+        error = null
+    }
 }

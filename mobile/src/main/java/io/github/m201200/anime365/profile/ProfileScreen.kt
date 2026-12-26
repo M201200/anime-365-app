@@ -40,11 +40,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.Loaded
@@ -56,6 +56,7 @@ import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.TextSkeleton
+import io.github.m201200.anime365.shared.linkOpener
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.profile.ProfileViewModel
 import io.github.m201200.anime365.shared.profile.SITE_PROFILE_URL
@@ -72,7 +73,11 @@ private val contentMaxWidth = 600.dp
 fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
     val model = viewModel { ProfileViewModel(services) }
     val isWifiOnly by services.downloads.isWifiOnly.collectAsStateWithLifecycle()
-    val links = LocalUriHandler.current
+    val openLink = linkOpener()
+    LifecycleResumeEffect(model) {
+        model.onShown()
+        onPauseOrDispose {}
+    }
 
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         TopAppBar(
@@ -97,7 +102,7 @@ fun ProfileScreen(services: AppServices, onBack: () -> Unit) {
             isWifiOnly = isWifiOnly,
             onWifiOnly = services.downloads::setWifiOnly,
             onRetry = model.user::refresh,
-            onLink = links::openUri,
+            onLink = openLink,
             onLogout = model::logout,
         )
     }

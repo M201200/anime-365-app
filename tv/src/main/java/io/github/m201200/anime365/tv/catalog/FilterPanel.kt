@@ -55,7 +55,6 @@ import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.genres
 import io.github.m201200.anime365.core.catalogYears
 import io.github.m201200.anime365.shared.R
-import io.github.m201200.anime365.shared.catalog.genreTitle
 import io.github.m201200.anime365.shared.catalog.ratingNumber
 import io.github.m201200.anime365.shared.genreIcon
 import io.github.m201200.anime365.shared.statusText
@@ -175,8 +174,8 @@ private fun ColumnScope.AllFilters(
 private fun chosenText(page: FilterPage, filters: CatalogFilters): String {
     val chosen = when (page) {
         FilterPage.GENRES ->
-            filters.genres.map(::genreTitle) +
-                filters.excludedGenres.map { stringResource(R.string.filter_excluded, genreTitle(it)) }
+            filters.genres.map { it.title } +
+                filters.excludedGenres.map { stringResource(R.string.filter_excluded, it.title) }
 
         FilterPage.TYPES ->
             filters.types.map { stringResource(typeText(it)) } +
@@ -215,18 +214,19 @@ private fun ColumnScope.FilterPageContent(
         onClose()
     }
     val years = remember { listOf(null) + catalogYears().reversed() }
+    val shownGenres = remember { (genres + filters.genres + filters.excludedGenres).distinct() }
     when (page) {
         FilterPage.GENRES -> OptionList(
-            genres,
+            shownGenres,
             focus,
-            isChosen = { it.id in filters.genres || it.id in filters.excludedGenres },
+            isChosen = { it in filters.genres || it in filters.excludedGenres },
         ) { genre, modifier ->
             ExcludableRow(
                 title = genre.title,
-                isIncluded = genre.id in filters.genres,
-                isExcluded = genre.id in filters.excludedGenres,
-                onInclude = { onChange(filters.includeGenre(genre.id)) },
-                onExclude = { onChange(filters.excludeGenre(genre.id)) },
+                isIncluded = genre in filters.genres,
+                isExcluded = genre in filters.excludedGenres,
+                onInclude = { onChange(filters.includeGenre(genre)) },
+                onExclude = { onChange(filters.excludeGenre(genre)) },
                 modifier = modifier,
                 icon = genreIcon(genre.id),
             )
@@ -357,7 +357,7 @@ private fun ExcludableRow(
             Modifier.weight(1f),
             color = if (hasFocus) colors.onSurface else colors.onSurfaceVariant,
             style = MaterialTheme.typography.titleSmall,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         MarkButton(

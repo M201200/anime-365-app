@@ -21,7 +21,6 @@ import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.tv.MainActivity
-import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -64,9 +63,8 @@ class LauncherRows(private val services: AppServices) {
         withContext(Dispatchers.IO) {
             try {
                 action()
-            } catch (_: SecurityException) {
-            } catch (_: IllegalArgumentException) {
-            } catch (_: IOException) {
+            } catch (_: Exception) {
+                return@withContext
             }
         }
     }

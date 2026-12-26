@@ -21,7 +21,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -30,6 +34,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.m201200.anime365.components.LocalPosterAttempt
 import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.components.hasSideRail
@@ -62,6 +67,7 @@ fun HomeScreen(
     val model = viewModel(homeOwner) { HomeViewModel(services) }
     val isGuest = !services.session.isSignedIn
     val downloads by services.downloads.episodes.collectAsStateWithLifecycle()
+    var posterAttempt by remember { mutableIntStateOf(0) }
 
     LifecycleResumeEffect(Unit) {
         model.onShown()
@@ -70,28 +76,33 @@ fun HomeScreen(
 
     PullToRefreshBox(
         isRefreshing = model.recent.isRefreshing && model.recent.value != null,
-        onRefresh = model::refresh,
+        onRefresh = {
+            posterAttempt++
+            model.refresh()
+        },
     ) {
-        HomeContent(
-            isGuest = isGuest,
-            watchNext = model.watchNext?.state,
-            ongoing = model.ongoing.state,
-            recent = model.recent.state,
-            collapsed = model.collapsed,
-            onToggle = model::toggle,
-            shownAsCards = model.shownAsCards,
-            onToggleView = model::toggleView,
-            onRetry = model::refresh,
-            onAccount = if (isGuest) onLogin else onProfile,
-            onUpdate = services.updates.takeIf { it.available != null }?.let { it::open },
-            onDownloads = onDownloads.takeUnless { isGuest },
-            hasDownloads = downloads.orEmpty().any { it.download.status == DownloadStatus.DONE },
-            onSeries = onSeries,
-            onEpisode = onEpisode,
-            onAllWatchNext = onAllWatchNext,
-            onAllOngoing = onAllOngoing,
-            onAllRecent = onAllRecent,
-        )
+        CompositionLocalProvider(LocalPosterAttempt provides posterAttempt) {
+            HomeContent(
+                isGuest = isGuest,
+                watchNext = model.watchNext?.state,
+                ongoing = model.ongoing.state,
+                recent = model.recent.state,
+                collapsed = model.collapsed,
+                onToggle = model::toggle,
+                shownAsCards = model.shownAsCards,
+                onToggleView = model::toggleView,
+                onRetry = model::refresh,
+                onAccount = if (isGuest) onLogin else onProfile,
+                onUpdate = services.updates.takeIf { it.available != null }?.let { it::open },
+                onDownloads = onDownloads.takeUnless { isGuest },
+                hasDownloads = downloads.orEmpty().any { it.download.status == DownloadStatus.DONE },
+                onSeries = onSeries,
+                onEpisode = onEpisode,
+                onAllWatchNext = onAllWatchNext,
+                onAllOngoing = onAllOngoing,
+                onAllRecent = onAllRecent,
+            )
+        }
     }
 }
 

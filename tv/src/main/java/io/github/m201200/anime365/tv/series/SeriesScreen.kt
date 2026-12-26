@@ -58,6 +58,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import io.github.m201200.anime365.core.api.Genre
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.seasonFilters
@@ -97,7 +98,7 @@ fun SeriesScreen(
     services: AppServices,
     id: Int,
     onEpisode: (Int) -> Unit,
-    onGenre: (Int) -> Unit,
+    onGenre: (Genre) -> Unit,
     onSeason: (String) -> Unit,
 ) {
     val model = viewModel { SeriesViewModel(services, id) }
@@ -164,7 +165,7 @@ internal fun SeriesContent(
     entry: ListEntry?,
     hasActions: Boolean,
     onEpisode: (Int) -> Unit,
-    onGenre: (Int) -> Unit,
+    onGenre: (Genre) -> Unit,
     onSeason: (String) -> Unit,
     listCard: @Composable () -> Unit,
     actions: @Composable () -> Unit,
@@ -327,7 +328,7 @@ private fun SeriesTitle(series: Series) {
 @Composable
 private fun SeriesTags(
     series: Series,
-    onGenre: (Int) -> Unit,
+    onGenre: (Genre) -> Unit,
     onSeason: (String) -> Unit,
     lastTagFocus: FocusRequester,
     onFocus: () -> Unit,
@@ -357,7 +358,7 @@ private fun SeriesTags(
             Tag(
                 icon = painterResource(genreIcon(genre.id)),
                 title = genre.title,
-                onClick = { onGenre(genre.id) },
+                onClick = { onGenre(genre) },
                 modifier = tag(genresStart + index),
             )
         }

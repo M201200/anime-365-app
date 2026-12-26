@@ -13,6 +13,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Call
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -91,8 +92,10 @@ internal class FileTransfer {
         if (total > 0 && saved != total) throw IOException("The video ended early")
     }
 
-    private fun request(url: String) =
-        Request.Builder().url(url).header("User-Agent", USER_AGENT).header("Accept-Encoding", "identity")
+    private fun request(url: String): Request.Builder {
+        val address = url.toHttpUrlOrNull() ?: throw IOException("Wrong address")
+        return Request.Builder().url(address).header("User-Agent", USER_AGENT).header("Accept-Encoding", "identity")
+    }
 
     private fun writing(write: () -> Unit) = try {
         write()

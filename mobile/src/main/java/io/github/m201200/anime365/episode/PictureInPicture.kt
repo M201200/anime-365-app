@@ -32,11 +32,14 @@ import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.episode.EpisodePlayer
 import io.github.m201200.anime365.shared.episode.PlayerState
 import io.github.m201200.anime365.shared.episode.videoBounds
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 private const val CONTROL_ACTION = "io.github.m201200.anime365.PLAYER_CONTROL"
 private const val SEEK_EXTRA = "seek_ms"
 private val narrowestWindow = Rational(100, 239)
 private val widestWindow = Rational(239, 100)
+private val paramsSettleTime = 100.milliseconds
 
 @Composable
 internal fun isInPictureInPicture(): Boolean {
@@ -57,13 +60,15 @@ internal fun rememberPictureInPicture(player: EpisodePlayer, playerBounds: Rect)
     val isPlaying = player.isPlaying
     val hasVideo = player.state is PlayerState.Ready && !player.hasEnded
     val ratio = player.aspectRatio.coerceIn(narrowestWindow, widestWindow)
-    val params = remember(activity, isPlaying, hasVideo, ratio, playerBounds) {
+    val currentParams by rememberUpdatedState {
         windowParams(activity, isPlaying, hasVideo, ratio, playerBounds)
     }
-    val currentParams by rememberUpdatedState(params)
     val currentHasVideo by rememberUpdatedState(hasVideo)
 
-    LaunchedEffect(activity, params) { activity.setPictureInPictureParams(params) }
+    LaunchedEffect(activity, isPlaying, hasVideo, ratio, playerBounds) {
+        delay(paramsSettleTime)
+        activity.setPictureInPictureParams(currentParams())
+    }
     DisposableEffect(activity, player) {
         val controlReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -91,7 +96,7 @@ internal fun rememberPictureInPicture(player: EpisodePlayer, playerBounds: Rect)
         }
     } else {
         DisposableEffect(activity, player) {
-            val onLeave = Runnable { if (currentHasVideo) activity.enterPictureInPictureMode(currentParams) }
+            val onLeave = Runnable { if (currentHasVideo) activity.enterPictureInPictureMode(currentParams()) }
             activity.addOnUserLeaveHintListener(onLeave)
             onDispose { activity.removeOnUserLeaveHintListener(onLeave) }
         }

@@ -58,8 +58,8 @@ internal val sampleSeries = (1..6).map {
 }
 
 internal val sampleFilters = CatalogFilters(
-    genres = setOf(8),
-    excludedGenres = setOf(35),
+    genres = setOf(Genre(8, "Драма")),
+    excludedGenres = setOf(Genre(35, "Гарем")),
     types = setOf(SeriesType.TV),
     excludedTypes = setOf(SeriesType.MUSIC),
     seasons = setOf(Season.AUTUMN),

@@ -1,6 +1,9 @@
 package io.github.m201200.anime365.shared
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import io.github.m201200.anime365.core.auth.Account
 import io.github.m201200.anime365.core.auth.UNKNOWN_USER_ID
@@ -8,6 +11,7 @@ import io.github.m201200.anime365.core.updates.AppUpdate
 
 private const val COLLAPSED_HOME_SECTIONS = "collapsed_home_sections"
 private const val SHOWN_AS_CARDS = "shown_as_cards_"
+private const val CATALOG_VIEW = "catalog"
 private const val USER = "user_"
 private const val LAST_TRANSLATION_TYPE = "last_translation_type"
 private const val TRANSLATION_TYPE = "translation_type_"
@@ -35,6 +39,9 @@ class Settings(context: Context, private val account: Account) {
     var collapsedHomeSections: Set<String>
         get() = storage.getStringSet(COLLAPSED_HOME_SECTIONS, null).orEmpty().toSet()
         set(value) = storage.edit { putStringSet(COLLAPSED_HOME_SECTIONS, value) }
+
+    var isCatalogShownAsCards by mutableStateOf(isShownAsCards(CATALOG_VIEW, default = true))
+        private set
 
     var lastTranslationType: String?
         get() = userChoice(LAST_TRANSLATION_TYPE)
@@ -94,6 +101,11 @@ class Settings(context: Context, private val account: Account) {
     fun isShownAsCards(view: String, default: Boolean): Boolean = storage.getBoolean(SHOWN_AS_CARDS + view, default)
 
     fun setShownAsCards(view: String, value: Boolean) = storage.edit { putBoolean(SHOWN_AS_CARDS + view, value) }
+
+    fun toggleCatalogView() {
+        isCatalogShownAsCards = !isCatalogShownAsCards
+        setShownAsCards(CATALOG_VIEW, isCatalogShownAsCards)
+    }
 
     fun translationType(seriesId: Int): String? = userChoice("$TRANSLATION_TYPE$seriesId")
 

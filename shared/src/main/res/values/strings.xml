@@ -39,6 +39,7 @@
     <string name="profile_subscribe">Оформить</string>
     <string name="profile_screenshots">Папка для снимков</string>
     <string name="profile_folder_reset">Вернуть стандартную</string>
+    <string name="profile_folder_failed">Не удалось выбрать папку</string>
     <string name="profile_downloads">Папка для загрузок</string>
     <string name="profile_downloads_default">Память приложения</string>
     <string name="profile_downloads_wifi">Скачивать только по Wi-Fi</string>

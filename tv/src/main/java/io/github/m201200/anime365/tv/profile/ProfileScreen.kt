@@ -37,6 +37,7 @@ import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.TextSkeleton
+import io.github.m201200.anime365.shared.linkOpener
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.profile.ProfileViewModel
 import io.github.m201200.anime365.shared.profile.SITE_PROFILE_URL
@@ -48,7 +49,6 @@ import io.github.m201200.anime365.shared.updates.versionDetails
 import io.github.m201200.anime365.tv.components.ConfirmDialog
 import io.github.m201200.anime365.tv.components.Loaded
 import io.github.m201200.anime365.tv.components.contentStart
-import io.github.m201200.anime365.tv.components.linkOpener
 import io.github.m201200.anime365.tv.components.screenEdge
 import io.github.m201200.anime365.tv.dimming.DimmingPanel
 import io.github.m201200.anime365.tv.dimming.dimmingText

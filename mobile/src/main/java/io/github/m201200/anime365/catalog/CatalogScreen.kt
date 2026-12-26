@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -28,9 +29,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -38,6 +41,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.m201200.anime365.components.BorderButton
 import io.github.m201200.anime365.components.PagerStatus
@@ -66,7 +70,7 @@ fun CatalogScreen(
     initialFilters: CatalogFilters = CatalogFilters(),
     onBack: (() -> Unit)? = null,
 ) {
-    val model = viewModel { CatalogViewModel(services, initialFilters) }
+    val model = viewModel { CatalogViewModel(services, initialFilters, createSavedStateHandle()) }
     var isFilterSheetOpen by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
@@ -82,14 +86,16 @@ fun CatalogScreen(
                 onBack = onBack,
             )
         }
-        SeriesGrid(model.series, model.isShownAsCards, model.pages.isLoading, onSeries) {
-            LaunchedEffect(model.pages.items.size, model.pages.isLoading) { model.loadMore() }
-            if (model.isPaused) {
-                BorderButton(model::searchFurther, Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.search_further))
+        key(model.query.trim(), model.filters) {
+            SeriesGrid(model.series, model.isShownAsCards, model.pages.isLoading, onSeries) {
+                LaunchedEffect(model.pages.items.size, model.pages.isLoading) { model.loadMore() }
+                if (model.isPaused) {
+                    BorderButton(model::searchFurther, Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.search_further))
+                    }
+                } else {
+                    PagerStatus(model.pages, model.series.isEmpty(), stringResource(R.string.nothing_found))
                 }
-            } else {
-                PagerStatus(model.pages, model.series.isEmpty(), stringResource(R.string.nothing_found))
             }
         }
     }
@@ -177,9 +183,15 @@ internal fun SeriesGrid(
         else -> 104.dp
     }
     val pulse = if (isLoading) rememberPulse() else null
+    val grid = rememberLazyGridState()
+    val focus = LocalFocusManager.current
+    LaunchedEffect(grid) {
+        snapshotFlow { grid.isScrollInProgress }.collect { if (it) focus.clearFocus() }
+    }
     LazyVerticalGrid(
         GridCells.Adaptive(minCardWidth),
         Modifier.fillMaxSize(),
+        state = grid,
         contentPadding = PaddingValues(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -90,6 +90,17 @@ fun DownloadsScreen(services: AppServices, onEpisode: (Int) -> Unit, onBack: () 
     val isWifiOnly by downloads.isWifiOnly.collectAsStateWithLifecycle()
     val canUseNetwork by downloads.canUseNetwork.collectAsStateWithLifecycle(true)
 
+    val actions = remember(downloads, onEpisode) {
+        DownloadActions(
+            onOpen = onEpisode,
+            onPause = downloads::pause,
+            onPauseAll = downloads::pauseAll,
+            onResume = downloads::resume,
+            onResumeAll = downloads::resumeAll,
+            onRemove = downloads::remove,
+        )
+    }
+
     LifecycleResumeEffect(Unit) {
         downloads.refresh()
         onPauseOrDispose {}
@@ -99,14 +110,7 @@ fun DownloadsScreen(services: AppServices, onEpisode: (Int) -> Unit, onBack: () 
         episodes = episodes,
         active = active,
         waiting = waitingText(isWifiOnly).takeUnless { canUseNetwork },
-        actions = DownloadActions(
-            onOpen = onEpisode,
-            onPause = downloads::pause,
-            onPauseAll = downloads::pauseAll,
-            onResume = downloads::resume,
-            onResumeAll = downloads::resumeAll,
-            onRemove = downloads::remove,
-        ),
+        actions = actions,
         onBack = onBack,
     )
 }

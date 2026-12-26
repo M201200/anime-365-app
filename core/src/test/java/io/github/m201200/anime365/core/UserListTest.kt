@@ -32,14 +32,36 @@ class UserListTest {
         assertEquals(ListStatus.WATCHING, item.status)
     }
 
+    private fun replyWatchNext(ids: Iterable<Int>) = test.reply(
+        ids.joinToString(",", """{"data":[""", "]}") { """{"episode":{"id":$it},"series":{"id":1}}""" },
+    )
+
     @Test
     fun watchNextLoadsEveryPage() = runBlocking {
-        val item = """{"episode":{"id":1},"series":{"id":1}}"""
-        test.reply("""{"data":[${List(100) { item }.joinToString(",")}]}""")
-        test.reply("""{"data":[$item]}""")
-        assertEquals(101, userList.watchNext().size)
+        replyWatchNext(1..100)
+        replyWatchNext(100..101)
+        assertEquals((1..101).toList(), userList.watchNext().map { it.episode.id })
         assertEquals("0", test.request().url.queryParameter("offset"))
         assertEquals("100", test.request().url.queryParameter("offset"))
+    }
+
+    @Test
+    fun repeatedPagesStopLoading() = runBlocking {
+        repeat(2) { replyWatchNext(1..100) }
+        assertEquals((1..100).toList(), userList.watchNext().map { it.episode.id })
+        assertEquals(2, test.server.requestCount)
+        repeat(2) { replyEntries(1..100) }
+        assertEquals((1..100).toList(), userList.entries().map { it.seriesId })
+        assertEquals(4, test.server.requestCount)
+    }
+
+    @Test
+    fun pageWithOneNewEntryKeepsLoading() = runBlocking {
+        replyEntries(1..100)
+        replyEntries((1..99) + 101)
+        replyEntries(emptyList())
+        assertEquals((1..101).toList(), userList.entries().map { it.seriesId })
+        assertEquals(3, test.server.requestCount)
     }
 
     @Test

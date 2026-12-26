@@ -29,15 +29,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.m201200.anime365.components.BorderButton
+import io.github.m201200.anime365.core.api.Genre
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.seasonFilters
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.genreIcon
+import io.github.m201200.anime365.shared.linkOpener
 import io.github.m201200.anime365.shared.otherTitles
 import io.github.m201200.anime365.shared.pageUrl
 import io.github.m201200.anime365.shared.webLinks
@@ -45,7 +46,7 @@ import io.github.m201200.anime365.shared.webLinks
 @Composable
 internal fun SeriesTags(
     series: Series,
-    onGenre: (Int) -> Unit,
+    onGenre: (Genre) -> Unit,
     onSeason: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -61,7 +62,7 @@ internal fun SeriesTags(
         }
         series.genres.forEach { genre ->
             AssistChip(
-                onClick = { onGenre(genre.id) },
+                onClick = { onGenre(genre) },
                 label = { Text(genre.title) },
                 leadingIcon = {
                     Icon(
@@ -77,7 +78,7 @@ internal fun SeriesTags(
 
 @Composable
 internal fun SeriesReferences(series: Series, isCollapsible: Boolean, modifier: Modifier = Modifier) {
-    val browser = LocalUriHandler.current
+    val openLink = linkOpener()
     val pageUrl = series.pageUrl
     Column(modifier.padding(start = 8.dp, end = 8.dp, top = 16.dp), Arrangement.spacedBy(16.dp)) {
         if (series.otherTitles.isNotEmpty()) {
@@ -93,14 +94,14 @@ internal fun SeriesReferences(series: Series, isCollapsible: Boolean, modifier: 
             ReferenceBlock(R.string.series_links, isCollapsible) {
                 Column {
                     if (pageUrl != null) {
-                        BorderButton({ browser.openUri(pageUrl) }, Modifier.fillMaxWidth()) {
+                        BorderButton({ openLink(pageUrl) }, Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.series_open_site))
                         }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         series.webLinks.forEach { link ->
                             AssistChip(
-                                onClick = { browser.openUri(link.url) },
+                                onClick = { openLink(link.url) },
                                 label = { Text(link.title) },
                                 colors = AssistChipDefaults.assistChipColors(
                                     labelColor = MaterialTheme.colorScheme.tertiary,

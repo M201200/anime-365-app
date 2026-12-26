@@ -38,6 +38,7 @@ import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.displayTitle
+import io.github.m201200.anime365.shared.linkOpener
 import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.otherTitles
 import io.github.m201200.anime365.shared.pageUrl
@@ -46,7 +47,6 @@ import io.github.m201200.anime365.tv.components.PanelRow
 import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.SidePanel
 import io.github.m201200.anime365.tv.components.ghostButtonColors
-import io.github.m201200.anime365.tv.components.linkOpener
 
 private const val TITLES_LINES = 8
 internal val referenceInset = 12.dp

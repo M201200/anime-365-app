@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +63,7 @@ private enum class Typing { NONE, EMAIL, PASSWORD }
 fun LoginScreen(session: Session, onGuest: () -> Unit) {
     val model = viewModel { LoginViewModel(session) }
     val browserLogin = browserLoginModel(session)
+    DisposableEffect(model) { onDispose(model::forgetError) }
     if (browserLogin.state == BrowserLoginState.SigningIn) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Spinner() }
         return

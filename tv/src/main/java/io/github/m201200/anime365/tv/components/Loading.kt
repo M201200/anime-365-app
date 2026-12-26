@@ -72,11 +72,11 @@ fun <T> Loaded(
 ) {
     val memory = remember { FocusMemory() }
     val focus = remember { FocusRequester() }
-    val hadFocus = remember(state::class) { memory.hasFocus }
-    LaunchedEffect(state::class) {
+    val hadFocus = remember(state) { memory.hasFocus }
+    LaunchedEffect(state) {
         if (hadFocus) {
             withFrameNanos {}
-            focus.requestFocus()
+            if (!memory.hasFocus) focus.requestFocus()
         }
     }
     Box(modifier.onFocusChanged { memory.hasFocus = it.hasFocus }.focusRequester(focus).focusGroup()) {

@@ -69,11 +69,15 @@ class Catalog(private val api: AnimeApi, private val account: Account) {
     suspend fun video(translationId: Int): Video {
         val token = account.token()
         val embed = apiCall { api.embed(translationId, token) }
-        return Video(
-            qualities = embed.stream.filter { it.urls.isNotEmpty() }.sortedByDescending { it.height },
-            assUrl = embed.subtitlesUrl?.let(::siteUrl),
-            vttUrl = embed.subtitlesVttUrl?.let(::siteUrl),
-        )
+        return apiCall {
+            ApiResponse(
+                Video(
+                    qualities = embed.stream.filter { it.urls.isNotEmpty() }.sortedByDescending { it.height },
+                    assUrl = embed.subtitlesUrl?.let(::siteUrl),
+                    vttUrl = embed.subtitlesVttUrl?.let(::siteUrl),
+                ),
+            )
+        }
     }
 
     suspend fun subtitles(url: String, folder: File, name: String): File = withContext(Dispatchers.IO) {
@@ -84,9 +88,13 @@ class Catalog(private val api: AnimeApi, private val account: Account) {
         apiCall {
             api.file(url).use { body ->
                 folder.mkdirs()
-                val unfinished = File(folder, "$name.part")
-                unfinished.outputStream().use { body.byteStream().copyTo(it) }
-                unfinished.renameTo(target)
+                val unfinished = File.createTempFile(name, ".part", folder)
+                try {
+                    unfinished.outputStream().use { body.byteStream().copyTo(it) }
+                    unfinished.renameTo(target)
+                } finally {
+                    unfinished.delete()
+                }
             }
             ApiResponse(target)
         }

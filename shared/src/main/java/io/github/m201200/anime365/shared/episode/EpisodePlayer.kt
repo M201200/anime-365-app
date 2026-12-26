@@ -93,6 +93,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
     private var startsFromSaved = false
     private var playsWhenReady = false
     private var playsSaved = false
+    private var hasRestarted = false
     private var listedId = 0
     private var loading: Job? = null
     private var listing: Job? = null
@@ -228,6 +229,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         prefersSaved = savedHeights.isEmpty() || isSaved
         if (isSaved) chosenSavedHeight = newHeight else services.settings.videoHeight = newHeight
         if (current == null) {
+            address = 0
             if (!isSaved) height = newHeight
             if (state == PlayerState.Loading && savedHeights.isNotEmpty()) load()
             return
@@ -325,6 +327,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         loading?.cancel()
         state = PlayerState.Loading
         address = 0
+        hasRestarted = false
         heightsError = null
         loading = scope.launch {
             try {
@@ -539,6 +542,11 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         when {
             isSourceProblem && address < quality?.urls.orEmpty().lastIndex -> {
                 address++
+                start()
+            }
+
+            !isSourceProblem && !hasRestarted -> {
+                hasRestarted = true
                 start()
             }
 

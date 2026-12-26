@@ -14,43 +14,9 @@ Download the APK from the [latest release](https://github.com/M201200/anime-365-
 
 Android asks to allow installing apps from this source, and Play Protect may offer to scan the app, also when it updates; "Install without scanning" is under "More details". The app finds new versions itself and offers them with a green arrow button.
 
-## Requirements for building
+## Development
 
-- Android Studio with JDK 25 (the version it bundles works)
-- Android SDK Platform 37.1
-- A phone, tablet, TV or emulator with Android 8.0 or newer
-- An Anime 365 account; watching video needs a subscription
-
-## Build and run
-
-Open the folder in Android Studio, choose the `mobile` or `tv` configuration and press Run. From a terminal:
-
-```
-./gradlew assembleDebug
-```
-
-The APKs appear in `mobile/build/outputs/apk/debug/` and `tv/build/outputs/apk/debug/`. Debug builds are installed beside the released app and do not update themselves.
-
-## Before you push
-
-```
-./gradlew spotlessApply
-./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug
-```
-
-The first command formats the code. The second runs the same checks as GitHub Actions.
-
-### Tests against the live site
-
-`LiveSiteTest` is skipped unless the `ANIME365_TOKEN` environment variable holds an access token. One of its tests adds an anime to that account's list and removes it again.
-
-Keep tokens out of the code. `local.properties` is ignored by Git and is a safe place for one.
-
-## Documentation
-
-- [Architecture](docs/architecture.md): where things are and how to add a screen
-- [Releasing](docs/releasing.md): how to publish a version and what the signing key needs
-- [Design](docs/v1-design.md): scope, API notes and decisions
+How to build the apps, how they work and how to publish a version is in the [developer documentation](docs/README.md).
 
 ## Licence
 
