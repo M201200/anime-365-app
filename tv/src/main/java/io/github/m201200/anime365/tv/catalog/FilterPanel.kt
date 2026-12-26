@@ -405,7 +405,7 @@ private fun MarkButton(
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         border = ClickableSurfaceDefaults.border(
-            focusedBorder = Border(BorderStroke(focusBorderWidth, colors.onSurface), shape = shape),
+            focusedBorder = Border(BorderStroke(focusBorderWidth, colors.onSurface), -focusBorderWidth / 2, shape),
         ),
     ) { Icon(icon, description, Modifier.align(Alignment.Center).size(20.dp)) }
 }

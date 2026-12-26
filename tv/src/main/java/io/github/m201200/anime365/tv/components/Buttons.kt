@@ -14,6 +14,7 @@ import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonColors
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.MaterialTheme
+import io.github.m201200.anime365.shared.Palette
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 private const val FOCUSED_BUTTON_SCALE = 1.04f
@@ -39,14 +40,36 @@ fun MainButton(
     colors = ButtonDefaults.colors(
         containerColor = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        focusedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        focusedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        pressedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        pressedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ),
+    focusBorderColor = MaterialTheme.colorScheme.onSurface,
     content = content,
+)
+
+@Composable
+fun plainButtonColors(
+    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+): ButtonColors = ButtonDefaults.colors(
+    containerColor = containerColor,
+    contentColor = contentColor,
+    focusedContainerColor = Palette.focused,
+    focusedContentColor = contentColor,
+    pressedContainerColor = Palette.focused,
+    pressedContentColor = contentColor,
 )
 
 @Composable
 fun ghostButtonColors(contentColor: Color = MaterialTheme.colorScheme.onSurface): ButtonColors = ButtonDefaults.colors(
     containerColor = Color.Transparent,
     contentColor = contentColor,
+    focusedContainerColor = Palette.focused,
+    focusedContentColor = contentColor,
+    pressedContainerColor = Palette.focused,
+    pressedContentColor = contentColor,
     disabledContainerColor = Color.Transparent,
 )
 
@@ -55,8 +78,9 @@ fun PlainButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: ButtonColors = ButtonDefaults.colors(),
+    colors: ButtonColors = plainButtonColors(),
     border: BorderStroke? = null,
+    focusBorderColor: Color = MaterialTheme.colorScheme.primary,
     focusedScale: Float = FOCUSED_BUTTON_SCALE,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
@@ -72,7 +96,7 @@ fun PlainButton(
         colors = colors,
         border = ButtonDefaults.border(
             border = if (border == null) Border.None else Border(border, shape = shape),
-            focusedBorder = Border.None,
+            focusedBorder = Border(BorderStroke(focusBorderWidth, focusBorderColor), shape = shape),
             focusedDisabledBorder = disabledFocus,
         ),
         contentPadding = contentPadding,

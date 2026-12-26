@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.tv.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.tv.material3.Border
 import androidx.tv.material3.DenseListItem
 import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItemDefaults
@@ -75,6 +77,8 @@ fun PanelRow(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.small
     DenseListItem(
         selected = false,
         onClick = onClick,
@@ -84,8 +88,17 @@ fun PanelRow(
         supportingContent = details?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         leadingContent = leading?.let { { it() } },
         trailingContent = trailing,
-        shape = ListItemDefaults.shape(MaterialTheme.shapes.small),
+        shape = ListItemDefaults.shape(shape),
+        colors = ListItemDefaults.colors(
+            focusedContainerColor = Palette.focused,
+            focusedContentColor = scheme.onSurface,
+            pressedContainerColor = Palette.focused,
+            pressedContentColor = scheme.onSurface,
+        ),
         scale = ListItemDefaults.scale(focusedScale = 1f),
+        border = ListItemDefaults.border(
+            focusedBorder = Border(BorderStroke(focusBorderWidth, scheme.primary), -focusBorderWidth / 2, shape),
+        ),
     )
 }
 

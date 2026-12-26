@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -62,6 +61,7 @@ import io.github.m201200.anime365.shared.speedText
 import io.github.m201200.anime365.shared.translationTypeText
 import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.ghostButtonColors
+import io.github.m201200.anime365.tv.components.plainButtonColors
 
 private val buttonHeight = 40.dp
 private val buttonPadding = 12.dp
@@ -265,10 +265,7 @@ private fun PlayButton(isPlaying: Boolean, onClick: () -> Unit, modifier: Modifi
     PlainButton(
         onClick = onClick,
         modifier = modifier.size(playButtonSize),
-        colors = ButtonDefaults.colors(
-            containerColor = Color.White.copy(alpha = 0.15f),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
+        colors = plainButtonColors(containerColor = Color.White.copy(alpha = 0.15f)),
         contentPadding = PaddingValues(),
     ) {
         Icon(

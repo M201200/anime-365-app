@@ -17,7 +17,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -32,7 +31,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
-import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.tv.components.Loaded
@@ -72,18 +70,13 @@ fun <T> HomeRow(
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Box(Modifier.height(headerHeight), contentAlignment = Alignment.CenterStart) {
             if (hasCards) {
-                var isFocused by remember { mutableStateOf(false) }
-                val scheme = MaterialTheme.colorScheme
                 PlainButton(
                     onOpenList,
                     Modifier
                         .padding(start = contentStart / 2)
                         .height(buttonHeight)
                         .focusRequester(focus.button)
-                        .onFocusChanged {
-                            isFocused = it.isFocused
-                            if (it.isFocused) onFocus(true)
-                        }
+                        .onFocusChanged { if (it.isFocused) onFocus(true) }
                         .focusProperties {
                             up = focusAbove?.cards ?: FocusRequester.Default
                             down = focus.cards
@@ -92,16 +85,12 @@ fun <T> HomeRow(
                     focusedScale = 1f,
                     contentPadding = PaddingValues(start = contentStart / 2, end = 4.dp),
                 ) {
-                    SectionTitle(
-                        painterResource(icon),
-                        stringResource(title),
-                        iconColor = if (isFocused) scheme.primaryContainer else scheme.primary,
-                    )
+                    SectionTitle(painterResource(icon), stringResource(title))
                     Icon(
                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
                         Modifier.padding(start = 4.dp).size(24.dp),
-                        tint = if (isFocused) LocalContentColor.current else scheme.onSurfaceVariant,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             } else {

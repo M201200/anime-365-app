@@ -17,6 +17,7 @@ object Palette {
     val card = Color(0xFF161A17)
     val raised = Color(0xFF212622)
     val highest = Color(0xFF2C322D)
+    val focused = Color(0xFF3F4A41)
     val text = Color(0xFFE4E8E4)
     val secondaryText = Color(0xFFA5AEA6)
     val outline = Color(0xFF7D877F)

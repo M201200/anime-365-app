@@ -2,6 +2,7 @@ package io.github.m201200.anime365.tv.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -50,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -58,6 +60,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R as SharedR
+import io.github.m201200.anime365.tv.components.focusBorderWidth
 import io.github.m201200.anime365.tv.components.icon
 import io.github.m201200.anime365.tv.components.screenEdge
 
@@ -240,19 +243,26 @@ private fun NavigationDrawerScope.MenuItem(
     modifier: Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.small
+    val isFilled = containerColor != Color.Transparent
+    val focusedColor = if (isFilled) containerColor else Palette.focused
+    val focusBorder = BorderStroke(focusBorderWidth, if (isFilled) colors.onSurface else colors.primary)
     Surface(
         onClick = onClick,
         modifier = modifier.semantics { selected = isSelected },
-        shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.small),
+        shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = containerColor,
             contentColor = contentColor,
-            focusedContainerColor = colors.inverseSurface,
-            focusedContentColor = colors.inverseOnSurface,
-            pressedContainerColor = colors.inverseSurface,
-            pressedContentColor = colors.inverseOnSurface,
+            focusedContainerColor = focusedColor,
+            focusedContentColor = colors.onSurface,
+            pressedContainerColor = focusedColor,
+            pressedContentColor = colors.onSurface,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        border = ClickableSurfaceDefaults.border(
+            focusedBorder = Border(focusBorder, inset = -focusBorderWidth / 2, shape = shape),
+        ),
     ) {
         Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(closedItemWidth), contentAlignment = Alignment.Center) {

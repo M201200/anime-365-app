@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.tv.series
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
@@ -31,6 +33,7 @@ import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.tv.components.Message
+import io.github.m201200.anime365.tv.components.focusBorderWidth
 
 private const val EPISODE_TITLE_ALPHA = 0.75f
 internal const val EPISODE_COLUMNS = 3
@@ -96,15 +99,24 @@ internal fun EpisodePanel(isStart: Boolean = false, isEnd: Boolean = false, cont
 
 @Composable
 private fun EpisodeCard(episode: Episode, isWatched: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.small
     Surface(
         onClick = onClick,
         modifier = modifier.height(episodeHeight),
-        shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.small),
+        shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            containerColor = scheme.surfaceVariant,
+            contentColor = scheme.onSurface,
+            focusedContainerColor = Palette.focused,
+            focusedContentColor = scheme.onSurface,
+            pressedContainerColor = Palette.focused,
+            pressedContentColor = scheme.onSurface,
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
+        border = ClickableSurfaceDefaults.border(
+            focusedBorder = Border(BorderStroke(focusBorderWidth, scheme.primary), shape = shape),
+        ),
     ) {
         Row(
             Modifier.fillMaxSize().padding(horizontal = 12.dp),
