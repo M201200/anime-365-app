@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ButtonDefaults
@@ -49,10 +51,14 @@ import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.authors
+import io.github.m201200.anime365.shared.clockText
 import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.episode.EpisodePlayer
+import io.github.m201200.anime365.shared.episode.OPENING_SKIP_MS
+import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.playbackTime
+import io.github.m201200.anime365.shared.speedText
 import io.github.m201200.anime365.shared.translationTypeText
 import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.ghostButtonColors
@@ -62,12 +68,16 @@ private val buttonPadding = 12.dp
 private val iconSize = 24.dp
 private val playButtonSize = 48.dp
 private val episodeNameLift = 20.dp
+private val titleShadeTail = 64.dp
 private val shade = Color.Black.copy(alpha = 0.85f)
+private val bufferedColor = Color.White.copy(alpha = 0.4f)
 
 internal enum class PlayerControl(val panel: PlayerPanel? = null) {
     TIME_BAR,
     PLAY,
     TRANSLATIONS(PlayerPanel.TRANSLATIONS),
+    OPENING,
+    SPEED(PlayerPanel.SPEED),
     SUBTITLES(PlayerPanel.SUBTITLES),
     QUALITY(PlayerPanel.QUALITY),
 }
@@ -87,6 +97,15 @@ internal fun PlayerTitle(series: Series?, episode: Episode?, modifier: Modifier 
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        val originalTitle = series?.originalTitle.orEmpty()
+        if (originalTitle.isNotEmpty()) {
+            Text(
+                originalTitle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Text(
             listOfNotNull(episode?.episodeFull, episode?.episodeTitle?.takeIf { it.isNotBlank() }).joinToString(" · "),
             maxLines = 1,
@@ -116,11 +135,12 @@ internal fun PlayerControls(
     val canResume = player.resumeMs > 0
     val wasResumeFocused = remember(canResume) { isResumeFocused }
     val controls = PlayerControl.entries.filter {
-        when (it.panel) {
-            null -> true
-            PlayerPanel.TRANSLATIONS -> translation != null
-            PlayerPanel.SUBTITLES -> player.hasSubtitles
-            PlayerPanel.QUALITY -> player.heights.isNotEmpty()
+        when (it) {
+            PlayerControl.TIME_BAR, PlayerControl.PLAY, PlayerControl.SPEED -> true
+            PlayerControl.TRANSLATIONS -> translation != null
+            PlayerControl.OPENING -> player.canSkipOpening
+            PlayerControl.SUBTITLES -> player.hasSubtitles
+            PlayerControl.QUALITY -> player.heights.isNotEmpty()
         }
     }
     fun rememberedAs(control: PlayerControl) = Modifier.onFocusChanged { if (it.isFocused) onLastControl(control) }
@@ -128,6 +148,11 @@ internal fun PlayerControls(
     LaunchedEffect(page?.episode?.id) {
         withFrameNanos {}
         focuses.getValue(if (lastControl in controls) lastControl else PlayerControl.PLAY).requestFocus()
+    }
+    LaunchedEffect(player.canSkipOpening) {
+        if (!player.canSkipOpening && lastControl == PlayerControl.OPENING) {
+            focuses.getValue(PlayerControl.PLAY).requestFocus()
+        }
     }
     LaunchedEffect(canResume) {
         withFrameNanos {}
@@ -139,11 +164,15 @@ internal fun PlayerControls(
     }
 
     Box(Modifier.fillMaxSize()) {
-        PlayerTitle(
-            series,
-            page?.episode,
-            Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(shade, Color.Transparent))),
-        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(shade, Color.Transparent)))
+                .padding(bottom = titleShadeTail),
+        ) {
+            PlayerTitle(series, page?.episode, Modifier.weight(1f))
+            Text(clockText(), Modifier.playerPadding(), style = MaterialTheme.typography.titleLarge)
+        }
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().bottomShade().playerPadding(),
             Arrangement.spacedBy(12.dp),
@@ -163,6 +192,7 @@ internal fun PlayerControls(
             }
             TimeBar(
                 player.positionMs,
+                player.bufferedMs,
                 player.durationMs,
                 targetMs,
                 isTimeBarFocused,
@@ -184,7 +214,7 @@ internal fun PlayerControls(
                     ControlButton(
                         { onPanel(panel) },
                         rememberedAs(control).focusRequester(focuses.getValue(control)),
-                    ) { PanelButtonContent(panel, translation, player.height) }
+                    ) { PanelButtonContent(panel, translation, player) }
                 }
                 val (leftControls, rightControls) = controls.partition { it == PlayerControl.TRANSLATIONS }
                 Row(Modifier.weight(1f).offset(x = -buttonPadding)) {
@@ -210,6 +240,19 @@ internal fun PlayerControls(
                     rememberedAs(PlayerControl.PLAY),
                 )
                 Row(Modifier.weight(1f).offset(x = buttonPadding), Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    if (PlayerControl.OPENING in controls) {
+                        val label = stringResource(R.string.player_skip_opening)
+                        ControlButton(
+                            { player.seekBy(OPENING_SKIP_MS) },
+                            rememberedAs(PlayerControl.OPENING)
+                                .focusRequester(focuses.getValue(PlayerControl.OPENING)),
+                        ) {
+                            ButtonText(
+                                "+${OPENING_SKIP_MS / 1000}",
+                                Modifier.semantics { contentDescription = label },
+                            )
+                        }
+                    }
                     rightControls.forEach { control -> control.panel?.let { panelButton(control, it) } }
                 }
             }
@@ -268,7 +311,7 @@ private fun NeighbourButton(
 }
 
 @Composable
-private fun RowScope.PanelButtonContent(panel: PlayerPanel, translation: Translation?, height: Int) {
+private fun RowScope.PanelButtonContent(panel: PlayerPanel, translation: Translation?, player: EpisodePlayer) {
     when (panel) {
         PlayerPanel.TRANSLATIONS -> if (translation != null) {
             val type = stringResource(translationTypeText(translation.type))
@@ -277,13 +320,15 @@ private fun RowScope.PanelButtonContent(panel: PlayerPanel, translation: Transla
             )
         }
 
+        PlayerPanel.SPEED -> ButtonText(speedText(player.speed))
+
         PlayerPanel.SUBTITLES -> Icon(
             painterResource(R.drawable.player_subtitles),
             stringResource(R.string.player_subtitles),
             Modifier.size(iconSize),
         )
 
-        PlayerPanel.QUALITY -> ButtonText("${height}p")
+        PlayerPanel.QUALITY -> ButtonText("${player.height}p")
     }
 }
 
@@ -310,6 +355,7 @@ private fun ButtonText(text: String, modifier: Modifier = Modifier) {
 @Composable
 internal fun TimeBar(
     positionMs: Long,
+    bufferedMs: Long,
     durationMs: Long,
     targetMs: Long?,
     isFocused: Boolean,
@@ -317,12 +363,17 @@ internal fun TimeBar(
 ) {
     val shownMs = targetMs ?: positionMs
     val share = if (durationMs > 0) (shownMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+    val bufferedShare = if (durationMs > 0) (bufferedMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         Text(playbackTime(shownMs), style = MaterialTheme.typography.titleMedium)
         Canvas(Modifier.weight(1f).height(20.dp)) {
             val thickness = (if (isFocused) 6.dp else 4.dp).toPx()
             val end = Offset(size.width * share, center.y)
             drawLine(Palette.outline, Offset(0f, center.y), Offset(size.width, center.y), thickness, StrokeCap.Round)
+            if (bufferedShare > share) {
+                val bufferedEnd = Offset(size.width * bufferedShare, center.y)
+                drawLine(bufferedColor, end, bufferedEnd, thickness, StrokeCap.Round)
+            }
             drawLine(Palette.accent, Offset(0f, center.y), end, thickness, StrokeCap.Round)
             if (isFocused) drawCircle(Color.White, 8.dp.toPx(), end)
         }

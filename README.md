@@ -6,7 +6,7 @@ An unofficial Android client for [Anime 365](https://smotret-anime.com), not aff
 
 - **Both apps:** new episodes and ongoing anime, catalog with filters, your list, video with subtitles, sign-in without a password, updates from inside the app
 - **Phone and tablet:** episode downloads, picture-in-picture, screenshots of the video
-- **TV:** control with the remote alone, screen dimming
+- **TV:** control with the remote alone, episodes on the TV home screen, screen dimming
 
 ## Install
 

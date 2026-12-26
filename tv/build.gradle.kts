@@ -69,6 +69,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.navigation)
     implementation(libs.androidx.navigation.runtime)
     implementation(libs.androidx.tv.material)
+    implementation(libs.androidx.tvprovider)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.kotlinx.serialization.json)

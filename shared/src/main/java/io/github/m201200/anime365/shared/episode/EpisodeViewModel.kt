@@ -26,6 +26,7 @@ class EpisodeViewModel(services: AppServices, firstEpisodeId: Int, private val s
     private val downloads = services.downloads
     private var episodeId = firstEpisodeId
     private var playsWhenLoaded = startsPlaying
+    private var resumesWhenLoaded = false
     private var panelLoading: Job? = null
 
     val player = EpisodePlayer(services, viewModelScope)
@@ -53,8 +54,12 @@ class EpisodeViewModel(services: AppServices, firstEpisodeId: Int, private val s
         loaded
     }
 
-    fun open(newEpisodeId: Int) {
-        if (newEpisodeId == episodeId) return
+    fun open(newEpisodeId: Int, resumes: Boolean = false) {
+        resumesWhenLoaded = resumes
+        if (newEpisodeId == episodeId) {
+            if (resumes) resume()
+            return
+        }
         playsWhenLoaded = startsPlaying || player.wantsToPlay
         player.stop()
         closeDownloadPanel()
@@ -67,7 +72,16 @@ class EpisodeViewModel(services: AppServices, firstEpisodeId: Int, private val s
     fun play() {
         val selected = translation ?: return
         playsWhenLoaded = false
-        player.play(episodeId, selected.id)
+        player.play(episodeId, selected.id, resumesWhenLoaded)
+        resumesWhenLoaded = false
+    }
+
+    private fun resume() {
+        when {
+            player.isOpen -> player.resumePlaying()
+            page.value != null -> play()
+            else -> playsWhenLoaded = true
+        }
     }
 
     fun pause() {

@@ -40,8 +40,10 @@ import io.github.m201200.anime365.shared.episode.EpisodeViewModel
 import io.github.m201200.anime365.shared.episode.NORMAL_SUBTITLE_SIZE
 import io.github.m201200.anime365.shared.episode.SUBTITLE_OFFSET_STEP_MS
 import io.github.m201200.anime365.shared.episode.SUBTITLE_SIZE_STEP
+import io.github.m201200.anime365.shared.episode.playbackSpeeds
 import io.github.m201200.anime365.shared.episode.subtitleSizes
 import io.github.m201200.anime365.shared.offsetSeconds
+import io.github.m201200.anime365.shared.speedText
 import io.github.m201200.anime365.shared.translationTypeText
 import io.github.m201200.anime365.tv.components.ChoiceRow
 import io.github.m201200.anime365.tv.components.PanelRow
@@ -51,6 +53,7 @@ import io.github.m201200.anime365.tv.components.panelWidth
 
 internal enum class PlayerPanel(val title: Int) {
     TRANSLATIONS(R.string.player_translations),
+    SPEED(R.string.player_speed),
     SUBTITLES(R.string.player_subtitles),
     QUALITY(R.string.player_quality),
 }
@@ -86,6 +89,19 @@ internal fun PanelContent(
                     onChosen()
                 },
             )
+
+            PlayerPanel.SPEED -> playbackSpeeds.forEach { speed ->
+                val isSelected = speed == model.player.speed
+                ChoiceRow(
+                    text = speedText(speed),
+                    isSelected = isSelected,
+                    onClick = {
+                        model.player.changeSpeed(speed)
+                        onChosen()
+                    },
+                    modifier = if (isSelected) Modifier.focusRequester(firstFocus) else Modifier,
+                )
+            }
 
             PlayerPanel.SUBTITLES -> SubtitleRows(model.player, firstFocus, onClose)
 

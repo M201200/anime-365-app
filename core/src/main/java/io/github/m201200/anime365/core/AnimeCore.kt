@@ -27,6 +27,7 @@ class AnimeCore(context: Context) {
     val account = Account(api, TokenStore(context))
     val catalog = Catalog(api, account)
     val userList = UserList(api, account)
+    val watchNext = WatchNext(userList, account)
     val progress = Progress(progressDatabase.progress(), api, account)
     val downloads = downloadDatabase.downloads()
     val downloadFiles = DownloadFiles(context)

@@ -60,6 +60,6 @@ class Progress(private val dao: ProgressDao, private val api: AnimeApi, private 
         dao.claimPositions(userId)
         dao.claimPending(userId)
     }
-
-    private fun isFinished(positionMs: Long, durationMs: Long) = positionMs * 10 >= durationMs * 9
 }
+
+fun isFinished(positionMs: Long, durationMs: Long): Boolean = positionMs * 10 >= durationMs * 9

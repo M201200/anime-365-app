@@ -43,6 +43,7 @@ import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.episode.EpisodeViewModel
 import io.github.m201200.anime365.shared.episode.PlayerState
 import io.github.m201200.anime365.shared.episode.VideoWithSubtitles
@@ -53,6 +54,7 @@ import io.github.m201200.anime365.tv.components.MessageWithButton
 import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.Spinner
 import io.github.m201200.anime365.tv.dimming.KeepScreenBright
+import io.github.m201200.anime365.tv.navigation.EpisodeRoute
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
@@ -66,7 +68,8 @@ private enum class FocusPlace { VIDEO, CONTROLS, PANEL, MESSAGE }
 @Composable
 fun EpisodeScreen(
     services: AppServices,
-    episodeId: Int,
+    route: EpisodeRoute,
+    onWatched: (EpisodePage, Long, Long) -> Unit,
     onEpisode: (Int) -> Unit,
     onLogin: () -> Unit,
 ) {
@@ -76,13 +79,17 @@ fun EpisodeScreen(
         }
         return
     }
-    val model = viewModel { EpisodeViewModel(services, episodeId, startsPlaying = true) }
-    LaunchedEffect(episodeId) { model.open(episodeId) }
-    PlayerScreen(model, onEpisode)
+    val model = viewModel { EpisodeViewModel(services, route.id, startsPlaying = true) }
+    LaunchedEffect(route) { model.open(route.id, resumes = route.resumedAt > 0) }
+    PlayerScreen(model, onWatched, onEpisode)
 }
 
 @Composable
-private fun PlayerScreen(model: EpisodeViewModel, onEpisode: (Int) -> Unit) {
+private fun PlayerScreen(
+    model: EpisodeViewModel,
+    onWatched: (EpisodePage, Long, Long) -> Unit,
+    onEpisode: (Int) -> Unit,
+) {
     val player = model.player
     val state = player.state
     val page = model.page.value
@@ -120,8 +127,14 @@ private fun PlayerScreen(model: EpisodeViewModel, onEpisode: (Int) -> Unit) {
         areControlsShown = false
     }
 
+    fun saveWatched() {
+        val shown = model.page.value ?: return
+        if (model.translation != null) onWatched(shown, player.positionMs, player.durationMs)
+    }
+
     fun openEpisode(episode: Episode?) {
         if (episode == null) return
+        saveWatched()
         panel = null
         lastControl = PlayerControl.PLAY
         areControlsShown = true
@@ -167,6 +180,7 @@ private fun PlayerScreen(model: EpisodeViewModel, onEpisode: (Int) -> Unit) {
         onStopOrDispose {
             seeking.cancel()
             model.pause()
+            saveWatched()
         }
     }
     KeepScreenBright(player.isPlaying)
@@ -239,6 +253,7 @@ private fun PlayerScreen(model: EpisodeViewModel, onEpisode: (Int) -> Unit) {
                 if (isTimeBarShown) {
                     TimeBar(
                         player.positionMs,
+                        player.bufferedMs,
                         player.durationMs,
                         seeking.targetMs,
                         isFocused = true,

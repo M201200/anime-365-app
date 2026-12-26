@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
@@ -19,7 +20,7 @@ import androidx.media3.ui.compose.ContentFrame
 
 @OptIn(UnstableApi::class)
 @Composable
-fun VideoWithSubtitles(player: Player, subtitleSize: Int) {
+fun VideoWithSubtitles(player: Player, subtitleSize: Int, fillsScreen: Boolean = false) {
     val context = LocalContext.current
     val subtitles = remember(context) {
         SubtitleView(context).apply {
@@ -38,7 +39,11 @@ fun VideoWithSubtitles(player: Player, subtitleSize: Int) {
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
-    ContentFrame(player, Modifier.fillMaxSize())
+    ContentFrame(
+        player,
+        Modifier.fillMaxSize(),
+        contentScale = if (fillsScreen) ContentScale.Crop else ContentScale.Fit,
+    )
     AndroidView({ subtitles }, Modifier.fillMaxSize()) {
         it.setFractionalTextSize(subtitleTextFraction(context, subtitleSize))
     }

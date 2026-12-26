@@ -69,6 +69,8 @@ fun playbackTime(timeMs: Long): String {
     }
 }
 
+fun speedText(speed: Float): String = "${speed.toString().removeSuffix(".0").replace('.', ',')}×"
+
 private fun readableDate(dateTime: String) = dateTime.substringBefore(" ").split("-").reversed().joinToString(".")
 
 fun User.premiumLeft(today: LocalDate): Period? = try {

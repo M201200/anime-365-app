@@ -8,7 +8,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-internal const val PRESS_STEP_MS = 15_000L
+internal const val PRESS_STEP_MS = 10_000L
 internal const val HOLD_START_MS = 400L
 internal const val HOLD_INTERVAL_MS = 250L
 internal const val JUMP_DELAY_MS = 500L

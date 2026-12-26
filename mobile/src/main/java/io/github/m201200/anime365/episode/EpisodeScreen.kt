@@ -89,7 +89,9 @@ import io.github.m201200.anime365.shared.displayTitle
 import io.github.m201200.anime365.shared.downloads.commonStatus
 import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.episode.EpisodeViewModel
+import io.github.m201200.anime365.shared.episode.PlayerState
 import io.github.m201200.anime365.shared.loading.LoadState
+import io.github.m201200.anime365.shared.originalTitle
 import io.github.m201200.anime365.shared.translationTypeText
 import kotlinx.coroutines.launch
 
@@ -107,6 +109,7 @@ fun EpisodeScreen(
     val model = viewModel { EpisodeViewModel(services, episodeId) }
     val page = model.page.value
     var isFullscreenChosen by rememberSaveable { mutableStateOf(false) }
+    var isLockChosen by rememberSaveable { mutableStateOf(false) }
     var orientation by rememberSaveable { mutableIntStateOf(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) }
     val isSideways = isPhoneSideways()
     val canBeFullscreen =
@@ -114,6 +117,7 @@ fun EpisodeScreen(
     val isInPictureInPicture = isInPictureInPicture()
     var playerBounds by remember { mutableStateOf(Rect()) }
     val isFullscreen = isInPictureInPicture || (canBeFullscreen && (isFullscreenChosen || isSideways))
+    val isLocked = isLockChosen && isFullscreen && model.player.state is PlayerState.Ready
     val enterFullscreen = {
         isFullscreenChosen = true
         orientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -168,6 +172,7 @@ fun EpisodeScreen(
             orientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
+    LaunchedEffect(isFullscreen) { if (!isFullscreen) isLockChosen = false }
     LifecycleStartEffect(model) { onStopOrDispose { model.pause() } }
     BackHandler(isFullscreen) {
         if (pageScroll.value > 0) scope.launch { pageScroll.animateScrollTo(0) } else exitFullscreen()
@@ -181,7 +186,9 @@ fun EpisodeScreen(
 
     Column(
         if (isFullscreen) {
-            Modifier.fillMaxSize().verticalScroll(pageScroll, overscrollEffect = null, enabled = page != null)
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(pageScroll, overscrollEffect = null, enabled = page != null && !isLocked)
         } else {
             Modifier.fillMaxSize().sideInsetsPadding()
         },
@@ -201,7 +208,9 @@ fun EpisodeScreen(
                     slide = slide,
                     isFullscreen = isFullscreen,
                     isInPictureInPicture = isInPictureInPicture,
-                    canSlide = { pageScroll.value == 0 && (isFullscreen || enterPictureInPicture != null) },
+                    canSlide = {
+                        !isLocked && pageScroll.value == 0 && (isFullscreen || enterPictureInPicture != null)
+                    },
                     onSlideDown = { slidBy ->
                         if (isFullscreen) {
                             exitFullscreen()
@@ -218,12 +227,23 @@ fun EpisodeScreen(
                         player = model.player,
                         settings = services.settings,
                         savedHeights = savedHeights,
-                        title = listOfNotNull(page?.series?.displayTitle, page?.episode?.episodeFull)
-                            .joinToString(" · "),
+                        title = VideoTitle(
+                            series = page?.series?.displayTitle.orEmpty(),
+                            original = page?.series?.originalTitle.orEmpty(),
+                            episode = page?.episode?.episodeFull.orEmpty(),
+                            translation = model.translation?.let {
+                                "${stringResource(translationTypeText(it.type))} · ${authorsText(it)}"
+                            }.orEmpty(),
+                        ),
                         isGuest = !services.session.isSignedIn,
                         isFullscreen = isFullscreen,
                         isInPictureInPicture = isInPictureInPicture,
+                        isLocked = isLocked,
                         onPlay = model::play.takeIf { model.translation != null },
+                        onLock = {
+                            isLockChosen = it
+                            if (it) scope.launch { pageScroll.animateScrollTo(0) }
+                        },
                         onFullscreen = if (isFullscreen) exitFullscreen else enterFullscreen,
                         onPrevious = page?.previous?.let { { onOtherEpisode(it.id) } },
                         onNext = page?.next?.let { { onOtherEpisode(it.id) } },

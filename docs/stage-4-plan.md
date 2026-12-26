@@ -16,7 +16,7 @@ Both apps offer new versions themselves. A release is a tag: GitHub builds the A
 - [x] Version from the tag: `v1.1` gives version name 1.1, and the version code is derived from it
 - [x] Release builds are signed when the key is given in environment variables
 - [x] Pushing a tag runs the checks, builds both APKs and puts them into a draft release, which the apps cannot see
-- [ ] The first release
+- [x] The first release
 
 [releasing.md](releasing.md) describes the key, the secrets and the steps.
 
@@ -51,4 +51,4 @@ The dialog shows the version, the notes of the release and the size, then the pr
 - [x] 1.0 updates to 1.1 in the emulator, in both apps; the button and the dialog are also checked in the tablet layout
 - [x] No internet, an interrupted download, a wrong key, "Позже"
 - [x] Test versions update each other on the phone (Android 17) and on the TV box (Android 14)
-- [ ] The first update from a real release
+- [x] The first update from a real release

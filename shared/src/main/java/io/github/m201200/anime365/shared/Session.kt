@@ -18,7 +18,7 @@ class Session(private val core: AnimeCore, private val settings: Settings, priva
         } catch (_: ApiException) {
             return
         }
-        isSignedIn = core.account.hasToken()
+        if (!core.account.hasToken()) end()
         claimUnowned()
         core.progress.sendPending()
     }
@@ -35,7 +35,7 @@ class Session(private val core: AnimeCore, private val settings: Settings, priva
 
     suspend fun verify() {
         try {
-            if (core.account.user() == null) isSignedIn = false
+            if (core.account.user() == null) end()
         } catch (_: ApiException) {
             return
         }
@@ -43,13 +43,18 @@ class Session(private val core: AnimeCore, private val settings: Settings, priva
 
     fun logout() {
         core.account.logout()
-        isSignedIn = false
+        end()
     }
 
     private suspend fun start() {
         claimUnowned()
         isSignedIn = true
         scope.launch { core.progress.sendPending() }
+    }
+
+    private fun end() {
+        core.watchNext.clear()
+        isSignedIn = false
     }
 
     private suspend fun claimUnowned() {

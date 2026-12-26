@@ -25,7 +25,7 @@ class HomeViewModel(services: AppServices) : ViewModel() {
 
     val watchNext =
         if (session.isSignedIn) {
-            Loader(viewModelScope, session::verify) { core.userList.watchNext() }
+            Loader(viewModelScope, session::verify) { core.watchNext.load() }
         } else {
             null
         }

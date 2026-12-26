@@ -212,6 +212,7 @@
     <string name="player_pause">Пауза</string>
     <string name="player_back_10">Назад на 10 секунд</string>
     <string name="player_forward_10">Вперёд на 10 секунд</string>
+    <string name="player_skip_opening">Пропустить опенинг</string>
     <string name="player_fullscreen">На весь экран</string>
     <string name="player_exit_fullscreen">Выйти из полноэкранного режима</string>
     <string name="player_show_tracks">Серии и переводы</string>
@@ -231,6 +232,12 @@
     <string name="player_translations">Переводы</string>
     <string name="player_choose_translation">Выбрать перевод</string>
     <string name="player_quality">Качество</string>
+    <string name="player_speed">Скорость</string>
+    <string name="player_fill">Заполнить экран</string>
+    <string name="player_fit">Показать кадр целиком</string>
+    <string name="player_lock">Заблокировать управление</string>
+    <string name="player_unlock">Разблокировать</string>
+    <string name="player_battery">Заряд %1$d%%</string>
     <string name="player_controls">Показать или скрыть управление</string>
     <string name="player_position">Позиция</string>
     <string name="player_guest">Войдите в аккаунт, чтобы смотреть</string>

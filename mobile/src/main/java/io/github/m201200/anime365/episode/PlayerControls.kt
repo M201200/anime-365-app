@@ -2,17 +2,21 @@ package io.github.m201200.anime365.episode
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -36,21 +40,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.components.PlainButton
 import io.github.m201200.anime365.shared.R
+import io.github.m201200.anime365.shared.clockText
+import io.github.m201200.anime365.shared.episode.OPENING_SKIP_MS
+import io.github.m201200.anime365.shared.episode.playbackSpeeds
 import io.github.m201200.anime365.shared.playbackTime
+import io.github.m201200.anime365.shared.speedText
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
 internal const val SEEK_STEP_MS = 10_000L
 private val controlsVisibleTime = 3.5.seconds
+private val trackCorner = 8.dp
+private val thumbGap = 8.dp
+
+data class VideoTitle(val series: String, val original: String, val episode: String, val translation: String)
 
 class PlayerActions(
     val onTogglePlaying: () -> Unit,
@@ -58,6 +79,9 @@ class PlayerActions(
     val onSeekTo: (Long) -> Unit,
     val onOpenHeights: () -> Unit,
     val onHeight: (Int) -> Unit,
+    val onSpeed: (Float) -> Unit,
+    val onFill: () -> Unit,
+    val onLock: () -> Unit,
     val onFullscreen: () -> Unit,
     val onScreenshot: (() -> Unit)?,
     val onPrevious: (() -> Unit)?,
@@ -68,31 +92,38 @@ class PlayerActions(
 
 @Composable
 internal fun PlayerControls(
-    title: String,
+    title: VideoTitle,
     isStarted: Boolean,
     isPlaying: Boolean,
     isBuffering: Boolean,
     positionMs: Long,
+    bufferedMs: Long,
     durationMs: Long,
+    canSkipOpening: Boolean,
+    speed: Float,
+    fillsScreen: Boolean,
     heights: List<Int>,
     @StringRes heightsError: Int?,
     height: Int,
     savedHeights: List<Int>,
     isFullscreen: Boolean,
     subtitles: SubtitleOptions?,
+    batteryPercent: () -> Int,
     actions: PlayerActions,
 ) {
     var seekCount by remember { mutableIntStateOf(0) }
     var draggedTo by remember { mutableStateOf<Float?>(null) }
     var isChoosingHeight by remember { mutableStateOf(false) }
+    var isChoosingSpeed by remember { mutableStateOf(false) }
     var isAdjustingSubtitles by remember { mutableStateOf(false) }
     val onSeekBy = { offsetMs: Long ->
         seekCount++
         actions.onSeekBy(offsetMs)
     }
 
-    LaunchedEffect(isPlaying, seekCount, draggedTo, isChoosingHeight, isAdjustingSubtitles) {
-        if (isPlaying && !isChoosingHeight && !isAdjustingSubtitles) {
+    val isMenuOpen = isChoosingHeight || isChoosingSpeed || isAdjustingSubtitles
+    LaunchedEffect(isPlaying, seekCount, draggedTo, isMenuOpen, fillsScreen) {
+        if (isPlaying && !isMenuOpen) {
             delay(controlsVisibleTime)
             actions.onHide()
         }
@@ -106,34 +137,43 @@ internal fun PlayerControls(
                 .then(if (isFullscreen) Modifier.safeDrawingPadding() else Modifier)
                 .padding(horizontal = 8.dp),
         ) {
-            Row(Modifier.align(Alignment.TopCenter).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (isFullscreen) title else "",
-                    Modifier.weight(1f).padding(horizontal = 8.dp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                if (actions.onScreenshot != null) {
-                    IconButton(actions.onScreenshot) {
-                        Icon(painterResource(R.drawable.player_screenshot), stringResource(R.string.player_screenshot))
+            Row(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+                Box(Modifier.weight(1f)) { if (isFullscreen) TitleLines(title) }
+                Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (actions.onScreenshot != null) {
+                            IconButton(actions.onScreenshot) {
+                                Icon(
+                                    painterResource(R.drawable.player_screenshot),
+                                    stringResource(R.string.player_screenshot),
+                                )
+                            }
+                        }
+                        if (subtitles != null) {
+                            SubtitleMenu(subtitles, isAdjustingSubtitles, { isAdjustingSubtitles = it })
+                        }
+                        SpeedMenu(speed, isChoosingSpeed, { isChoosingSpeed = it }, actions.onSpeed)
+                        QualityMenu(
+                            heights = heights,
+                            error = heightsError,
+                            selected = height,
+                            saved = savedHeights,
+                            isOpen = isChoosingHeight,
+                            onOpenChange = {
+                                isChoosingHeight = it
+                                if (it) actions.onOpenHeights()
+                            },
+                            onSelect = actions.onHeight,
+                        )
+                        if (isFullscreen && isStarted) {
+                            FillButton(fillsScreen, actions.onFill)
+                            IconButton(actions.onLock) {
+                                Icon(Icons.Default.Lock, stringResource(R.string.player_lock))
+                            }
+                        }
                     }
+                    if (isFullscreen) ClockAndBattery(batteryPercent, Modifier.padding(end = 12.dp))
                 }
-                if (subtitles != null) {
-                    SubtitleMenu(subtitles, isAdjustingSubtitles, { isAdjustingSubtitles = it })
-                }
-                QualityMenu(
-                    heights = heights,
-                    error = heightsError,
-                    selected = height,
-                    saved = savedHeights,
-                    isOpen = isChoosingHeight,
-                    onOpenChange = {
-                        isChoosingHeight = it
-                        if (it) actions.onOpenHeights()
-                    },
-                    onSelect = actions.onHeight,
-                )
             }
             Row(
                 Modifier.align(Alignment.Center),
@@ -156,6 +196,12 @@ internal fun PlayerControls(
                     ControlButton(R.drawable.player_next, R.string.episode_next, actions.onNext)
                 }
             }
+            if (isStarted && canSkipOpening) {
+                SkipOpeningButton(
+                    { onSeekBy(OPENING_SKIP_MS) },
+                    Modifier.align(Alignment.BottomEnd).padding(bottom = 48.dp),
+                )
+            }
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -165,6 +211,7 @@ internal fun PlayerControls(
                 Text(playbackTime(shownPosition), style = MaterialTheme.typography.labelLarge)
                 SeekBar(
                     position = draggedTo ?: positionMs.toFloat(),
+                    bufferedMs = bufferedMs,
                     durationMs = durationMs,
                     isEnabled = isStarted && durationMs > 0,
                     onDrag = { draggedTo = it },
@@ -195,8 +242,124 @@ internal fun PlayerControls(
 }
 
 @Composable
+private fun TitleLines(title: VideoTitle) {
+    Column(Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp)) {
+        TitleLine(title.series, MaterialTheme.typography.titleMedium)
+        TitleLine(title.original, MaterialTheme.typography.bodySmall, Color.White.copy(alpha = 0.7f))
+        TitleLine(
+            listOf(title.episode, title.translation).filter { it.isNotEmpty() }.joinToString(" · "),
+            MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+@Composable
+private fun TitleLine(text: String, style: TextStyle, color: Color = Color.White) {
+    if (text.isNotEmpty()) Text(text, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, style = style)
+}
+
+@Composable
+private fun ClockAndBattery(batteryPercent: () -> Int, modifier: Modifier) {
+    val time = clockText()
+    val battery = remember(time) { batteryPercent() }
+    val batteryLabel = stringResource(R.string.player_battery, battery)
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier.clearAndSetSemantics { contentDescription = batteryLabel },
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BatteryIcon(battery / 100f)
+            Text("$battery%", style = MaterialTheme.typography.labelLarge)
+        }
+        Text(time, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun BatteryIcon(charge: Float) {
+    Canvas(Modifier.size(width = 22.dp, height = 11.dp)) {
+        val line = 1.dp.toPx()
+        val tip = 2.dp.toPx()
+        val body = Size(size.width - tip - line, size.height - line)
+        val inset = line * 2
+        drawRoundRect(
+            Color.White,
+            Offset(line / 2, line / 2),
+            body,
+            CornerRadius(2.dp.toPx()),
+            Stroke(line),
+        )
+        drawRect(
+            Color.White,
+            Offset(inset, inset),
+            Size((body.width + line - inset * 2) * charge, size.height - inset * 2),
+        )
+        drawRect(Color.White, Offset(size.width - tip, size.height / 3), Size(tip, size.height / 3))
+    }
+}
+
+@Composable
+private fun FillButton(fillsScreen: Boolean, onClick: () -> Unit) {
+    IconButton(onClick) {
+        Icon(
+            painterResource(R.drawable.player_fill),
+            stringResource(if (fillsScreen) R.string.player_fit else R.string.player_fill),
+            tint = if (fillsScreen) MaterialTheme.colorScheme.primary else Color.White,
+        )
+    }
+}
+
+@Composable
+internal fun UnlockButton(onUnlock: () -> Unit, onHide: () -> Unit, modifier: Modifier = Modifier) {
+    LaunchedEffect(Unit) {
+        delay(controlsVisibleTime)
+        onHide()
+    }
+    MainButton(onUnlock, modifier) {
+        Icon(Icons.Default.Lock, contentDescription = null, Modifier.padding(end = 8.dp).size(20.dp))
+        Text(stringResource(R.string.player_unlock))
+    }
+}
+
+@Composable
+private fun SpeedMenu(speed: Float, isOpen: Boolean, onOpenChange: (Boolean) -> Unit, onSelect: (Float) -> Unit) {
+    val label = stringResource(R.string.player_speed)
+    Box {
+        PlainButton({ onOpenChange(true) }) {
+            Text(
+                speedText(speed),
+                Modifier.semantics { contentDescription = "$label ${speedText(speed)}" },
+                color = Color.White,
+            )
+        }
+        DropdownMenu(
+            isOpen,
+            { onOpenChange(false) },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            playbackSpeeds.forEach {
+                DropdownMenuItem(
+                    text = { Text(speedText(it)) },
+                    onClick = {
+                        onOpenChange(false)
+                        onSelect(it)
+                    },
+                    leadingIcon = { RadioButton(it == speed, onClick = null) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun SeekBar(
     position: Float,
+    bufferedMs: Long,
     durationMs: Long,
     isEnabled: Boolean,
     onDrag: (Float) -> Unit,
@@ -208,6 +371,7 @@ private fun SeekBar(
         SliderState(position, trackRange = 0f..durationMs.coerceAtLeast(1).toFloat())
     }
     state.value = position
+    val colors = SliderDefaults.colors(inactiveTrackColor = Color.White.copy(alpha = 0.3f))
     Slider(
         state = state,
         onValueChange = {
@@ -216,9 +380,36 @@ private fun SeekBar(
         },
         modifier = modifier.semantics { contentDescription = label },
         enabled = isEnabled,
-        colors = SliderDefaults.colors(inactiveTrackColor = Color.White.copy(alpha = 0.3f)),
+        colors = colors,
         onValueChangeFinished = { onDragEnd(state.value) },
+        track = {
+            SliderDefaults.Track(
+                it,
+                Modifier.clip(RoundedCornerShape(trackCorner)).drawBehind {
+                    val msWidth = size.width / durationMs.coerceAtLeast(1)
+                    val start = position * msWidth + thumbGap.toPx()
+                    val end = (bufferedMs * msWidth).coerceAtMost(size.width)
+                    if (isEnabled && end > start) {
+                        drawRect(Color.White.copy(alpha = 0.35f), Offset(start, 0f), Size(end - start, size.height))
+                    }
+                },
+                enabled = isEnabled,
+                colors = colors,
+            )
+        },
     )
+}
+
+@Composable
+private fun SkipOpeningButton(onClick: () -> Unit, modifier: Modifier) {
+    val label = stringResource(R.string.player_skip_opening)
+    PlainButton(onClick, modifier) {
+        Text(
+            "+${OPENING_SKIP_MS / 1000}",
+            Modifier.semantics { contentDescription = label },
+            color = Color.White,
+        )
+    }
 }
 
 @Composable

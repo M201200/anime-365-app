@@ -45,6 +45,7 @@ import io.github.m201200.anime365.episode.ScreenshotMessage
 import io.github.m201200.anime365.episode.SubtitleMenuContent
 import io.github.m201200.anime365.episode.SubtitleOptions
 import io.github.m201200.anime365.episode.SubtitlesFailure
+import io.github.m201200.anime365.episode.VideoTitle
 import io.github.m201200.anime365.home.HomeContent
 import io.github.m201200.anime365.home.RecentCard
 import io.github.m201200.anime365.home.SectionPage
@@ -388,7 +389,7 @@ private fun PlayerResumePreview() = PreviewTheme {
 @Preview(locale = "ru", widthDp = 411, heightDp = 231)
 @Composable
 private fun PlayerSubtitlesFailurePreview() = PreviewTheme {
-    PlayerSample(isFullscreen = false)
+    PlayerSample(isFullscreen = false, canSkipOpening = false)
     Box(contentAlignment = Alignment.BottomCenter) {
         SubtitlesFailure(onRetry = {}, modifier = Modifier.padding(bottom = 48.dp))
     }
@@ -410,26 +411,39 @@ private fun SubtitleMenuPreview() = PreviewTheme {
 }
 
 @Composable
-private fun PlayerSample(isFullscreen: Boolean, isStarted: Boolean = true, positionMs: Long = 754_000) {
+private fun PlayerSample(
+    isFullscreen: Boolean,
+    isStarted: Boolean = true,
+    positionMs: Long = 754_000,
+    canSkipOpening: Boolean = true,
+) {
     PlayerControls(
-        title = "Фрирен · 5 серия",
+        title = VideoTitle("Фрирен", "Sousou no Frieren", "5 серия", "Русские субтитры · AniSlovo"),
         isStarted = isStarted,
         isPlaying = isStarted,
         isBuffering = false,
         positionMs = if (isStarted) positionMs else 0,
+        bufferedMs = if (isStarted) positionMs + 180_000 else 0,
         durationMs = 1_420_000,
+        canSkipOpening = canSkipOpening,
+        speed = 1.25f,
+        fillsScreen = false,
         heights = listOf(1080, 720, 480),
         heightsError = null,
         height = 1080,
         savedHeights = listOf(480),
         isFullscreen = isFullscreen,
         subtitles = SubtitleOptions(isShown = true, offsetMs = 0, size = 100, onShow = {}, onAdjust = { _, _ -> }),
+        batteryPercent = { 63 },
         actions = PlayerActions(
             onTogglePlaying = {},
             onSeekBy = {},
             onSeekTo = {},
             onOpenHeights = {},
             onHeight = {},
+            onSpeed = {},
+            onFill = {},
+            onLock = {},
             onFullscreen = {},
             onScreenshot = if (isStarted) ({}) else null,
             onPrevious = null,

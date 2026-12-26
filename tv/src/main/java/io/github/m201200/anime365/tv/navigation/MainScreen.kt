@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.tv.navigation
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.focusGroup
@@ -41,6 +42,7 @@ import io.github.m201200.anime365.tv.components.MessageWithButton
 import io.github.m201200.anime365.tv.components.contentStart
 import io.github.m201200.anime365.tv.episode.EpisodeScreen
 import io.github.m201200.anime365.tv.home.HomeScreen
+import io.github.m201200.anime365.tv.launcher.LauncherRows
 import io.github.m201200.anime365.tv.list.ListScreen
 import io.github.m201200.anime365.tv.profile.ProfileScreen
 import io.github.m201200.anime365.tv.series.SeriesScreen
@@ -51,7 +53,13 @@ import kotlinx.coroutines.launch
 private const val EPISODE_ENTRY = "episode"
 
 @Composable
-fun MainScreen(services: AppServices, onLogin: () -> Unit) {
+fun MainScreen(
+    services: AppServices,
+    launcherRows: LauncherRows,
+    chosenEpisode: Int?,
+    onEpisodeOpened: () -> Unit,
+    onLogin: () -> Unit,
+) {
     val isSignedIn = services.session.isSignedIn
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var focusedPage by remember { mutableStateOf(page) }
@@ -125,7 +133,7 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
     ) { route ->
         if (route is EpisodeRoute) {
             NavEntry(route, EPISODE_ENTRY) {
-                EpisodeScreen(services, route.id, openEpisode, onLogin)
+                EpisodeScreen(services, route, launcherRows::saveWatched, openEpisode, onLogin)
             }
         } else {
             NavEntry(route) {
@@ -148,6 +156,12 @@ fun MainScreen(services: AppServices, onLogin: () -> Unit) {
     }
     val openedEntry = openedEntries.lastOrNull()
 
+    LaunchedEffect(chosenEpisode) {
+        if (chosenEpisode == null) return@LaunchedEffect
+        isExiting = false
+        openRoute(EpisodeRoute(chosenEpisode, resumedAt = SystemClock.elapsedRealtime()))
+        onEpisodeOpened()
+    }
     LaunchedEffect(openedEntry?.contentKey) {
         withFrameNanos {}
         (if (openedEntry == null) screenFocus else openedFocus).requestFocus()

@@ -43,6 +43,9 @@ The episode page opens with a translation already selected. `preferredType` take
 - The player has no subtitle delay, so the offset is applied by writing a copy of the cached subtitle file with changed times and starting the player again at the same position. The size of ASS subtitles is changed the same way, only in styles whose lines are mostly not positioned, so signs stay in place; VTT is resized by `SubtitleView`. The offset is kept per translation; size and hiding are settings for all videos.
 - In fullscreen the player fills the first screen of a scrolling page, with the episode buttons and tracks below it. Choosing either scrolls back to the video.
 - On a phone, landscape always means fullscreen for signed-in users. The fullscreen button locks the orientation, and the lock is released once the phone is held that way for a second with auto-rotate on, so turning it back works.
+- The phone's fullscreen player has two more buttons. The lock keeps only "Разблокировать" on the screen: taps, seeking, scrolling, sliding down and Back do nothing else. `EpisodeScreen` drops it when fullscreen ends or the video is not ready, so an error can always be left. Filling the screen crops the video, and with it the ASS subtitles drawn into it; the choice is kept in `Settings`.
+- "+85" skips an opening. Openings last 90 seconds; the five seconds left out are the time a user needs to press the button. The API does not tell where an opening is, so the button is shown until 85 seconds remain.
+- The speed belongs to `EpisodePlayer`, so it stays for the next episode and returns to normal when the player is opened again.
 - If an address of the chosen quality fails, the next one is tried. After the last one the player stops and shows an error, so it never retries in a loop.
 - ASS subtitles are downloaded to the cache first and kept there for a day, because the player stalls on large files read from the network. `ass-media` draws them with `EFFECTS_ATLAS`. It finds the track by its ID, so the subtitle file must have one: without it playback goes on with no subtitles and no error. If they cannot be loaded or drawn, the player switches to VTT once. If that cannot be loaded either, the video plays without subtitles and "Повторить" over the player loads them again.
 - `Progress` in `core` keeps positions in a Room database: every 10 seconds, on pause and on exit. An episode is marked watched on the site at 90%. An unfinished episode starts from the beginning and offers "Продолжить с ..." for 10 seconds of playback. Until the offer is used or gone, the old position is not overwritten. Marks that could not be sent wait in the database until the next app start, sign-in or mark.
@@ -78,6 +81,7 @@ Each feature has a folder with the same name in `shared` and `mobile`. Screens o
 | My list | `shared/list/ListViewModel.kt` | `mobile/list/ListScreen.kt` |
 | Downloads (phone only) | `shared/downloads/Downloads.kt`, `DownloadAllViewModel.kt` | `mobile/downloads/DownloadsScreen.kt`, `DownloadAllScreen.kt` |
 | Updates | `shared/updates/Updates.kt` | `mobile/updates/UpdateDialog.kt` |
+| TV home screen rows | `core/WatchNext.kt` | `tv/launcher/LauncherRows.kt` |
 
 A screen file has two parts: `HomeScreen` connects the view model, and `HomeContent` draws the values it is given. Previews use the second part with the sample data in `mobile/src/debug`, so they work without the network.
 
@@ -89,6 +93,16 @@ Both apps update themselves from GitHub Releases; [releasing.md](releasing.md) t
 - `Updates` belongs to `AppServices` and holds the found version and the stage of the dialog, so both survive a rotation. `checkDaily` runs when the app opens and asks at most once a day; without internet it tries again at the next start. The found version is stored in `Settings`.
 - `UpdateInstaller` hands the APK to `PackageInstaller`. Android 12 and newer usually ask only the first time, when the user has to allow installs from this app; older versions ask every time. Play Protect may ask on its own about a build it has not seen. `UpdateDialog` opens the question of Android, so it appears only while the app is on screen. A successful install closes the app.
 - An APK that Android refuses is deleted, so "Повторить" downloads it again.
+
+## TV home screen
+
+`tv/launcher` puts episodes on the home screen of Android TV. The user switches the rows on and off in the home screen's own menu, so the app has no setting for them.
+
+- `WatchNext` in `core` reports every loaded "Серии к просмотру" list and signing out. `LauncherRows` copies the list to the row of the app without a request of its own, and empties both rows on signing out.
+- The cards of the app's row are published as clips with the second name as the author. The launcher shows the author of a clip between the title and the episode; for the episode type that place only takes numbers, in the language of the TV.
+- `WatchNextWorker` loads the list every 6 hours while the app is closed. It is cancelled when the user signs out, or when the app finds the row switched off. A failed request waits for the next turn.
+- `EpisodeScreen` reports the position when it is left or changes the episode. `LauncherRows.saveWatched` keeps one entry for each anime in the shared "Продолжить просмотр" row: the same episode after 2 minutes, or the next one after a finished episode.
+- A card starts `MainActivity` with the episode ID, and `EpisodeRoute` carries the time of that press, so choosing the episode that is already open resumes it.
 
 ## Common changes
 

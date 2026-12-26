@@ -6,6 +6,7 @@ import android.util.Rational
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +58,8 @@ private const val MIN_RESUME_MS = 10_000L
 private const val MAX_SUBTITLE_PIXELS = 1920 * 1080
 private const val SUBTITLE_TRACK_ID = "subtitles"
 private const val MAX_PREPARED_AGE_MS = 10 * 60_000L
+const val OPENING_SKIP_MS = 85_000L
+val playbackSpeeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 
 sealed interface PlayerState {
     data object Idle : PlayerState
@@ -87,6 +90,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
     private var subtitles: Subtitles? = null
     private var address = 0
     private var startPositionMs: Long? = null
+    private var startsFromSaved = false
     private var playsWhenReady = false
     private var playsSaved = false
     private var listedId = 0
@@ -105,7 +109,11 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         private set
     var positionMs by mutableLongStateOf(0)
         private set
+    var bufferedMs by mutableLongStateOf(0)
+        private set
     var durationMs by mutableLongStateOf(0)
+        private set
+    var speed by mutableFloatStateOf(1f)
         private set
     var resumeMs by mutableLongStateOf(0)
         private set
@@ -132,6 +140,8 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
 
     val isOpen: Boolean
         get() = state != PlayerState.Idle
+    val canSkipOpening: Boolean
+        get() = durationMs - positionMs > OPENING_SKIP_MS
     val wantsToPlay: Boolean
         get() = isOpen && playsWhenReady
     private val current: ExoPlayer?
@@ -142,6 +152,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         forgetHeights()
         translationId = translation.id
         positionMs = 0
+        bufferedMs = 0
         durationMs = (translation.duration * 1000).toLong()
         heights = emptyList()
         showSubtitleInfo(translation)
@@ -192,10 +203,11 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         chosenSavedHeight = 0
     }
 
-    fun play(episodeId: Int, translationId: Int) {
+    fun play(episodeId: Int, translationId: Int, startsFromSaved: Boolean) {
         close()
         this.episodeId = episodeId
         this.translationId = translationId
+        this.startsFromSaved = startsFromSaved
         startPositionMs = null
         resumeMs = 0
         playsWhenReady = true
@@ -227,6 +239,11 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
             address = 0
             start()
         }
+    }
+
+    fun changeSpeed(newSpeed: Float) {
+        speed = newSpeed
+        current?.setPlaybackSpeed(newSpeed)
     }
 
     fun showSubtitles(isShown: Boolean) {
@@ -280,6 +297,13 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         seekTo((current ?: return).currentPosition + offsetMs)
     }
 
+    fun resumePlaying() {
+        startsFromSaved = true
+        playsWhenReady = true
+        if (resumeMs > 0) resume()
+        current?.play()
+    }
+
     fun resume() {
         positionMs = resumeMs
         current?.seekTo(resumeMs)
@@ -310,7 +334,8 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
                 video = loaded
                 useSubtitles { loadSubtitles(loaded) }
                 if (startPositionMs == null) {
-                    resumeMs = core.progress.resumePosition(episodeId).takeIf { it >= MIN_RESUME_MS } ?: 0
+                    val saved = core.progress.resumePosition(episodeId).takeIf { it >= MIN_RESUME_MS } ?: 0
+                    if (startsFromSaved) startPositionMs = saved else resumeMs = saved
                 }
                 start()
             } catch (error: ApiException) {
@@ -418,10 +443,12 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         hasEnded = false
         isBuffering = true
         positionMs = startPositionMs ?: 0
+        bufferedMs = 0
         player.addListener(PlaybackListener(player))
         applySubtitleVisibility(player)
         player.setMediaItem(mediaItem(quality.urls[address]), positionMs)
         player.playWhenReady = playsWhenReady
+        player.setPlaybackSpeed(speed)
         player.prepare()
         updating = scope.launch { updatePosition(player) }
     }
@@ -475,6 +502,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         var offerUpdates = 0
         while (true) {
             positionMs = player.currentPosition
+            bufferedMs = player.bufferedPosition
             if (player.duration > 0) durationMs = player.duration
             updates++
             if (updates % UPDATES_PER_SAVE == 0 && player.isPlaying) savePosition(player)

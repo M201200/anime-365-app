@@ -1,6 +1,8 @@
 package io.github.m201200.anime365.episode
 
+import android.os.BatteryManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -28,6 +30,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
@@ -57,18 +61,21 @@ internal fun PlayerArea(
     player: EpisodePlayer,
     settings: Settings,
     savedHeights: List<Int>,
-    title: String,
+    title: VideoTitle,
     isGuest: Boolean,
     isFullscreen: Boolean,
     isInPictureInPicture: Boolean,
+    isLocked: Boolean,
     onPlay: (() -> Unit)?,
+    onLock: (Boolean) -> Unit,
     onFullscreen: () -> Unit,
     onPrevious: (() -> Unit)?,
     onNext: (() -> Unit)?,
     onShowTracks: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
+    var fillsScreen by remember { mutableStateOf(settings.fillsScreen) }
+    Box(modifier.clipToBounds().background(Color.Black), contentAlignment = Alignment.Center) {
         val state = player.state
         when {
             state is PlayerState.Failed -> MessageBox(stringResource(state.message), onRetry = player::retry)
@@ -78,7 +85,13 @@ internal fun PlayerArea(
             !player.isOpen && onPlay == null -> if (isFullscreen) CircularProgressIndicator(color = Color.White)
 
             else -> {
-                if (state is PlayerState.Ready) VideoWithSubtitles(state.player, player.subtitleSize)
+                if (state is PlayerState.Ready) {
+                    VideoWithSubtitles(
+                        state.player,
+                        player.subtitleSize,
+                        fillsScreen = fillsScreen && isFullscreen && !isInPictureInPicture,
+                    )
+                }
                 ControlsLayer(
                     player = player,
                     settings = settings,
@@ -87,7 +100,14 @@ internal fun PlayerArea(
                     isStarted = state is PlayerState.Ready,
                     isFullscreen = isFullscreen,
                     isInPictureInPicture = isInPictureInPicture,
+                    isLocked = isLocked,
+                    fillsScreen = fillsScreen,
                     onPlay = { onPlay?.invoke() },
+                    onFill = {
+                        fillsScreen = !fillsScreen
+                        settings.fillsScreen = fillsScreen
+                    },
+                    onLock = onLock,
                     onFullscreen = onFullscreen,
                     onPrevious = onPrevious,
                     onNext = onNext,
@@ -155,11 +175,15 @@ private fun ControlsLayer(
     player: EpisodePlayer,
     settings: Settings,
     savedHeights: List<Int>,
-    title: String,
+    title: VideoTitle,
     isStarted: Boolean,
     isFullscreen: Boolean,
     isInPictureInPicture: Boolean,
+    isLocked: Boolean,
+    fillsScreen: Boolean,
     onPlay: () -> Unit,
+    onFill: () -> Unit,
+    onLock: (Boolean) -> Unit,
     onFullscreen: () -> Unit,
     onPrevious: (() -> Unit)?,
     onNext: (() -> Unit)?,
@@ -177,6 +201,7 @@ private fun ControlsLayer(
     LaunchedEffect(player.isPlaying) {
         if (!player.isPlaying) isShown = true
     }
+    BackHandler(isLocked) { isShown = true }
     val gestures = Modifier
         .semantics {
             onClick(toggleLabel) {
@@ -184,12 +209,17 @@ private fun ControlsLayer(
                 true
             }
         }
-        .pointerInput(player) {
+        .pointerInput(player, isLocked) {
+            val onDoubleTap = { place: Offset ->
+                player.seekBy(if (place.x < size.width / 2) -SEEK_STEP_MS else SEEK_STEP_MS)
+            }
             detectTapGestures(
-                onDoubleTap = { player.seekBy(if (it.x < size.width / 2) -SEEK_STEP_MS else SEEK_STEP_MS) },
+                onDoubleTap = onDoubleTap.takeIf { !isLocked },
                 onTap = { isShown = !isShown },
             )
         }
+    val areControlsShown = !isInPictureInPicture && (isShown || !isStarted)
+    val areSubtitlesMissing = player.haveSubtitlesFailed && player.showsSubtitles
     Box(
         Modifier
             .fillMaxSize()
@@ -197,31 +227,44 @@ private fun ControlsLayer(
             .then(if (isStarted) gestures else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        if (!isInPictureInPicture && (isShown || !isStarted)) {
+        if (areControlsShown && !isLocked) {
             PlayerControls(
                 title = title,
                 isStarted = isStarted,
                 isPlaying = player.isPlaying,
                 isBuffering = if (isStarted) player.isBuffering else player.isOpen,
                 positionMs = player.positionMs,
+                bufferedMs = player.bufferedMs,
                 durationMs = player.durationMs,
+                canSkipOpening = player.canSkipOpening && (isFullscreen || !areSubtitlesMissing),
+                speed = player.speed,
+                fillsScreen = fillsScreen,
                 heights = player.heights,
                 heightsError = player.heightsError,
                 height = player.shownHeight(savedHeights),
                 savedHeights = savedHeights,
                 isFullscreen = isFullscreen,
                 subtitles = subtitleOptions(player),
+                batteryPercent = {
+                    view.context.getSystemService(BatteryManager::class.java)
+                        .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                },
                 actions = PlayerActions(
                     onTogglePlaying = if (isStarted) player::togglePlaying else onPlay,
                     onSeekBy = player::seekBy,
                     onSeekTo = player::seekTo,
                     onOpenHeights = player::loadHeights,
                     onHeight = { player.changeHeight(it, savedHeights) },
+                    onSpeed = player::changeSpeed,
+                    onFill = onFill,
+                    onLock = { onLock(true) },
                     onFullscreen = onFullscreen,
                     onScreenshot = if (isStarted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         {
                             val folder = settings.screenshotFolder?.toUri()
-                            scope.launch { screenshot = takeScreenshot(view, player, title, folder) }
+                            val names = listOf(title.series, title.episode)
+                            val name = names.filter { it.isNotEmpty() }.joinToString(" · ")
+                            scope.launch { screenshot = takeScreenshot(view, player, name, folder) }
                         }
                     } else {
                         null
@@ -235,7 +278,14 @@ private fun ControlsLayer(
         } else if (player.isBuffering) {
             CircularProgressIndicator(color = Color.White)
         }
-        if (!isStarted || isInPictureInPicture) return@Box
+        if (areControlsShown && isLocked) {
+            UnlockButton(
+                onUnlock = { onLock(false) },
+                onHide = { isShown = false },
+                modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(horizontal = 8.dp),
+            )
+        }
+        if (!isStarted || isInPictureInPicture || isLocked) return@Box
         val atBottom = Modifier
             .align(Alignment.BottomCenter)
             .then(if (isFullscreen) Modifier.safeDrawingPadding() else Modifier)
@@ -250,7 +300,7 @@ private fun ControlsLayer(
             ScreenshotMessage(taken.folder, onShare, atBottom.padding(start = 16.dp, end = 16.dp, bottom = 40.dp))
         } else if (player.resumeMs > 0) {
             ResumeOffer(player.resumeMs, player::resume, player::dismissResume, atBottom.padding(bottom = 40.dp))
-        } else if (isShown && player.haveSubtitlesFailed && player.showsSubtitles) {
+        } else if (isShown && areSubtitlesMissing) {
             SubtitlesFailure(player::retrySubtitles, atBottom.padding(bottom = 48.dp))
         }
     }

@@ -30,13 +30,13 @@ class SeekingTest {
         repeat(3) {
             seeking.press(1)
             advanceTimeBy(100)
-            assertEquals(it, ((seeking.targetMs ?: (5 * MINUTE_MS)) - 5 * MINUTE_MS).toInt() / 15_000)
+            assertEquals(it, ((seeking.targetMs ?: (5 * MINUTE_MS)) - 5 * MINUTE_MS).toInt() / 10_000)
             seeking.release()
             advanceTimeBy(100)
         }
         assertEquals(emptyList<Long>(), jumps)
         advanceTimeBy(JUMP_DELAY_MS)
-        assertEquals(listOf(5 * MINUTE_MS + 45_000), jumps)
+        assertEquals(listOf(5 * MINUTE_MS + 30_000), jumps)
         assertNull(seeking.targetMs)
     }
 

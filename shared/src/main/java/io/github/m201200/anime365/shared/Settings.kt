@@ -14,6 +14,7 @@ private const val TRANSLATION_TYPE = "translation_type_"
 private const val TRANSLATION_TEAM = "translation_team_"
 private const val VIDEO_HEIGHT = "video_height"
 private const val DEFAULT_VIDEO_HEIGHT = 1080
+private const val FILLS_SCREEN = "fills_screen"
 private const val SHOWS_SUBTITLES = "shows_subtitles"
 private const val SUBTITLE_SIZE = "subtitle_size"
 private const val DEFAULT_SUBTITLE_SIZE = 100
@@ -24,7 +25,7 @@ private const val DOWNLOADS_ONLY_ON_WIFI = "downloads_only_on_wifi"
 private const val DIMMING_MINUTES = "dimming_minutes"
 private const val DEFAULT_DIMMING_MINUTES = 5
 private const val DIMMING_PERCENT = "dimming_percent"
-private const val DEFAULT_DIMMING_PERCENT = 60
+private const val DEFAULT_DIMMING_PERCENT = 70
 private const val UPDATE_CHECKED_AT = "update_checked_at"
 private const val FOUND_UPDATE = "found_update"
 
@@ -42,6 +43,10 @@ class Settings(context: Context, private val account: Account) {
     var videoHeight: Int
         get() = storage.getInt(VIDEO_HEIGHT, DEFAULT_VIDEO_HEIGHT)
         set(value) = storage.edit { putInt(VIDEO_HEIGHT, value) }
+
+    var fillsScreen: Boolean
+        get() = storage.getBoolean(FILLS_SCREEN, false)
+        set(value) = storage.edit { putBoolean(FILLS_SCREEN, value) }
 
     var showsSubtitles: Boolean
         get() = storage.getBoolean(SHOWS_SUBTITLES, true)

@@ -44,7 +44,7 @@ Media buttons of the remote (play, pause, rewind, fast forward, next, previous) 
 
 ### Seeking
 
-- A quick press jumps 15 seconds. It counts on release, which tells it apart from a hold
+- A quick press jumps 10 seconds. It counts on release, which tells it apart from a hold
 - A hold moves about 4 steps a second: 2 seconds each at first, then 5, 10 and 30, growing every 1.5 seconds
 - 60-second steps only in videos longer than an hour
 - Releasing or changing direction starts the next hold from 2 seconds
