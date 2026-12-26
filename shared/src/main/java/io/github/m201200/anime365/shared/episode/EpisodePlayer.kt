@@ -22,24 +22,33 @@ import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.DefaultExtractorsFactory
 import io.github.m201200.anime365.core.Video
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.USER_AGENT
 import io.github.m201200.anime365.core.api.VideoQuality
+import io.github.m201200.anime365.core.liftSubtitles
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.errorText
+import io.github.peerless2012.ass.AssTrack
+import io.github.peerless2012.ass.media.AssHandler
 import io.github.peerless2012.ass.media.AssHandlerConfig
-import io.github.peerless2012.ass.media.kt.buildWithAssSupport
+import io.github.peerless2012.ass.media.kt.withAssMkvSupport
+import io.github.peerless2012.ass.media.kt.withAssSupport
+import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory
 import io.github.peerless2012.ass.media.type.AssRenderType
 import java.io.File
 import java.io.IOException
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -48,9 +57,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val positionUpdateInterval = 500.milliseconds
 private val resizeSettleTime = 100.milliseconds
+private val shownFrameTime = 200.milliseconds
+private val redrawTimeout = 3.seconds
 private const val REDRAW_SEEK_MS = 1
 private const val UPDATES_PER_SAVE = 20
 private const val RESUME_OFFER_UPDATES = 20
@@ -100,6 +112,13 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
     private var listing: Job? = null
     private var updating: Job? = null
     private var redrawing: Job? = null
+    private var redrawnFrame: CompletableDeferred<Unit>? = null
+    private var assHandler: AssHandler? = null
+    private var lifting: Job? = null
+    private var liftedTrack: AssTrack? = null
+    private var liftedTrackShare = 0f
+    private var subtitleLift = 0f
+    private var isCapturing = false
 
     var state by mutableStateOf<PlayerState>(PlayerState.Idle)
         private set
@@ -267,6 +286,29 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         if (current == null || !changesFile) return
         close()
         startWithSubtitles { loaded }
+    }
+
+    fun liftSubtitles(share: Float) {
+        if (share == subtitleLift) return
+        subtitleLift = share
+        applySubtitleLift()
+    }
+
+    suspend fun <T> withSubtitlesInPlace(capture: suspend () -> T): T {
+        val player = current
+        if (player == null || assHandler?.track == null || subtitleLift == 0f) return capture()
+        redrawing?.cancel()
+        isCapturing = true
+        showSubtitleTrack()
+        try {
+            redraw(player)
+            delay(shownFrameTime)
+            return capture()
+        } finally {
+            isCapturing = false
+            showSubtitleTrack()
+            if (current === player) redrawPausedFrame(player)
+        }
     }
 
     fun retrySubtitles() {
@@ -480,7 +522,51 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
             return builder.setMediaSourceFactory(DefaultMediaSourceFactory(sources)).build()
         }
         val config = AssHandlerConfig(maxRenderPixels = MAX_SUBTITLE_PIXELS)
-        return builder.buildWithAssSupport(context, AssRenderType.EFFECTS_ATLAS, config, null, sources)
+        val handler = AssHandler(AssRenderType.EFFECTS_ATLAS, config)
+        val parsers = AssSubtitleParserFactory(handler)
+        val extractors = DefaultExtractorsFactory().withAssMkvSupport(parsers, handler)
+        val player = builder
+            .setMediaSourceFactory(DefaultMediaSourceFactory(sources, extractors).setSubtitleParserFactory(parsers))
+            .setRenderersFactory(DefaultRenderersFactory(context).withAssSupport(handler))
+            .build()
+        handler.init(player)
+        assHandler = handler
+        return player
+    }
+
+    private fun applySubtitleLift() {
+        val player = current ?: return
+        val handler = assHandler ?: return
+        val file = subtitles?.file ?: return
+        if (handler.track == null) return
+        lifting?.cancel()
+        lifting = scope.launch {
+            val share = subtitleLift
+            if (share > 0 && share != liftedTrackShare) {
+                if (liftedTrack != null) delay(resizeSettleTime)
+                liftedTrack = loadLiftedTrack(handler, file, share) ?: return@launch
+                liftedTrackShare = share
+            }
+            showSubtitleTrack()
+            redrawPausedFrame(player)
+        }
+    }
+
+    private suspend fun loadLiftedTrack(handler: AssHandler, file: File, share: Float): AssTrack? =
+        withContext(Dispatchers.IO) {
+            try {
+                val text = liftSubtitles(file.readText(Charsets.ISO_8859_1), share)
+                handler.ass.createTrack().apply { readBuffer(text.toByteArray(Charsets.ISO_8859_1)) }
+            } catch (_: IOException) {
+                null
+            }
+        }
+
+    private fun showSubtitleTrack() {
+        val handler = assHandler ?: return
+        val track = handler.track ?: return
+        val isLifted = subtitleLift > 0 && !isCapturing
+        handler.render?.setTrack(liftedTrack.takeIf { isLifted } ?: track)
     }
 
     private fun redrawPausedFrame(player: ExoPlayer) {
@@ -488,11 +574,19 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         if (subtitles?.mimeType != MimeTypes.TEXT_SSA) return
         redrawing = scope.launch {
             delay(resizeSettleTime)
-            if (!player.playWhenReady &&
-                player.playbackState == Player.STATE_READY
-            ) {
-                player.seekTo(player.currentPosition + REDRAW_SEEK_MS)
-            }
+            redraw(player)
+        }
+    }
+
+    private suspend fun redraw(player: ExoPlayer) {
+        if (player.playWhenReady || player.playbackState != Player.STATE_READY) return
+        val frame = CompletableDeferred<Unit>()
+        redrawnFrame = frame
+        try {
+            player.seekTo(player.currentPosition + REDRAW_SEEK_MS)
+            withTimeoutOrNull(redrawTimeout) { frame.await() }
+        } finally {
+            if (redrawnFrame === frame) redrawnFrame = null
         }
     }
 
@@ -543,6 +637,10 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
     private fun release(player: ExoPlayer) {
         state = PlayerState.Loading
         isPlaying = false
+        lifting?.cancel()
+        assHandler = null
+        liftedTrack = null
+        liftedTrackShare = 0f
         player.release()
     }
 
@@ -597,10 +695,19 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
                 return
             }
             isPlaying = player.playWhenReady && !hasEnded
-            isBuffering = player.playbackState == Player.STATE_BUFFERING
+            isBuffering = player.playbackState == Player.STATE_BUFFERING && redrawnFrame == null
+            if (subtitleLift > 0 && liftedTrack != null) {
+                showSubtitleTrack()
+            } else if (subtitleLift > 0 && lifting?.isActive != true) {
+                applySubtitleLift()
+            }
             val format = player.videoFormat ?: return
             val width = (format.width * format.pixelWidthHeightRatio).roundToInt()
             if (width > 0 && format.height > 0) aspectRatio = Rational(width, format.height)
+        }
+
+        override fun onRenderedFirstFrame() {
+            if (current === player) redrawnFrame?.complete(Unit)
         }
 
         override fun onSurfaceSizeChanged(width: Int, height: Int) {

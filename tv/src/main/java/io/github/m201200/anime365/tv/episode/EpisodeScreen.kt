@@ -60,6 +60,7 @@ import kotlinx.coroutines.delay
 
 private val controlsTimeout = 5.seconds
 private val timeBarTimeout = 1.5.seconds
+private val liftedSubtitlesBottom = 116.dp
 
 private val okKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
@@ -248,7 +249,10 @@ private fun PlayerScreen(
                 .focusProperties { canFocus = place == FocusPlace.VIDEO }
                 .focusable(),
         )
-        if (state is PlayerState.Ready) VideoWithSubtitles(state.player, player.subtitleSize)
+        if (state is PlayerState.Ready) {
+            val isBottomCovered = place == FocusPlace.CONTROLS || (place == FocusPlace.VIDEO && isTimeBarShown)
+            VideoWithSubtitles(player, state.player, if (isBottomCovered) liftedSubtitlesBottom else 0.dp)
+        }
         val isLoading = model.page.state == LoadState.Loading || state == PlayerState.Loading
         if (isLoading || (state is PlayerState.Ready && player.isBuffering)) Spinner()
 

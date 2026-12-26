@@ -36,6 +36,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.ui.compose)
+    implementation(libs.ass.kt)
     implementation(libs.ass.media)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

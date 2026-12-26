@@ -22,8 +22,11 @@ suspend fun videoFrame(screen: View, player: EpisodePlayer): Bitmap? {
     val video = screen.allViews.filterIsInstance<SurfaceView>().firstOrNull() ?: return null
     if (!video.holder.surface.isValid || video.width == 0 || video.height == 0) return null
     val surface = createBitmap(video.width, video.height)
-    val result = suspendCancellableCoroutine { continuation ->
-        PixelCopy.request(video, surface, { continuation.resume(it) }, Handler(Looper.getMainLooper()))
+    val result = player.withSubtitlesInPlace {
+        if (!video.holder.surface.isValid) return@withSubtitlesInPlace PixelCopy.ERROR_SOURCE_INVALID
+        suspendCancellableCoroutine { continuation ->
+            PixelCopy.request(video, surface, { continuation.resume(it) }, Handler(Looper.getMainLooper()))
+        }
     }
     if (result != PixelCopy.SUCCESS) return null
     val bounds = videoBounds(Rect(0, 0, surface.width, surface.height), player.aspectRatio)

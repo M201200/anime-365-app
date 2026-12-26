@@ -77,6 +77,7 @@ The type chosen for this anime comes first, then the type chosen last in any ani
 - **ASS files are downloaded before playback**, because the player stalls when it reads large ones from the network. They stay in the cache for a day.
 - **ASS is drawn by `ass-media`** in its `EFFECTS_ATLAS` mode, which keeps effects in step with the picture. If the file cannot be loaded, the player switches to plain VTT. A drawing error first restarts the video once at the same position, and only the second one switches. If that fails too, the video plays without subtitles and «Повторить» loads them again.
 - **Offset and size** are applied by writing a changed copy of the file and restarting the player at the same position, because the player has no such settings. The size changes only in styles used for speech, so signs stay in place. The offset is kept for each translation, the size for all videos.
+- **Subtitles rise while the controls or the seek bar are shown**, so nothing covers them. For ASS the player switches to a second copy of the file with larger bottom margins, and a paused frame is drawn again. Signs and lines at the top stay in place. Screenshots are taken with the subtitles in their usual place.
 
 ### Phone only
 

@@ -55,6 +55,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val screenshotMessageTime = 4.seconds
+private val liftedSubtitlesBottom = 56.dp
 
 @Composable
 internal fun PlayerArea(
@@ -75,6 +76,7 @@ internal fun PlayerArea(
     modifier: Modifier = Modifier,
 ) {
     var fillsScreen by remember { mutableStateOf(settings.fillsScreen) }
+    var isShown by remember { mutableStateOf(true) }
     Box(modifier.clipToBounds().background(Color.Black), contentAlignment = Alignment.Center) {
         val state = player.state
         when {
@@ -87,8 +89,9 @@ internal fun PlayerArea(
             else -> {
                 if (state is PlayerState.Ready) {
                     VideoWithSubtitles(
+                        player,
                         state.player,
-                        player.subtitleSize,
+                        if (isShown && !isLocked && !isInPictureInPicture) liftedSubtitlesBottom else 0.dp,
                         fillsScreen = fillsScreen && isFullscreen && !isInPictureInPicture,
                     )
                 }
@@ -102,6 +105,9 @@ internal fun PlayerArea(
                     isInPictureInPicture = isInPictureInPicture,
                     isLocked = isLocked,
                     fillsScreen = fillsScreen,
+                    isShown = isShown,
+                    onShow = { isShown = it },
+                    onToggle = { isShown = !isShown },
                     onPlay = { onPlay?.invoke() },
                     onFill = {
                         fillsScreen = !fillsScreen
@@ -181,6 +187,9 @@ private fun ControlsLayer(
     isInPictureInPicture: Boolean,
     isLocked: Boolean,
     fillsScreen: Boolean,
+    isShown: Boolean,
+    onShow: (Boolean) -> Unit,
+    onToggle: () -> Unit,
     onPlay: () -> Unit,
     onFill: () -> Unit,
     onLock: (Boolean) -> Unit,
@@ -189,7 +198,6 @@ private fun ControlsLayer(
     onNext: (() -> Unit)?,
     onShowTracks: (() -> Unit)?,
 ) {
-    var isShown by remember { mutableStateOf(true) }
     val toggleLabel = stringResource(R.string.player_controls)
     var screenshot by remember { mutableStateOf<Screenshot?>(null) }
     val view = LocalView.current
@@ -199,13 +207,13 @@ private fun ControlsLayer(
         screenshot = null
     }
     LaunchedEffect(player.isPlaying) {
-        if (!player.isPlaying) isShown = true
+        if (!player.isPlaying) onShow(true)
     }
-    BackHandler(isLocked) { isShown = true }
+    BackHandler(isLocked) { onShow(true) }
     val gestures = Modifier
         .semantics {
             onClick(toggleLabel) {
-                isShown = !isShown
+                onToggle()
                 true
             }
         }
@@ -215,7 +223,7 @@ private fun ControlsLayer(
             }
             detectTapGestures(
                 onDoubleTap = onDoubleTap.takeIf { !isLocked },
-                onTap = { isShown = !isShown },
+                onTap = { onToggle() },
             )
         }
     val areControlsShown = !isInPictureInPicture && (isShown || !isStarted)
@@ -272,7 +280,7 @@ private fun ControlsLayer(
                     onPrevious = onPrevious,
                     onNext = onNext,
                     onShowTracks = onShowTracks,
-                    onHide = { isShown = false },
+                    onHide = { onShow(false) },
                 ),
             )
         } else if (player.isBuffering) {
@@ -281,7 +289,7 @@ private fun ControlsLayer(
         if (areControlsShown && isLocked) {
             UnlockButton(
                 onUnlock = { onLock(false) },
-                onHide = { isShown = false },
+                onHide = { onShow(false) },
                 modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(horizontal = 8.dp),
             )
         }
