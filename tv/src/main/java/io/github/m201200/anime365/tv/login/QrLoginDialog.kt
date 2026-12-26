@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -24,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
@@ -39,6 +43,7 @@ import io.github.m201200.anime365.tv.components.Spinner
 
 private const val QUIET_ZONE = 4
 private val qrSize = 260.dp
+private val codeHeight = 40.dp
 
 @Composable
 internal fun QrLoginDialog(state: BrowserLoginState, onRestart: () -> Unit, onDismiss: () -> Unit) {
@@ -62,29 +67,41 @@ internal fun QrLoginContent(
         colors = SurfaceDefaults.colors(containerColor = Palette.raised, contentColor = Palette.text),
     ) {
         Row(Modifier.padding(32.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
-            Box(Modifier.size(qrSize), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(qrSize).background(Palette.card, MaterialTheme.shapes.small),
+                contentAlignment = Alignment.Center,
+            ) {
                 when (state) {
                     BrowserLoginState.Starting, BrowserLoginState.SigningIn -> Spinner()
 
                     is BrowserLoginState.Waiting -> QrCode(state.url)
 
-                    is BrowserLoginState.Failed -> Text(
-                        stringResource(state.error),
-                        color = MaterialTheme.colorScheme.error,
+                    is BrowserLoginState.Failed -> Icon(
+                        Icons.Default.Warning,
+                        contentDescription = null,
+                        Modifier.size(64.dp),
+                        tint = MaterialTheme.colorScheme.error,
                     )
                 }
             }
             Column(Modifier.width(340.dp), Arrangement.spacedBy(16.dp)) {
                 Text(stringResource(R.string.login_qr), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.login_qr_hint))
-                if (state is BrowserLoginState.Waiting) {
-                    Text(state.code, style = MaterialTheme.typography.headlineMedium)
+                Box(Modifier.heightIn(min = codeHeight), contentAlignment = Alignment.CenterStart) {
+                    if (state is BrowserLoginState.Waiting) {
+                        Text(state.code, style = MaterialTheme.typography.headlineMedium)
+                    }
+                    if (state is BrowserLoginState.Failed) {
+                        Text(stringResource(state.error), color = MaterialTheme.colorScheme.error)
+                    }
                 }
                 if (state is BrowserLoginState.Failed) {
-                    MainButton(onRestart, Modifier.focusRequester(focus)) {
-                        Text(stringResource(R.string.login_code_new))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        MainButton(onRestart, Modifier.focusRequester(focus)) {
+                            Text(stringResource(R.string.login_code_new))
+                        }
+                        PlainButton(onDismiss) { Text(stringResource(R.string.cancel)) }
                     }
-                    PlainButton(onDismiss) { Text(stringResource(R.string.cancel)) }
                 } else {
                     PlainButton(onDismiss, Modifier.focusRequester(focus)) { Text(stringResource(R.string.cancel)) }
                 }

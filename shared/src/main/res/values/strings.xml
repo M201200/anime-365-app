@@ -132,7 +132,6 @@
     <string name="home_recent_episode">%1$s в %2$s</string>
     <string name="home_all">Все</string>
     <string name="home_open">Открыть</string>
-    <string name="home_open_list">Перейти к списку</string>
     <string name="view_list">Показать списком</string>
     <string name="view_cards">Показать карточками</string>
 

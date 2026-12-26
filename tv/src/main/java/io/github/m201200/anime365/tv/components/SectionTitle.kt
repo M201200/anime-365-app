@@ -46,11 +46,12 @@ fun SectionTitle(
     modifier: Modifier = Modifier,
     color: Color = LocalContentColor.current,
     style: TextStyle = MaterialTheme.typography.titleLarge,
+    iconColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     Row(modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         if (icon != null) {
             val iconSize = with(LocalDensity.current) { style.fontSize.toDp() * ICON_TO_TEXT_SIZE }
-            Icon(icon, contentDescription = null, Modifier.size(iconSize), MaterialTheme.colorScheme.primary)
+            Icon(icon, contentDescription = null, Modifier.size(iconSize), iconColor)
         }
         Text(title, color = color, style = style)
     }

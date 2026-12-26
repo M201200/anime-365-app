@@ -57,6 +57,7 @@ fun PlainButton(
     enabled: Boolean = true,
     colors: ButtonColors = ButtonDefaults.colors(),
     border: BorderStroke? = null,
+    focusedScale: Float = FOCUSED_BUTTON_SCALE,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -66,7 +67,7 @@ fun PlainButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        scale = ButtonDefaults.scale(focusedScale = FOCUSED_BUTTON_SCALE),
+        scale = ButtonDefaults.scale(focusedScale = focusedScale),
         shape = ButtonDefaults.shape(shape),
         colors = colors,
         border = ButtonDefaults.border(

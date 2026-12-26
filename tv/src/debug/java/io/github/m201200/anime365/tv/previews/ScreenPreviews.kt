@@ -1,7 +1,11 @@
 package io.github.m201200.anime365.tv.previews
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.tv.material3.DrawerValue
@@ -81,9 +85,23 @@ private fun LoginPreview() = TvTheme {
 
 @Preview(device = TV_SCREEN)
 @Composable
-private fun QrLoginPreview() = TvTheme {
-    val url = "https://smotret-anime.com/qrLogin/confirm?" + "example-".repeat(8)
-    QrLoginContent(BrowserLoginState.Waiting(url, "012345"), remember { FocusRequester() }, {}, {})
+private fun QrLoginStartingPreview() = QrLoginSample(BrowserLoginState.Starting)
+
+@Preview(device = TV_SCREEN)
+@Composable
+private fun QrLoginPreview() = QrLoginSample(
+    BrowserLoginState.Waiting("https://smotret-anime.com/qrLogin/confirm?" + "example-".repeat(8), "012345"),
+)
+
+@Preview(device = TV_SCREEN)
+@Composable
+private fun QrLoginFailedPreview() = QrLoginSample(BrowserLoginState.Failed(R.string.login_code_expired))
+
+@Composable
+private fun QrLoginSample(state: BrowserLoginState) = TvTheme {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        QrLoginContent(state, remember { FocusRequester() }, {}, {})
+    }
 }
 
 @Preview(device = TV_SCREEN)
