@@ -118,6 +118,11 @@ Play Protect may offer to scan the app, because it does not come from Google Pla
 <details>
 <summary><b>All versions</b></summary>
 
+### 1.2 (27 December 2026)
+
+- Phone and tablet: updates are now downloaded in the browser. The app no longer needs the install permission, which may have been why Play Protect blocked version 1.1
+- TV: no changes, updates are still installed from the app
+
 ### 1.1 (27 December 2026)
 
 - The seek step can be chosen in the settings: 2, 5, 10, 15 or 30 seconds. Each account has its own (stored on the device)
