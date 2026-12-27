@@ -118,6 +118,15 @@ Play Protect may offer to scan the app, because it does not come from Google Pla
 <details>
 <summary><b>All versions</b></summary>
 
+### 1.1 (27 December 2026)
+
+- The seek step can be chosen in the settings: 2, 5, 10, 15 or 30 seconds. Each account has its own (stored on the device)
+- Seeking inside the loaded part of the video is now instant, and the screen shows how many seconds you have jumped
+- When the site's domain is unavailable, the app now switches automatically to the one that answers first. The address for opening the site can be chosen in the settings and in the window for signing in through the browser or by QR code
+- Phone and tablet: a double tap in the center of the video pauses it when the player controls are hidden
+- TV: Back from the player opens the anime page. If the player controls have just hidden by themselves, an accidental press of Back does not close it
+- TV: the closed menu is now hidden. It can be brought back in the settings
+
 ### 1.0 (26 December 2026)
 
 - First version for phones, tablets and TV
