@@ -146,7 +146,7 @@ private fun UpdateStatus(update: AppUpdate, stage: UpdateStage, downloadedBytes:
             }
         }
         Text(
-            updateStatusText(update, stage, downloadedBytes, isBlocked = false),
+            updateStatusText(update, stage, downloadedBytes),
             Modifier.fillMaxWidth(),
             color = with(MaterialTheme.colorScheme) {
                 if (stage is UpdateStage.Failed) error else onSurfaceVariant

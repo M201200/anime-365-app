@@ -83,7 +83,6 @@ import io.github.m201200.anime365.shared.episode.EpisodePage
 import io.github.m201200.anime365.shared.home.HomeSection
 import io.github.m201200.anime365.shared.loading.LoadState
 import io.github.m201200.anime365.shared.login.BrowserLoginState
-import io.github.m201200.anime365.shared.updates.UpdateStage
 import io.github.m201200.anime365.shared.uploadDate
 import io.github.m201200.anime365.updates.UpdateDialogContent
 
@@ -678,10 +677,8 @@ private fun DownloadAllWidePreview() = DownloadAllPreview()
 private fun UpdatePreview() = PreviewTheme {
     UpdateDialogContent(
         AppUpdate("1.1", "- Обновления внутри приложения\n- Исправлены мелкие ошибки", "", 20_000_000),
-        UpdateStage.Offer,
-        downloadedBytes = 0,
         isBlocked = false,
-        onInstall = {},
+        onDownload = {},
         onClose = {},
     )
 }

@@ -73,6 +73,7 @@
     <string name="update_version">Доступна версия %1$s</string>
     <string name="update_notes">Что нового</string>
     <string name="update_hint">Размер: %1$s. После установки приложение закроется, откройте его снова.</string>
+    <string name="update_browser_hint">Размер: %1$s. Файл скачается в браузере. Откройте его, чтобы обновить приложение.</string>
     <string name="update_blocked">Обновить можно, когда закончится скачивание или перенос серий</string>
     <string name="update_installing">Установка…</string>
     <string name="update_failed">Не удалось установить обновление</string>

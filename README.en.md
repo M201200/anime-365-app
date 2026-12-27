@@ -111,7 +111,7 @@ Installing the app requires a device with Android 8.0 or newer. Watching anime r
 
 Play Protect may offer to scan the app, because it does not come from Google Play.
 
-**Updates.** The app finds a new version itself and shows a button with a green arrow. Nothing is installed without your consent.
+**Updates.** The app finds a new version itself and shows a button with a green arrow. On a TV the update is installed right from the app, on a phone and tablet the file is downloaded in the browser. Nothing is installed without your consent.
 
 ## Changelog
 

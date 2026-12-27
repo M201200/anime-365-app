@@ -122,8 +122,9 @@ The type chosen for this anime comes first, then the type chosen last in any ani
 
 - The apps ask GitHub for the latest release when they open, at most once a day. The version row in the settings asks at any time.
 - A found version is offered with a button and never installed by itself. On the phone it waits until no episode is being downloaded or moved.
-- Android asks for permission the first time. Android 12 and newer usually do not ask again; older versions ask every time.
-- Android refuses an APK signed with another key. Such a file is deleted, so «Повторить» downloads it again.
+- The phone app opens the APK in the browser, and the user installs the downloaded file. It has no permission to install apps, because Play Protect blocked version 1.1 as harmful and rated a build without the install permissions safe.
+- The TV app downloads and installs the APK itself, because many TVs have no browser. Android asks for permission the first time. Android 12 and newer usually do not ask again; older versions ask every time.
+- Android refuses an APK signed with another key. The TV app deletes such a file, so «Повторить» downloads it again.
 
 ## 8. TV
 

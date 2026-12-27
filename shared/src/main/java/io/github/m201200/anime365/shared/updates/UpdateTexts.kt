@@ -22,18 +22,10 @@ fun versionDetails(updates: Updates): String =
         ?: stringResource(updates.checkText)
 
 @Composable
-fun updateStatusText(update: AppUpdate, stage: UpdateStage, downloadedBytes: Long, isBlocked: Boolean): String =
+fun updateStatusText(update: AppUpdate, stage: UpdateStage, downloadedBytes: Long): String =
     when (stage) {
-        UpdateStage.Offer ->
-            if (isBlocked) {
-                stringResource(R.string.update_blocked)
-            } else {
-                stringResource(R.string.update_hint, fileSize(LocalResources.current, update.bytes))
-            }
-
+        UpdateStage.Offer -> stringResource(R.string.update_hint, fileSize(LocalResources.current, update.bytes))
         UpdateStage.Downloading -> progressText(LocalResources.current, downloadedBytes, update.bytes)
-
         UpdateStage.Installing, is UpdateStage.Confirming -> stringResource(R.string.update_installing)
-
         is UpdateStage.Failed -> stringResource(stage.error)
     }
