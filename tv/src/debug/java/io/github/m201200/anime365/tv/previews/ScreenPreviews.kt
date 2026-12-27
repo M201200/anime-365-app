@@ -19,6 +19,7 @@ import io.github.m201200.anime365.core.api.DisplayDate
 import io.github.m201200.anime365.core.api.Episode
 import io.github.m201200.anime365.core.api.Genre
 import io.github.m201200.anime365.core.api.ListSeries
+import io.github.m201200.anime365.core.api.SITE_URL
 import io.github.m201200.anime365.core.api.Series
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.core.api.WatchNextItem
@@ -103,7 +104,7 @@ private fun QrLoginFailedPreview() = QrLoginSample(BrowserLoginState.Failed(R.st
 @Composable
 private fun QrLoginSample(state: BrowserLoginState) = TvTheme {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        QrLoginContent(state, remember { FocusRequester() }, {}, {})
+        QrLoginContent(state, SITE_URL, remember { FocusRequester() }, {}, {}, {})
     }
 }
 
@@ -191,6 +192,10 @@ private fun ProfileSample(user: LoadState<User>) = TvTheme {
 @Composable
 private fun SettingsPreview() = TvTheme {
     SettingsContent(
+        site = "smotret-anime.com",
+        onSite = {},
+        showsClosedMenu = false,
+        onClosedMenu = {},
         dimming = "Через 5 мин. без нажатий, на 70%",
         onDimming = {},
         version = "1.0",
@@ -221,6 +226,7 @@ private fun MenuPreview(state: DrawerValue) = TvTheme {
                 selected = Page.ONGOING,
                 expanded = Page.HOME,
                 isSignedIn = true,
+                isHiddenWhenClosed = false,
                 isRequested = { false },
                 onFocus = {},
                 onEnter = {},

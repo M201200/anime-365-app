@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import io.github.m201200.anime365.shared.LocalSiteAddress
 import io.github.m201200.anime365.tv.dimming.DimmingOverlay
 import io.github.m201200.anime365.tv.dimming.IdleWatch
 import io.github.m201200.anime365.tv.dimming.LocalIdleWatch
@@ -31,7 +32,10 @@ class MainActivity : ComponentActivity() {
             TvTheme {
                 var isGuest by rememberSaveable { mutableStateOf(false) }
                 if (services.session.isSignedIn || isGuest) {
-                    CompositionLocalProvider(LocalIdleWatch provides idleWatch) {
+                    CompositionLocalProvider(
+                        LocalIdleWatch provides idleWatch,
+                        LocalSiteAddress provides services.settings.siteAddress,
+                    ) {
                         MainScreen(
                             services = services,
                             launcherRows = launcherRows,
@@ -42,7 +46,7 @@ class MainActivity : ComponentActivity() {
                         DimmingOverlay(services.settings)
                     }
                 } else {
-                    LoginScreen(services.session, onGuest = { isGuest = true })
+                    LoginScreen(services.session, services.settings, onGuest = { isGuest = true })
                 }
             }
         }

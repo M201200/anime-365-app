@@ -1,15 +1,17 @@
 package io.github.m201200.anime365.core.auth
 
 import io.github.m201200.anime365.core.api.AccessToken
+import io.github.m201200.anime365.core.api.ApiAddress
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.api.ApiResponse
-import io.github.m201200.anime365.core.api.SITE_URL
 import io.github.m201200.anime365.core.api.USER_AGENT
 import io.github.m201200.anime365.core.api.apiCall
 import io.github.m201200.anime365.core.api.apiJson
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import okhttp3.Cookie
 import okhttp3.CookieJar
@@ -52,24 +54,35 @@ internal interface SiteLoginApi {
     suspend fun token(@Query("app") app: String): ApiResponse<AccessToken>
 }
 
-class BrowserLogin(siteUrl: String = SITE_URL) {
-    private val site = createSiteLoginApi(siteUrl)
+class BrowserLogin(private val address: ApiAddress) {
+    private var api = createSiteLoginApi(address.current)
     private var csrf = ""
 
     suspend fun start(): LoginRequest {
-        val page = apiCall { ApiResponse(site.page().string()) }
-        val quoted = csrfPattern.find(page)?.groupValues?.get(1) ?: throw ApiException(ApiErrorKind.UNEXPECTED)
-        csrf = apiCall { ApiResponse(apiJson.decodeFromString<String>(quoted)) }
-        return apiCall { ApiResponse(site.start(csrf)) }
+        val current = address.current
+        return try {
+            start(current)
+        } catch (failure: ApiException) {
+            if (failure.kind != ApiErrorKind.NETWORK) throw failure
+            start(withContext(Dispatchers.IO) { address.replace(current) } ?: throw failure)
+        }
     }
 
-    suspend fun confirmation(): LoginConfirmation = when (apiCall { ApiResponse(site.status(csrf)) }.status) {
+    private suspend fun start(siteUrl: String): LoginRequest {
+        api = createSiteLoginApi(siteUrl)
+        val page = apiCall { ApiResponse(api.page().string()) }
+        val quoted = csrfPattern.find(page)?.groupValues?.get(1) ?: throw ApiException(ApiErrorKind.UNEXPECTED)
+        csrf = apiCall { ApiResponse(apiJson.decodeFromString<String>(quoted)) }
+        return apiCall { ApiResponse(api.start(csrf)) }
+    }
+
+    suspend fun confirmation(): LoginConfirmation = when (apiCall { ApiResponse(api.status(csrf)) }.status) {
         "signedIn" -> LoginConfirmation.CONFIRMED
         "expired" -> LoginConfirmation.EXPIRED
         else -> LoginConfirmation.WAITING
     }
 
-    suspend fun token(): String = apiCall { site.token(APP_ID) }.value
+    suspend fun token(): String = apiCall { api.token(APP_ID) }.value
 }
 
 private class SessionCookies : CookieJar {

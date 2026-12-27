@@ -2,8 +2,10 @@ package io.github.m201200.anime365.core
 
 import android.content.Context
 import androidx.room.Room
+import io.github.m201200.anime365.core.api.ApiAddress
 import io.github.m201200.anime365.core.api.createAnimeApi
 import io.github.m201200.anime365.core.auth.Account
+import io.github.m201200.anime365.core.auth.BrowserLogin
 import io.github.m201200.anime365.core.auth.TokenStore
 import io.github.m201200.anime365.core.downloads.DownloadDatabase
 import io.github.m201200.anime365.core.downloads.DownloadFiles
@@ -15,7 +17,8 @@ import io.github.m201200.anime365.core.progress.ProgressDatabase
 import io.github.m201200.anime365.core.progress.userIdMigration
 
 class AnimeCore(context: Context) {
-    private val api = createAnimeApi()
+    private val apiAddress = ApiAddress(context)
+    private val api = createAnimeApi(apiAddress)
     private val progressDatabase = Room
         .databaseBuilder(context, ProgressDatabase::class.java, "progress.db")
         .addMigrations(userIdMigration)
@@ -34,4 +37,6 @@ class AnimeCore(context: Context) {
     val downloadFiles = DownloadFiles(context)
     val episodeDownloader = EpisodeDownloader(context, catalog, downloads, downloadFiles)
     val downloadMover = DownloadMover(downloads, downloadFiles)
+
+    fun browserLogin() = BrowserLogin(apiAddress)
 }

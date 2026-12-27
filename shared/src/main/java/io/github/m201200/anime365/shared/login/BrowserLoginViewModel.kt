@@ -66,7 +66,7 @@ class BrowserLoginViewModel(private val session: Session) : ViewModel() {
     }
 
     private suspend fun signIn(): Boolean {
-        val login = BrowserLogin()
+        val login = session.browserLogin()
         val request = login.start()
         val deadline = System.currentTimeMillis() + request.remaining.seconds.inWholeMilliseconds
         while (true) {

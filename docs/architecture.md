@@ -55,6 +55,7 @@ A feature has a folder with the same name in `shared`, `mobile` and `tv`.
 - **Corners:** `Theme.kt` of each app, and `components/Buttons.kt` for buttons, because Material does not take their corners from the theme
 - **A genre:** the name in `core/api/Genres.kt`, the icon in `shared/GenreIcons.kt` and `genre_*.xml` in `shared/src/main/res/drawable`. The API has no list of genres
 - **The icon of a TV section or list status:** `components/SectionTitle.kt` in `tv`
+- **An address of the site:** `siteAddresses` in `core/api/SiteAddresses.kt`. The access token is sent to every address there, so it must belong to the site
 - **An API request:** `core/api/AnimeApi.kt`, then a function in `Catalog` or `UserList`, then a test with a saved answer. If the app never reads the answer, declare it as `JsonObject`: the release build drops unused classes, and the request would crash
 - **A phone screen:** a route in `navigation/Navigator.kt`, a branch in `RouteScreen` (or `TabScreen` for a tab) in `navigation/MainScreen.kt`, a view model in `shared` and a screen in `mobile`
 - **A TV screen:** an item in `navigation/Page.kt` for the menu, or a route in `navigation/Routes.kt` for a screen over it, then a branch in `navigation/MainScreen.kt`
@@ -90,7 +91,7 @@ The side of the episode page (`episode/EpisodeSide.kt`) is built only with two p
 
 - `navigation/Page.kt` lists the menu items. Nested items share the view model of their parent, so switching between them sends no requests.
 - The anime page, the player and a catalog opened from a genre are a second stack (`navigation/Routes.kt`) that replaces the menu and the page. It holds one episode at most.
-- Only ← on the leftmost item and Back open the menu, so it never takes the focus while content is being replaced.
+- Only ← on the leftmost item and Back open the menu, so it never takes the focus while content is being replaced. When the closed menu is hidden, a focus search does not always find it, so `MainScreen` opens it itself if ← has nowhere to go. `contentStart` is the left margin of every page and depends on whether the closed menu is shown.
 
 ### Focus
 

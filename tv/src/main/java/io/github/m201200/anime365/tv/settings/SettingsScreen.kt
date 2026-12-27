@@ -21,7 +21,9 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
+import io.github.m201200.anime365.core.api.siteName
 import io.github.m201200.anime365.shared.AppServices
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.linkOpener
@@ -43,7 +45,12 @@ fun SettingsScreen(services: AppServices) {
     var dimmingMinutes by remember { mutableIntStateOf(settings.dimmingMinutes) }
     var dimmingPercent by remember { mutableIntStateOf(settings.dimmingPercent) }
     var isDimmingOpen by rememberSaveable { mutableStateOf(false) }
+    var isSiteOpen by rememberSaveable { mutableStateOf(false) }
     SettingsContent(
+        site = siteName(settings.siteAddress),
+        onSite = { isSiteOpen = true },
+        showsClosedMenu = settings.showsClosedMenu,
+        onClosedMenu = settings::toggleClosedMenu,
         dimming = dimmingText(dimmingMinutes, dimmingPercent),
         onDimming = { isDimmingOpen = true },
         version = services.updates.version,
@@ -51,6 +58,14 @@ fun SettingsScreen(services: AppServices) {
         onVersion = services.updates::openOrCheck,
         onLink = linkOpener(),
     )
+    if (isSiteOpen) {
+        SitePanel(
+            title = stringResource(R.string.settings_site),
+            selected = settings.siteAddress,
+            onSelect = settings::chooseSite,
+            onClose = { isSiteOpen = false },
+        )
+    }
     if (isDimmingOpen) {
         DimmingPanel(
             minutes = dimmingMinutes,
@@ -70,6 +85,10 @@ fun SettingsScreen(services: AppServices) {
 
 @Composable
 internal fun SettingsContent(
+    site: String,
+    onSite: () -> Unit,
+    showsClosedMenu: Boolean,
+    onClosedMenu: () -> Unit,
     dimming: String,
     onDimming: () -> Unit,
     version: String,
@@ -89,6 +108,16 @@ internal fun SettingsContent(
             rememberVectorPainter(Icons.Default.Settings),
             stringResource(R.string.settings),
             Modifier.padding(start = detailsInset, bottom = 12.dp),
+        )
+        DetailsRow(stringResource(R.string.settings_site), onSite, details = { Text(site) })
+        DetailsRow(
+            title = stringResource(R.string.settings_menu),
+            onClick = onClosedMenu,
+            details = {
+                val state = if (showsClosedMenu) R.string.settings_menu_shown else R.string.settings_menu_hidden
+                Text(stringResource(state))
+            },
+            trailing = { Switch(showsClosedMenu, onCheckedChange = null) },
         )
         DetailsRow(stringResource(R.string.dimming), onDimming, details = { Text(dimming) })
         DetailsRow(stringResource(R.string.settings_version, version), onVersion, details = { Text(versionDetails) })

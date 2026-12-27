@@ -15,7 +15,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -34,31 +37,46 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.google.zxing.qrcode.encoder.Encoder
+import io.github.m201200.anime365.core.api.siteLink
+import io.github.m201200.anime365.core.api.siteName
 import io.github.m201200.anime365.shared.Palette
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.login.BrowserLoginState
 import io.github.m201200.anime365.tv.components.MainButton
 import io.github.m201200.anime365.tv.components.PlainButton
 import io.github.m201200.anime365.tv.components.Spinner
+import io.github.m201200.anime365.tv.settings.SitePanel
 
 private const val QUIET_ZONE = 4
 private val qrSize = 260.dp
 private val codeHeight = 40.dp
 
 @Composable
-internal fun QrLoginDialog(state: BrowserLoginState, onRestart: () -> Unit, onDismiss: () -> Unit) {
+internal fun QrLoginDialog(
+    state: BrowserLoginState,
+    site: String,
+    onSite: (String) -> Unit,
+    onRestart: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val focus = remember { FocusRequester() }
     val hasFailed = state is BrowserLoginState.Failed
+    var isSiteOpen by remember { mutableStateOf(false) }
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
-        QrLoginContent(state, focus, onRestart, onDismiss)
+        QrLoginContent(state, site, focus, { isSiteOpen = true }, onRestart, onDismiss)
         LaunchedEffect(hasFailed) { focus.requestFocus() }
+    }
+    if (isSiteOpen) {
+        SitePanel(stringResource(R.string.login_site), site, onSite, onClose = { isSiteOpen = false })
     }
 }
 
 @Composable
 internal fun QrLoginContent(
     state: BrowserLoginState,
+    site: String,
     focus: FocusRequester,
+    onSite: () -> Unit,
     onRestart: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -74,7 +92,7 @@ internal fun QrLoginContent(
                 when (state) {
                     BrowserLoginState.Starting, BrowserLoginState.SigningIn -> Spinner()
 
-                    is BrowserLoginState.Waiting -> QrCode(state.url)
+                    is BrowserLoginState.Waiting -> QrCode(siteLink(state.url, site))
 
                     is BrowserLoginState.Failed -> Icon(
                         Icons.Default.Warning,
@@ -95,6 +113,7 @@ internal fun QrLoginContent(
                         Text(stringResource(state.error), color = MaterialTheme.colorScheme.error)
                     }
                 }
+                PlainButton(onSite) { Text(stringResource(R.string.login_site_button, siteName(site))) }
                 if (state is BrowserLoginState.Failed) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         MainButton(onRestart, Modifier.focusRequester(focus)) {

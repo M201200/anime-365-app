@@ -1,5 +1,6 @@
 package io.github.m201200.anime365.core
 
+import io.github.m201200.anime365.core.api.ApiAddress
 import io.github.m201200.anime365.core.api.createAnimeApi
 import io.github.m201200.anime365.core.auth.Account
 import io.github.m201200.anime365.core.auth.TokenStore
@@ -22,7 +23,8 @@ class TestServer : ExternalResource() {
         val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
         TokenStore(tokenFile) { key }
     }
-    val api by lazy { createAnimeApi(server.url("/api/").toString()) }
+    val apiAddress by lazy { ApiAddress(listOf(server.url("/").toString())) }
+    val api by lazy { createAnimeApi(apiAddress) }
     val account by lazy { Account(api, tokens) }
 
     override fun before() {

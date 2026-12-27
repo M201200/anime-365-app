@@ -21,6 +21,7 @@ import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.api.ListEntry
 import io.github.m201200.anime365.core.api.ListStatus
+import io.github.m201200.anime365.core.api.SITE_URL
 import io.github.m201200.anime365.core.api.Translation
 import io.github.m201200.anime365.core.api.User
 import io.github.m201200.anime365.core.downloads.DownloadStatus
@@ -66,6 +67,7 @@ import io.github.m201200.anime365.settings.FolderOptions
 import io.github.m201200.anime365.settings.MoveDialog
 import io.github.m201200.anime365.settings.MoveOptions
 import io.github.m201200.anime365.settings.SettingsContent
+import io.github.m201200.anime365.settings.SiteDialog
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.downloads.ActiveDownload
 import io.github.m201200.anime365.shared.downloads.DownloadPanel
@@ -98,7 +100,7 @@ private fun LoginPreview() = PreviewTheme {
 @Preview(locale = "ru")
 @Composable
 private fun BrowserLoginPreview() = PreviewTheme {
-    BrowserLoginDialog(BrowserLoginState.Waiting("", "012345"), {}, {}, {})
+    BrowserLoginDialog(BrowserLoginState.Waiting("", "012345"), SITE_URL, {}, {}, {}, {})
 }
 
 @Preview(locale = "ru")
@@ -557,8 +559,14 @@ private fun MoveDialogNoSpacePreview() = PreviewTheme { MoveDialog(12, 4_600_000
 
 @Preview(locale = "ru")
 @Composable
+private fun SiteDialogPreview() = PreviewTheme { SiteDialog(SITE_URL, {}, {}) }
+
+@Preview(locale = "ru")
+@Composable
 private fun SettingsPreview() = PreviewTheme {
     SettingsContent(
+        site = "smotret-anime.com",
+        onSite = {},
         downloadFolder = FolderOptions(stringResource(R.string.settings_downloads_default), {}, null),
         move = MoveOptions(12, 4_600_000_000, FileMove(1_300_000_000, 4_600_000_000), null, {}, {}),
         isWifiOnly = true,

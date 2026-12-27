@@ -46,6 +46,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.Session
+import io.github.m201200.anime365.shared.Settings
 import io.github.m201200.anime365.shared.login.BrowserLoginState
 import io.github.m201200.anime365.shared.login.LoginViewModel
 import io.github.m201200.anime365.shared.login.browserLoginModel
@@ -60,7 +61,7 @@ private val loginWidth = 380.dp
 private enum class Typing { NONE, EMAIL, PASSWORD }
 
 @Composable
-fun LoginScreen(session: Session, onGuest: () -> Unit) {
+fun LoginScreen(session: Session, settings: Settings, onGuest: () -> Unit) {
     val model = viewModel { LoginViewModel(session) }
     val browserLogin = browserLoginModel(session)
     DisposableEffect(model) { onDispose(model::forgetError) }
@@ -69,7 +70,9 @@ fun LoginScreen(session: Session, onGuest: () -> Unit) {
         return
     }
     LoginContent(model.isBusy, model.error, model::login, browserLogin::start, onGuest)
-    browserLogin.state?.let { QrLoginDialog(it, browserLogin::start, browserLogin::stop) }
+    browserLogin.state?.let {
+        QrLoginDialog(it, settings.siteAddress, settings::chooseSite, browserLogin::start, browserLogin::stop)
+    }
 }
 
 @Composable

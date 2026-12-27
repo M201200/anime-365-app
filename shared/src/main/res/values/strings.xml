@@ -28,6 +28,8 @@
     <string name="login_qr_hint">Отсканируйте код телефоном, на котором вы вошли на сайт. Сверьте цифры и подтвердите вход.</string>
     <string name="login_code_expired">Код больше не действует</string>
     <string name="login_code_new">Получить новый код</string>
+    <string name="login_site">Войти через</string>
+    <string name="login_site_button">Войти через: %1$s</string>
 
     <string name="profile">Профиль</string>
     <string name="profile_id">ID: %1$d</string>
@@ -41,6 +43,10 @@
     <string name="profile_settings_details">E-mail, пароль, аватар, синхронизация и уведомления</string>
 
     <string name="settings">Настройки</string>
+    <string name="settings_site">Открывать сайт через</string>
+    <string name="settings_menu">Показывать свёрнутое меню</string>
+    <string name="settings_menu_shown">Значки разделов всегда видны слева</string>
+    <string name="settings_menu_hidden">Меню скрыто, его открывают кнопки «Влево» и «Назад»</string>
     <string name="settings_screenshots">Снимки</string>
     <string name="settings_about">О приложении</string>
     <string name="settings_folder">Папка</string>

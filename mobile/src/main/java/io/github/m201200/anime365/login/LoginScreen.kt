@@ -46,13 +46,14 @@ import io.github.m201200.anime365.components.LoadingBox
 import io.github.m201200.anime365.components.MainButton
 import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.Session
+import io.github.m201200.anime365.shared.Settings
 import io.github.m201200.anime365.shared.linkOpener
 import io.github.m201200.anime365.shared.login.BrowserLoginState
 import io.github.m201200.anime365.shared.login.LoginViewModel
 import io.github.m201200.anime365.shared.login.browserLoginModel
 
 @Composable
-fun LoginScreen(session: Session, onGuest: () -> Unit) {
+fun LoginScreen(session: Session, settings: Settings, onGuest: () -> Unit) {
     val model = viewModel { LoginViewModel(session) }
     val browserLogin = browserLoginModel(session)
     DisposableEffect(model) { onDispose(model::forgetError) }
@@ -62,7 +63,16 @@ fun LoginScreen(session: Session, onGuest: () -> Unit) {
         return
     }
     LoginContent(model.isBusy, model.error, model::login, browserLogin::start, onGuest)
-    browserLogin.state?.let { BrowserLoginDialog(it, openLink, browserLogin::start, browserLogin::stop) }
+    browserLogin.state?.let {
+        BrowserLoginDialog(
+            state = it,
+            site = settings.siteAddress,
+            onSite = settings::chooseSite,
+            onLink = openLink,
+            onRestart = browserLogin::start,
+            onDismiss = browserLogin::stop,
+        )
+    }
 }
 
 @Composable

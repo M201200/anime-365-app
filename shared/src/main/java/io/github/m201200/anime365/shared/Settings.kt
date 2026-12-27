@@ -5,10 +5,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import io.github.m201200.anime365.core.api.SITE_URL
+import io.github.m201200.anime365.core.api.siteAddresses
 import io.github.m201200.anime365.core.auth.Account
 import io.github.m201200.anime365.core.auth.UNKNOWN_USER_ID
 import io.github.m201200.anime365.core.updates.AppUpdate
 
+private const val SITE_ADDRESS = "site_address"
 private const val COLLAPSED_HOME_SECTIONS = "collapsed_home_sections"
 private const val SHOWN_AS_CARDS = "shown_as_cards_"
 private const val CATALOG_VIEW = "catalog"
@@ -30,11 +33,16 @@ private const val DIMMING_MINUTES = "dimming_minutes"
 private const val DEFAULT_DIMMING_MINUTES = 5
 private const val DIMMING_PERCENT = "dimming_percent"
 private const val DEFAULT_DIMMING_PERCENT = 70
+private const val SHOWS_CLOSED_MENU = "shows_closed_menu"
+private const val IS_MENU_INTRODUCED = "is_menu_introduced"
 private const val UPDATE_CHECKED_AT = "update_checked_at"
 private const val FOUND_UPDATE = "found_update"
 
 class Settings(context: Context, private val account: Account) {
     private val storage = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    var siteAddress by mutableStateOf(storage.getString(SITE_ADDRESS, null)?.takeIf { it in siteAddresses } ?: SITE_URL)
+        private set
 
     var collapsedHomeSections: Set<String>
         get() = storage.getStringSet(COLLAPSED_HOME_SECTIONS, null).orEmpty().toSet()
@@ -83,6 +91,13 @@ class Settings(context: Context, private val account: Account) {
         get() = storage.getInt(DIMMING_PERCENT, DEFAULT_DIMMING_PERCENT)
         set(value) = storage.edit { putInt(DIMMING_PERCENT, value) }
 
+    var showsClosedMenu by mutableStateOf(storage.getBoolean(SHOWS_CLOSED_MENU, false))
+        private set
+
+    var isMenuIntroduced: Boolean
+        get() = storage.getBoolean(IS_MENU_INTRODUCED, false)
+        set(value) = storage.edit { putBoolean(IS_MENU_INTRODUCED, value) }
+
     var updateCheckedAt: Long
         get() = storage.getLong(UPDATE_CHECKED_AT, 0)
         set(value) = storage.edit { putLong(UPDATE_CHECKED_AT, value) }
@@ -90,6 +105,16 @@ class Settings(context: Context, private val account: Account) {
     var foundUpdate: AppUpdate?
         get() = storage.getString(FOUND_UPDATE, null)?.let(AppUpdate::fromJson)
         set(value) = storage.edit { putString(FOUND_UPDATE, value?.toJson()) }
+
+    fun chooseSite(address: String) {
+        siteAddress = address
+        storage.edit { putString(SITE_ADDRESS, address) }
+    }
+
+    fun toggleClosedMenu() {
+        showsClosedMenu = !showsClosedMenu
+        storage.edit { putBoolean(SHOWS_CLOSED_MENU, showsClosedMenu) }
+    }
 
     fun subtitleOffset(translationId: Int): Long = storage.getLong("$SUBTITLE_OFFSET$translationId", 0)
 

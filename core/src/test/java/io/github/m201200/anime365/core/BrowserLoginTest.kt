@@ -18,7 +18,7 @@ class BrowserLoginTest {
     @get:Rule
     val test = TestServer()
 
-    private val login by lazy { BrowserLogin(test.server.url("/").toString()) }
+    private val login by lazy { BrowserLogin(test.apiAddress) }
 
     private fun replyWithSession(body: String, session: String) {
         val headers = headersOf("Set-Cookie", "PHPSESSID=$session; path=/")

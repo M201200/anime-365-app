@@ -19,11 +19,18 @@ The apps use the [official API](https://smotret-anime.com/api-docs) of Anime 365
 | The QR sign-in is not documented | See section 2 | `core/auth/BrowserLogin.kt` |
 | Comments and «Моменты» are not in the API | The apps leave them out | |
 
-A `GET` request is repeated once after a server error. Other requests are never repeated. HTTP 408 and 429 count as server errors, so they never sign the user out or drop a watched mark.
+A `GET` request is repeated once, a second after a server error, unless the server is overloaded (HTTP 503). Other requests are never repeated. HTTP 408 and 429 count as server errors, so they never sign the user out or drop a watched mark.
+
+**The site has several addresses, and some of them are blocked from time to time.** Two things depend on them, and neither affects the other:
+
+- **The API** uses any address that works. When a request gets no answer, the app asks all the others from `siteAddresses` at once, repeats a `GET` request at the first that answers and stays with it, also after a restart. The next searches start at least 1, 5 and then 10 minutes after the previous one, so an outage does not bring the site more load. Another network or an hour without searches brings back the shortest pause. No search starts without a network or after a server error. `smotret-anime.app` sends uncompressed answers, so it is asked 3 seconds after the others, and an app that uses it checks the others once a day. `smotretanime.co` is not used, because it redirects every poster to `smotret-anime.co`. The user is not asked, because the answers are the same everywhere (`ApiAddress`).
+- **Links to the site** open at the address the user chose in the settings or in the sign-in dialog, even if it does not respond (`siteLink`).
+
+The site lists its current addresses in the profile of a signed-in user. It recommends `smotret-anime.app` in Russia. `hentai365.org` from that list is left out, because it is meant for hentai.
 
 ## 2. Sign-in and accounts
 
-**Three ways to sign in.** The phone opens the browser with a code to confirm, the TV shows a QR code, and both accept an email and password. The first two use the QR sign-in of the site: the app opens a guest session, asks every 3 seconds whether the user has confirmed it, and exchanges the session for a token. It stops asking when the code expires and waits while the app is in the background.
+**Three ways to sign in.** The phone opens the browser with a code to confirm, the TV shows a QR code, and both accept an email and password. The first two use the QR sign-in of the site: the app opens a guest session, asks every 3 seconds whether the user has confirmed it, and exchanges the session for a token. It stops asking when the code expires and waits while the app is in the background. A code works at every address of the site, so choosing another one in «Войти через» changes only the link.
 
 **The password is never stored.** The token is encrypted with a key from Android Keystore and left out of backups. If Keystore fails for a moment, the app opens signed out and tries the same token at the next start. If the key itself is broken, the next sign-in replaces it.
 
@@ -32,7 +39,7 @@ A `GET` request is repeated once after a server error. Other requests are never 
 | Data | Belongs to |
 |---|---|
 | Positions, unsent watched marks, chosen translations | The account. Another account does not see them |
-| Quality, subtitle settings, card or list view, folders, dimming | The device |
+| Quality, subtitle settings, card or list view, folders, dimming, closed TV menu, address of the site | The device |
 | Downloaded episodes | The device, but only signed-in users see them |
 
 **Guests** can browse the site, but not watch video or keep a list.
@@ -135,6 +142,10 @@ The type chosen for this anime comes first, then the type chosen last in any ani
 | Player, seeking | Back | Return to the old position |
 
 The media buttons of the remote work everywhere in the player.
+
+### Menu
+
+The closed menu is hidden. The app opens the menu once by itself, so that people know about it. «Показывать свёрнутое меню» in the settings brings back the strip with icons.
 
 ### Seeking
 

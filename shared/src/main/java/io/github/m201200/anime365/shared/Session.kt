@@ -23,6 +23,8 @@ class Session(private val core: AnimeCore, private val settings: Settings, priva
         core.progress.sendPending()
     }
 
+    fun browserLogin() = core.browserLogin()
+
     suspend fun login(email: String, password: String) {
         core.account.login(email, password)
         start()

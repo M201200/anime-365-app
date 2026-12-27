@@ -66,6 +66,13 @@ class ApiCallTest {
     }
 
     @Test
+    fun overloadedServerIsNotAskedAgain() {
+        test.reply("", 503)
+        assertEquals(ApiErrorKind.SERVER, failure().kind)
+        assertEquals(1, test.server.requestCount)
+    }
+
+    @Test
     fun tooManyRequestsCanBeRepeatedLater() {
         test.reply("", 429)
         assertEquals(ApiErrorKind.SERVER, failure().kind)

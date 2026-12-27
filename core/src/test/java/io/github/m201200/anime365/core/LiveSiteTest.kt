@@ -1,10 +1,12 @@
 package io.github.m201200.anime365.core
 
+import io.github.m201200.anime365.core.api.ApiAddress
 import io.github.m201200.anime365.core.api.ApiErrorKind
 import io.github.m201200.anime365.core.api.ApiException
 import io.github.m201200.anime365.core.api.Genre
 import io.github.m201200.anime365.core.api.ListStatus
 import io.github.m201200.anime365.core.api.SITE_URL
+import io.github.m201200.anime365.core.api.apiAddresses
 import io.github.m201200.anime365.core.api.apiCall
 import io.github.m201200.anime365.core.api.createAnimeApi
 import io.github.m201200.anime365.core.auth.Account
@@ -32,7 +34,7 @@ class LiveSiteTest {
     val folder = TemporaryFolder()
 
     private val token = System.getenv("ANIME365_TOKEN").orEmpty()
-    private val api = createAnimeApi()
+    private val api = createAnimeApi(ApiAddress(apiAddresses))
     private val key = KeyGenerator.getInstance("AES").generateKey()
     private val tokens by lazy { TokenStore(File(folder.root, "token")) { key } }
     private val account by lazy { Account(api, tokens) }

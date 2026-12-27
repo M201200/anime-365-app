@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.m201200.anime365.components.ExternalLinkIcon
+import io.github.m201200.anime365.core.api.siteName
 import io.github.m201200.anime365.core.downloads.MoveSpace
 import io.github.m201200.anime365.downloads.startMovingFiles
 import io.github.m201200.anime365.downloads.stopMovingFiles
@@ -57,6 +58,8 @@ private val contentMaxWidth = 600.dp
 fun SettingsScreen(services: AppServices, onBack: () -> Unit) {
     val context = LocalContext.current
     val downloads = services.downloads
+    val settings = services.settings
+    var isChoosingSite by rememberSaveable { mutableStateOf(false) }
     val isWifiOnly by downloads.isWifiOnly.collectAsStateWithLifecycle()
     val oldFiles by downloads.episodesElsewhere.collectAsStateWithLifecycle(emptyList())
     val fileMove by downloads.fileMove.collectAsStateWithLifecycle()
@@ -86,6 +89,8 @@ fun SettingsScreen(services: AppServices, onBack: () -> Unit) {
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Palette.bar),
         )
         SettingsContent(
+            site = siteName(settings.siteAddress),
+            onSite = { isChoosingSite = true },
             downloadFolder = downloadFolderOptions(services) { isAskingToMove = downloads.hasFilesElsewhere() },
             move = MoveOptions(
                 files = oldFiles.size,
@@ -104,6 +109,9 @@ fun SettingsScreen(services: AppServices, onBack: () -> Unit) {
             onLink = linkOpener(),
         )
     }
+    if (isChoosingSite) {
+        SiteDialog(settings.siteAddress, settings::chooseSite, onDismiss = { isChoosingSite = false })
+    }
     if (isAskingToMove && oldFiles.isNotEmpty() && space != null) {
         MoveDialog(
             files = oldFiles.size,
@@ -120,6 +128,8 @@ fun SettingsScreen(services: AppServices, onBack: () -> Unit) {
 
 @Composable
 internal fun SettingsContent(
+    site: String,
+    onSite: () -> Unit,
     downloadFolder: FolderOptions,
     move: MoveOptions,
     isWifiOnly: Boolean,
@@ -138,6 +148,7 @@ internal fun SettingsContent(
             .wrapContentWidth()
             .widthIn(max = contentMaxWidth),
     ) {
+        ListItem(onClick = onSite, supportingContent = { Text(site) }) { Text(stringResource(R.string.settings_site)) }
         GroupTitle(R.string.downloads)
         FolderRow(downloadFolder, isEnabled = move.progress == null)
         MoveRow(move)
