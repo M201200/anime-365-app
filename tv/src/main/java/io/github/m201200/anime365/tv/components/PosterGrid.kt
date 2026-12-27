@@ -31,7 +31,8 @@ import io.github.m201200.anime365.shared.loading.LoadState
 
 internal const val GRID_COLUMNS = 5
 internal val gridRowSpacing = 20.dp
-internal val gridPadding = PaddingValues(start = contentStart, top = 8.dp, end = contentEnd, bottom = screenEdge)
+internal val gridPadding: PaddingValues
+    @Composable get() = PaddingValues(start = contentStart, top = 8.dp, end = contentEnd, bottom = screenEdge)
 
 @Composable
 fun <T> PosterGrid(

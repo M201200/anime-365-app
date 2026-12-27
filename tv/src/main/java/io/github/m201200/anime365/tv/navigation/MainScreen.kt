@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,9 +19,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -40,6 +48,7 @@ import io.github.m201200.anime365.shared.R
 import io.github.m201200.anime365.shared.updates.isBusy
 import io.github.m201200.anime365.tv.catalog.CatalogScreen
 import io.github.m201200.anime365.tv.components.ConfirmDialog
+import io.github.m201200.anime365.tv.components.LocalContentStart
 import io.github.m201200.anime365.tv.components.MessageWithButton
 import io.github.m201200.anime365.tv.components.contentStart
 import io.github.m201200.anime365.tv.episode.EpisodeScreen
@@ -63,6 +72,7 @@ fun MainScreen(
     onEpisodeOpened: () -> Unit,
     onLogin: () -> Unit,
 ) {
+    val settings = services.settings
     val isSignedIn = services.session.isSignedIn
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
     var focusedPage by remember { mutableStateOf(page) }
@@ -72,6 +82,7 @@ fun MainScreen(
     var isOpenedFromHome by rememberSaveable { mutableStateOf(false) }
     val menuFocus = remember { FocusRequester() }
     val screenFocus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     var isEntering by remember { mutableStateOf(false) }
     var isExiting by rememberSaveable { mutableStateOf(false) }
@@ -168,7 +179,16 @@ fun MainScreen(
     }
     LaunchedEffect(openedEntry?.contentKey) {
         withFrameNanos {}
-        (if (openedEntry == null) screenFocus else openedFocus).requestFocus()
+        when {
+            openedEntry != null -> openedFocus.requestFocus()
+
+            settings.showsClosedMenu || settings.isMenuIntroduced -> screenFocus.requestFocus()
+
+            else -> {
+                settings.isMenuIntroduced = true
+                openMenu()
+            }
+        }
     }
     LaunchedEffect(isSignedIn) {
         if (!isSignedIn && page.needsAccount) open(page.top)
@@ -204,6 +224,7 @@ fun MainScreen(
                 selected = page,
                 expanded = focusedPage.top,
                 isSignedIn = isSignedIn,
+                isHiddenWhenClosed = !settings.showsClosedMenu,
                 isRequested = { isMenuRequested },
                 modifier = Modifier.focusRequester(menuFocus),
                 onFocus = { focusedPage = it },
@@ -214,15 +235,30 @@ fun MainScreen(
             )
         },
     ) {
-        Box(Modifier.fillMaxSize().padding(start = closedMenuWidth).focusRequester(screenFocus).focusGroup()) {
-            pageEntries.getValue(page.top).last().Content()
+        CompositionLocalProvider(
+            LocalContentStart provides if (settings.showsClosedMenu) contentStart else 24.dp,
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(start = if (settings.showsClosedMenu) closedMenuWidth else 0.dp)
+                    .onKeyEvent {
+                        val isLeft = it.type == KeyEventType.KeyDown && it.key == Key.DirectionLeft
+                        if (isLeft && !focusManager.moveFocus(FocusDirection.Left)) openMenu()
+                        isLeft
+                    }
+                    .focusRequester(screenFocus)
+                    .focusGroup(),
+            ) {
+                pageEntries.getValue(page.top).last().Content()
+            }
         }
     }
 }
 
 @Composable
 private fun OpenedCatalog(services: AppServices, filters: CatalogFilters, onSeries: (Int) -> Unit) {
-    Box(Modifier.padding(start = screenSide - contentStart)) { CatalogScreen(services, onSeries, filters) }
+    CompositionLocalProvider(LocalContentStart provides screenSide) { CatalogScreen(services, onSeries, filters) }
 }
 
 @Composable

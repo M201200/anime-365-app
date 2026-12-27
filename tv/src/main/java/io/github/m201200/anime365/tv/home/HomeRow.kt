@@ -46,6 +46,7 @@ import io.github.m201200.anime365.tv.components.ghostButtonColors
 
 private val headerHeight = 48.dp
 private val buttonHeight = 40.dp
+private val buttonInset = 4.dp
 
 class RowFocus {
     val button = FocusRequester()
@@ -73,7 +74,7 @@ fun <T> HomeRow(
                 PlainButton(
                     onOpenList,
                     Modifier
-                        .padding(start = contentStart / 2)
+                        .padding(start = contentStart - buttonInset)
                         .height(buttonHeight)
                         .focusRequester(focus.button)
                         .onFocusChanged { if (it.isFocused) onFocus(true) }
@@ -83,7 +84,7 @@ fun <T> HomeRow(
                         },
                     colors = ghostButtonColors(),
                     focusedScale = 1f,
-                    contentPadding = PaddingValues(start = contentStart / 2, end = 4.dp),
+                    contentPadding = PaddingValues(horizontal = buttonInset),
                 ) {
                     SectionTitle(painterResource(icon), stringResource(title))
                     Icon(

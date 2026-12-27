@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -44,7 +46,9 @@ import io.github.m201200.anime365.shared.withColoredStars
 
 internal const val POSTER_RATIO = 0.707f
 private const val FOCUSED_CARD_SCALE = 1.05f
-internal val contentStart = 8.dp
+internal val LocalContentStart = compositionLocalOf { 8.dp }
+internal val contentStart: Dp
+    @Composable get() = LocalContentStart.current
 internal val contentEnd = 48.dp
 internal val screenEdge = 16.dp
 internal val cardSpacing = 16.dp

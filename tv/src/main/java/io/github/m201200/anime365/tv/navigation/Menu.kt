@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -50,6 +51,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
@@ -85,6 +87,7 @@ internal fun NavigationDrawerScope.Menu(
     selected: Page,
     expanded: Page,
     isSignedIn: Boolean,
+    isHiddenWhenClosed: Boolean,
     isRequested: () -> Boolean,
     onFocus: (Page) -> Unit,
     onEnter: () -> Unit,
@@ -112,8 +115,10 @@ internal fun NavigationDrawerScope.Menu(
             }
     }
     val width by animateDpAsState(if (hasFocus) openItemWidth else closedItemWidth)
+    val hiddenWidth by animateDpAsState(if (isHiddenWhenClosed && !hasFocus) closedMenuWidth else 0.dp)
     Column(
         modifier
+            .offset { IntOffset(-hiddenWidth.roundToPx(), 0) }
             .fillMaxHeight()
             .background(Palette.bar)
             .padding(horizontal = menuPadding, vertical = screenEdge)
