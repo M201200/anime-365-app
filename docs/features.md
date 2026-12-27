@@ -38,7 +38,7 @@ The site lists its current addresses in the profile of a signed-in user. It reco
 
 | Data | Belongs to |
 |---|---|
-| Positions, unsent watched marks, chosen translations | The account. Another account does not see them |
+| Positions, unsent watched marks, chosen translations, seek step | The account. Another account does not see them |
 | Quality, subtitle settings, card or list view, folders, dimming, closed TV menu, address of the site | The device |
 | Downloaded episodes | The device, but only signed-in users see them |
 
@@ -76,6 +76,7 @@ The type chosen for this anime comes first, then the type chosen last in any ani
 - **Video links are signed and expire.** They are requested only for the chosen translation. The phone asks when the episode page opens, to show the real quality, and reuses the answer for ten minutes. The TV starts playing at once and asks then.
 - **Resuming.** An unfinished episode starts from the beginning and offers «Продолжить с …» for 10 seconds of playback. The old position is not overwritten until the offer is used or gone. Positions under 10 seconds are not offered.
 - **`+85` skips an opening.** Openings last 90 seconds; the five left out are the time a user needs to press the button. The API does not tell where an opening is, so the button is always there until 85 seconds remain.
+- **The seek step** is the same for the buttons and the double tap on the phone, picture-in-picture and a press on the TV. The last 10 seconds stay in memory, so short jumps back do not request the video again. While seeking, the time bar appears together with the number of seconds jumped so far. On the phone and tablet the number stands at the side of the screen, or in place of the seek button while the controls are shown.
 - **Speed** stays for the next episode and returns to normal when the player is opened again.
 - **When an address of the video fails**, the next one is tried. After the last one the player stops with an error, so it never retries in a loop.
 
@@ -88,6 +89,7 @@ The type chosen for this anime comes first, then the type chosen last in any ani
 
 ### Phone only
 
+- **A double tap** on the left or right side seeks. In the middle third it pauses or plays, but only while the controls are hidden, and they stay hidden after it.
 - **Landscape means fullscreen** for signed-in users. The fullscreen button locks the orientation until the phone is held that way for a second with auto-rotate on.
 - **The lock** ignores everything except «Разблокировать». It goes off when fullscreen ends or the video fails, so an error can always be left.
 - **Filling the screen** crops the video. ASS subtitles are part of it, so they are raised into the part that stays visible. The size of the video comes from its format, because Media3 does not report it while subtitles are drawn into the frames.
@@ -140,6 +142,8 @@ The type chosen for this anime comes first, then the type chosen last in any ani
 | Player, controls hidden | ↑ ↓ | Show the controls |
 | Player, controls hidden or time bar focused | ← → | Seek |
 | Player, seeking | Back | Return to the old position |
+| Player, controls hidden | Back | Open the page of the anime, also when the episode was opened from the home screen or the launcher |
+| Player, controls or time bar hidden by themselves less than a second ago | Back | Nothing the first time, so a late press does not close the player |
 
 The media buttons of the remote work everywhere in the player.
 
@@ -149,7 +153,9 @@ The closed menu is hidden. The app opens the menu once by itself, so that people
 
 ### Seeking
 
-A press jumps 10 seconds. A hold moves by 2 seconds at first, then by 5, 10 and 30, and by 60 in videos longer than an hour. The video itself jumps once, half a second after the button is released.
+A press jumps by the step chosen in the settings: 2, 5, 10, 15 or 30 seconds, 10 by default. A hold moves by 2 seconds at first, then by 5, 10 and 30, and by 60 in videos longer than an hour.
+
+A press inside the loaded part of the video shows the new place at once. Outside it the video jumps once, half a second after the last release, so several presses make one request. After a hold it jumps a quarter of a second after the release. `EpisodePlayer` remembers where the loaded part begins, because Media3 reports only its end. Back returns to the old position while the number of seconds is shown.
 
 ### Home screen of Android TV
 

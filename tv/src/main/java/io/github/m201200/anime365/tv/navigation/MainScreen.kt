@@ -128,6 +128,13 @@ fun MainScreen(
         while (index >= 0 && opened.lastIndex > index) opened.removeAt(opened.lastIndex)
     }
 
+    fun putSeriesBehindEpisode(id: Int) {
+        val route = SeriesRoute(id)
+        if (opened.lastOrNull() !is EpisodeRoute || opened.getOrNull(opened.lastIndex - 1) == route) return
+        opened.remove(route)
+        opened.add(opened.lastIndex, route)
+    }
+
     val openSeries = { id: Int -> openRoute(SeriesRoute(id)) }
     val openEpisode = { id: Int -> openRoute(EpisodeRoute(id)) }
 
@@ -147,7 +154,14 @@ fun MainScreen(
     ) { route ->
         if (route is EpisodeRoute) {
             NavEntry(route, EPISODE_ENTRY) {
-                EpisodeScreen(services, route, launcherRows::saveWatched, openEpisode, onLogin)
+                EpisodeScreen(
+                    services = services,
+                    route = route,
+                    onSeriesKnown = ::putSeriesBehindEpisode,
+                    onWatched = launcherRows::saveWatched,
+                    onEpisode = openEpisode,
+                    onLogin = onLogin,
+                )
             }
         } else {
             NavEntry(route) {
@@ -182,11 +196,11 @@ fun MainScreen(
         when {
             openedEntry != null -> openedFocus.requestFocus()
 
-            settings.showsClosedMenu || settings.isMenuIntroduced -> screenFocus.requestFocus()
+            settings.isMenuIntroduced -> screenFocus.requestFocus()
 
             else -> {
                 settings.isMenuIntroduced = true
-                openMenu()
+                if (settings.showsClosedMenu) screenFocus.requestFocus() else openMenu()
             }
         }
     }

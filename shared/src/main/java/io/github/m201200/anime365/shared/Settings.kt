@@ -19,6 +19,8 @@ private const val USER = "user_"
 private const val LAST_TRANSLATION_TYPE = "last_translation_type"
 private const val TRANSLATION_TYPE = "translation_type_"
 private const val TRANSLATION_TEAM = "translation_team_"
+private const val SEEK_SECONDS = "seek_seconds"
+private const val DEFAULT_SEEK_SECONDS = 10
 private const val VIDEO_HEIGHT = "video_height"
 private const val DEFAULT_VIDEO_HEIGHT = 1080
 private const val FILLS_SCREEN = "fills_screen"
@@ -38,6 +40,8 @@ private const val IS_MENU_INTRODUCED = "is_menu_introduced"
 private const val UPDATE_CHECKED_AT = "update_checked_at"
 private const val FOUND_UPDATE = "found_update"
 
+val seekSteps = listOf(2, 5, 10, 15, 30)
+
 class Settings(context: Context, private val account: Account) {
     private val storage = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -54,6 +58,10 @@ class Settings(context: Context, private val account: Account) {
     var lastTranslationType: String?
         get() = userChoice(LAST_TRANSLATION_TYPE)
         set(value) = saveUserChoice(LAST_TRANSLATION_TYPE, value)
+
+    var seekSeconds: Int
+        get() = userChoice(SEEK_SECONDS)?.toIntOrNull()?.takeIf { it in seekSteps } ?: DEFAULT_SEEK_SECONDS
+        set(value) = saveUserChoice(SEEK_SECONDS, value.toString())
 
     var videoHeight: Int
         get() = storage.getInt(VIDEO_HEIGHT, DEFAULT_VIDEO_HEIGHT)
@@ -146,7 +154,8 @@ class Settings(context: Context, private val account: Account) {
     fun claimUnowned() {
         if (account.userId == null || account.userId == UNKNOWN_USER_ID) return
         val unowned = storage.all.filterKeys {
-            it == LAST_TRANSLATION_TYPE || it.startsWith(TRANSLATION_TYPE) || it.startsWith(TRANSLATION_TEAM)
+            it == LAST_TRANSLATION_TYPE || it == SEEK_SECONDS ||
+                it.startsWith(TRANSLATION_TYPE) || it.startsWith(TRANSLATION_TEAM)
         }
         unowned.forEach { (key, value) ->
             saveUserChoice(key, value as String)

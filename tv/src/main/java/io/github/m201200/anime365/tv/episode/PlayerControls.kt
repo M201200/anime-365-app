@@ -31,7 +31,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -39,6 +41,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
@@ -69,6 +73,8 @@ private val iconSize = 24.dp
 private val playButtonSize = 48.dp
 private val episodeNameLift = 20.dp
 private val titleShadeTail = 64.dp
+private val offsetPadding = 12.dp
+private val offsetHeight = 28.dp
 private val shade = Color.Black.copy(alpha = 0.85f)
 private val bufferedColor = Color.White.copy(alpha = 0.4f)
 
@@ -121,6 +127,7 @@ internal fun PlayerControls(
     page: EpisodePage?,
     translation: Translation?,
     targetMs: Long?,
+    offsetMs: Long?,
     lastControl: PlayerControl,
     onLastControl: (PlayerControl) -> Unit,
     onTimeBarFocus: (Boolean) -> Unit,
@@ -195,6 +202,7 @@ internal fun PlayerControls(
                 player.bufferedMs,
                 player.durationMs,
                 targetMs,
+                offsetMs,
                 isTimeBarFocused,
                 rememberedAs(PlayerControl.TIME_BAR)
                     .focusRequester(focuses.getValue(PlayerControl.TIME_BAR))
@@ -349,15 +357,27 @@ private fun ButtonText(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
+private fun offsetText(offsetMs: Long): String {
+    val seconds = offsetMs / 1000
+    return when {
+        seconds > 0 -> "+$seconds"
+        seconds < 0 -> "−${-seconds}"
+        else -> "0"
+    }
+}
+
 @Composable
 internal fun TimeBar(
     positionMs: Long,
     bufferedMs: Long,
     durationMs: Long,
     targetMs: Long?,
+    offsetMs: Long?,
     isFocused: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val measurer = rememberTextMeasurer()
+    val offsetStyle = MaterialTheme.typography.titleSmall.copy(color = Color.White)
     val shownMs = targetMs ?: positionMs
     val share = if (durationMs > 0) (shownMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val bufferedShare = if (durationMs > 0) (bufferedMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
@@ -372,7 +392,20 @@ internal fun TimeBar(
                 drawLine(bufferedColor, end, bufferedEnd, thickness, StrokeCap.Round)
             }
             drawLine(Palette.accent, Offset(0f, center.y), end, thickness, StrokeCap.Round)
-            if (isFocused) drawCircle(Color.White, 8.dp.toPx(), end)
+            if (offsetMs != null) {
+                val text = measurer.measure(offsetText(offsetMs), offsetStyle)
+                val pill = Size(text.size.width + offsetPadding.toPx() * 2, offsetHeight.toPx())
+                val left = (end.x - pill.width / 2).coerceIn(0f, maxOf(0f, size.width - pill.width))
+                drawRoundRect(
+                    Palette.brand,
+                    Offset(left, center.y - pill.height / 2),
+                    pill,
+                    CornerRadius(pill.height / 2),
+                )
+                drawText(text, topLeft = Offset(left + offsetPadding.toPx(), center.y - text.size.height / 2))
+            } else if (isFocused) {
+                drawCircle(Color.White, 8.dp.toPx(), end)
+            }
         }
         Text(playbackTime(durationMs), style = MaterialTheme.typography.titleMedium)
     }

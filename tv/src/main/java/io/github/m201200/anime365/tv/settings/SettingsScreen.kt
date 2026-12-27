@@ -42,13 +42,18 @@ import io.github.m201200.anime365.tv.dimming.dimmingText
 @Composable
 fun SettingsScreen(services: AppServices) {
     val settings = services.settings
+    val isSignedIn = services.session.isSignedIn
+    var seekSeconds by remember(isSignedIn) { mutableIntStateOf(settings.seekSeconds) }
     var dimmingMinutes by remember { mutableIntStateOf(settings.dimmingMinutes) }
     var dimmingPercent by remember { mutableIntStateOf(settings.dimmingPercent) }
     var isDimmingOpen by rememberSaveable { mutableStateOf(false) }
     var isSiteOpen by rememberSaveable { mutableStateOf(false) }
+    var isSeekStepOpen by rememberSaveable { mutableStateOf(false) }
     SettingsContent(
         site = siteName(settings.siteAddress),
         onSite = { isSiteOpen = true },
+        seekSeconds = seekSeconds.takeIf { isSignedIn },
+        onSeekStep = { isSeekStepOpen = true },
         showsClosedMenu = settings.showsClosedMenu,
         onClosedMenu = settings::toggleClosedMenu,
         dimming = dimmingText(dimmingMinutes, dimmingPercent),
@@ -64,6 +69,16 @@ fun SettingsScreen(services: AppServices) {
             selected = settings.siteAddress,
             onSelect = settings::chooseSite,
             onClose = { isSiteOpen = false },
+        )
+    }
+    if (isSeekStepOpen) {
+        SeekStepPanel(
+            selected = seekSeconds,
+            onSelect = {
+                seekSeconds = it
+                settings.seekSeconds = it
+            },
+            onClose = { isSeekStepOpen = false },
         )
     }
     if (isDimmingOpen) {
@@ -87,6 +102,8 @@ fun SettingsScreen(services: AppServices) {
 internal fun SettingsContent(
     site: String,
     onSite: () -> Unit,
+    seekSeconds: Int?,
+    onSeekStep: () -> Unit,
     showsClosedMenu: Boolean,
     onClosedMenu: () -> Unit,
     dimming: String,
@@ -110,6 +127,13 @@ internal fun SettingsContent(
             Modifier.padding(start = detailsInset, bottom = 12.dp),
         )
         DetailsRow(stringResource(R.string.settings_site), onSite, details = { Text(site) })
+        if (seekSeconds != null) {
+            DetailsRow(
+                title = stringResource(R.string.settings_seek_step),
+                onClick = onSeekStep,
+                details = { Text(stringResource(R.string.seconds, seekSeconds)) },
+            )
+        }
         DetailsRow(
             title = stringResource(R.string.settings_menu),
             onClick = onClosedMenu,

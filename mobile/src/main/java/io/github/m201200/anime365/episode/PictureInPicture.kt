@@ -15,7 +15,6 @@ import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,18 +53,22 @@ internal fun isInPictureInPicture(): Boolean {
 }
 
 @Composable
-internal fun rememberPictureInPicture(player: EpisodePlayer, playerBounds: Rect): ((Int) -> Boolean)? {
+internal fun rememberPictureInPicture(
+    player: EpisodePlayer,
+    seekSeconds: Int,
+    playerBounds: Rect,
+): ((Int) -> Boolean)? {
     val activity = LocalActivity.current as? ComponentActivity ?: return null
     if (!activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return null
     val isPlaying = player.isPlaying
     val hasVideo = player.state is PlayerState.Ready && !player.hasEnded
     val ratio = player.aspectRatio.coerceIn(narrowestWindow, widestWindow)
     val currentParams by rememberUpdatedState {
-        windowParams(activity, isPlaying, hasVideo, ratio, playerBounds)
+        windowParams(activity, isPlaying, hasVideo, ratio, seekSeconds, playerBounds)
     }
     val currentHasVideo by rememberUpdatedState(hasVideo)
 
-    LaunchedEffect(activity, isPlaying, hasVideo, ratio, playerBounds) {
+    LaunchedEffect(activity, isPlaying, hasVideo, ratio, seekSeconds, playerBounds) {
         delay(paramsSettleTime)
         activity.setPictureInPictureParams(currentParams())
     }
@@ -104,7 +107,9 @@ internal fun rememberPictureInPicture(player: EpisodePlayer, playerBounds: Rect)
     if (!hasVideo) return null
     return { slidBy ->
         val slidBounds = Rect(playerBounds).apply { offset(0, slidBy) }
-        activity.enterPictureInPictureMode(windowParams(activity, isPlaying, hasVideo = true, ratio, slidBounds))
+        activity.enterPictureInPictureMode(
+            windowParams(activity, isPlaying, hasVideo = true, ratio, seekSeconds, slidBounds),
+        )
     }
 }
 
@@ -113,26 +118,36 @@ private fun windowParams(
     isPlaying: Boolean,
     hasVideo: Boolean,
     ratio: Rational,
+    seekSeconds: Int,
     playerBounds: Rect,
 ): PictureInPictureParams = PictureInPictureParams.Builder()
     .setAspectRatio(ratio)
     .setSourceRectHint(videoBounds(playerBounds, ratio))
-    .setActions(controls(context, isPlaying))
+    .setActions(controls(context, isPlaying, seekSeconds))
     .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setAutoEnterEnabled(hasVideo) }
     .build()
 
-private fun controls(context: Context, isPlaying: Boolean): List<RemoteAction> = listOf(
-    control(context, R.drawable.player_back_10, R.string.player_back_10, -SEEK_STEP_MS),
+private fun controls(context: Context, isPlaying: Boolean, seekSeconds: Int): List<RemoteAction> = listOf(
+    control(
+        context,
+        seekBackIcon(seekSeconds),
+        context.getString(R.string.player_back, seekSeconds),
+        seekSeconds * -1_000L,
+    ),
     if (isPlaying) {
-        control(context, R.drawable.player_pause, R.string.player_pause, 0)
+        control(context, R.drawable.player_pause, context.getString(R.string.player_pause), 0)
     } else {
-        control(context, R.drawable.player_play, R.string.player_play, 0)
+        control(context, R.drawable.player_play, context.getString(R.string.player_play), 0)
     },
-    control(context, R.drawable.player_forward_10, R.string.player_forward_10, SEEK_STEP_MS),
+    control(
+        context,
+        seekForwardIcon(seekSeconds),
+        context.getString(R.string.player_forward, seekSeconds),
+        seekSeconds * 1_000L,
+    ),
 )
 
-private fun control(context: Context, @DrawableRes icon: Int, @StringRes title: Int, seekMs: Long): RemoteAction {
-    val label = context.getString(title)
+private fun control(context: Context, @DrawableRes icon: Int, label: String, seekMs: Long): RemoteAction {
     val intent = Intent(CONTROL_ACTION).setPackage(context.packageName).putExtra(SEEK_EXTRA, seekMs)
     val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     return RemoteAction(

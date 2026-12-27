@@ -24,8 +24,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,7 +61,10 @@ fun SettingsScreen(services: AppServices, onBack: () -> Unit) {
     val context = LocalContext.current
     val downloads = services.downloads
     val settings = services.settings
+    val isSignedIn = services.session.isSignedIn
+    var seekSeconds by remember(isSignedIn) { mutableIntStateOf(settings.seekSeconds) }
     var isChoosingSite by rememberSaveable { mutableStateOf(false) }
+    var isChoosingSeekStep by rememberSaveable { mutableStateOf(false) }
     val isWifiOnly by downloads.isWifiOnly.collectAsStateWithLifecycle()
     val oldFiles by downloads.episodesElsewhere.collectAsStateWithLifecycle(emptyList())
     val fileMove by downloads.fileMove.collectAsStateWithLifecycle()
@@ -91,6 +96,8 @@ fun SettingsScreen(services: AppServices, onBack: () -> Unit) {
         SettingsContent(
             site = siteName(settings.siteAddress),
             onSite = { isChoosingSite = true },
+            seekSeconds = seekSeconds.takeIf { isSignedIn },
+            onSeekStep = { isChoosingSeekStep = true },
             downloadFolder = downloadFolderOptions(services) { isAskingToMove = downloads.hasFilesElsewhere() },
             move = MoveOptions(
                 files = oldFiles.size,
@@ -112,6 +119,16 @@ fun SettingsScreen(services: AppServices, onBack: () -> Unit) {
     if (isChoosingSite) {
         SiteDialog(settings.siteAddress, settings::chooseSite, onDismiss = { isChoosingSite = false })
     }
+    if (isChoosingSeekStep) {
+        SeekStepDialog(
+            selected = seekSeconds,
+            onSelect = {
+                seekSeconds = it
+                settings.seekSeconds = it
+            },
+            onDismiss = { isChoosingSeekStep = false },
+        )
+    }
     if (isAskingToMove && oldFiles.isNotEmpty() && space != null) {
         MoveDialog(
             files = oldFiles.size,
@@ -130,6 +147,8 @@ fun SettingsScreen(services: AppServices, onBack: () -> Unit) {
 internal fun SettingsContent(
     site: String,
     onSite: () -> Unit,
+    seekSeconds: Int?,
+    onSeekStep: () -> Unit,
     downloadFolder: FolderOptions,
     move: MoveOptions,
     isWifiOnly: Boolean,
@@ -149,6 +168,13 @@ internal fun SettingsContent(
             .widthIn(max = contentMaxWidth),
     ) {
         ListItem(onClick = onSite, supportingContent = { Text(site) }) { Text(stringResource(R.string.settings_site)) }
+        if (seekSeconds != null) {
+            ListItem(onClick = onSeekStep, supportingContent = {
+                Text(stringResource(R.string.seconds, seekSeconds))
+            }) {
+                Text(stringResource(R.string.settings_seek_step))
+            }
+        }
         GroupTitle(R.string.downloads)
         FolderRow(downloadFolder, isEnabled = move.progress == null)
         MoveRow(move)

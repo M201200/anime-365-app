@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -47,6 +48,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -66,7 +68,6 @@ import io.github.m201200.anime365.shared.speedText
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
-internal const val SEEK_STEP_MS = 10_000L
 private val controlsVisibleTime = 3.5.seconds
 private val trackCorner = 8.dp
 private val thumbGap = 8.dp
@@ -100,6 +101,9 @@ internal fun PlayerControls(
     bufferedMs: Long,
     durationMs: Long,
     canSkipOpening: Boolean,
+    seekSeconds: Int,
+    jump: Jump?,
+    jumpAlpha: () -> Float,
     speed: Float,
     fillsScreen: Boolean,
     heights: List<Int>,
@@ -181,8 +185,18 @@ internal fun PlayerControls(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (isStarted) {
-                    ControlButton(R.drawable.player_previous, R.string.episode_previous, actions.onPrevious)
-                    ControlButton(R.drawable.player_back_10, R.string.player_back_10, { onSeekBy(-SEEK_STEP_MS) })
+                    ControlButton(
+                        R.drawable.player_previous,
+                        stringResource(R.string.episode_previous),
+                        actions.onPrevious,
+                    )
+                    SeekButton(
+                        seekBackIcon(seekSeconds),
+                        stringResource(R.string.player_back, seekSeconds),
+                        jump?.takeIf { !it.isForward },
+                        jumpAlpha,
+                        { onSeekBy(seekSeconds * -1_000L) },
+                    )
                 }
                 Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
                     when {
@@ -192,8 +206,14 @@ internal fun PlayerControls(
                     }
                 }
                 if (isStarted) {
-                    ControlButton(R.drawable.player_forward_10, R.string.player_forward_10, { onSeekBy(SEEK_STEP_MS) })
-                    ControlButton(R.drawable.player_next, R.string.episode_next, actions.onNext)
+                    SeekButton(
+                        seekForwardIcon(seekSeconds),
+                        stringResource(R.string.player_forward, seekSeconds),
+                        jump?.takeIf { it.isForward },
+                        jumpAlpha,
+                        { onSeekBy(seekSeconds * 1_000L) },
+                    )
+                    ControlButton(R.drawable.player_next, stringResource(R.string.episode_next), actions.onNext)
                 }
             }
             if (isStarted && canSkipOpening) {
@@ -233,7 +253,7 @@ internal fun PlayerControls(
                 }
                 ControlButton(
                     if (isFullscreen) R.drawable.player_fullscreen_exit else R.drawable.player_fullscreen,
-                    if (isFullscreen) R.string.player_exit_fullscreen else R.string.player_fullscreen,
+                    stringResource(if (isFullscreen) R.string.player_exit_fullscreen else R.string.player_fullscreen),
                     actions.onFullscreen,
                 )
             }
@@ -433,9 +453,31 @@ private fun PlayButton(isPlaying: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ControlButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: (() -> Unit)?) {
+private fun ControlButton(@DrawableRes icon: Int, label: String, onClick: (() -> Unit)?) {
     IconButton(onClick ?: {}, enabled = onClick != null) {
-        Icon(painterResource(icon), stringResource(label), Modifier.size(32.dp))
+        Icon(painterResource(icon), label, Modifier.size(32.dp))
+    }
+}
+
+@Composable
+private fun SeekButton(
+    @DrawableRes icon: Int,
+    label: String,
+    jump: Jump?,
+    jumpAlpha: () -> Float,
+    onClick: () -> Unit,
+) {
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        IconButton(onClick, Modifier.semantics { contentDescription = label }) {
+            if (jump == null) Icon(painterResource(icon), contentDescription = null, Modifier.size(32.dp))
+        }
+        if (jump != null) {
+            JumpSeconds(
+                jump,
+                Modifier.wrapContentSize(unbounded = true).graphicsLayer { alpha = jumpAlpha() },
+                isSmall = true,
+            )
+        }
     }
 }
 

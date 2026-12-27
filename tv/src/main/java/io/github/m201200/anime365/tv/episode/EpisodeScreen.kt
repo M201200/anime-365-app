@@ -59,7 +59,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
 private val controlsTimeout = 5.seconds
-private val timeBarTimeout = 1.5.seconds
+private val timeBarTimeout = 1.seconds
+private val lateBackTime = 1.seconds
 private val liftedSubtitlesBottom = 116.dp
 
 private val okKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
@@ -70,6 +71,7 @@ private enum class FocusPlace { VIDEO, CONTROLS, PANEL, MESSAGE }
 fun EpisodeScreen(
     services: AppServices,
     route: EpisodeRoute,
+    onSeriesKnown: (Int) -> Unit,
     onWatched: (EpisodePage, Long, Long) -> Unit,
     onEpisode: (Int) -> Unit,
     onLogin: () -> Unit,
@@ -87,13 +89,15 @@ fun EpisodeScreen(
     }
     val model = viewModel { EpisodeViewModel(services, route.id, startsPlaying = true) }
     LaunchedEffect(route) { model.open(route.id, resumes = route.resumedAt > 0) }
-    PlayerScreen(model, route.id, onWatched, onEpisode)
+    LaunchedEffect(model.series?.id) { model.series?.let { onSeriesKnown(it.id) } }
+    PlayerScreen(model, route.id, services.settings.seekSeconds, onWatched, onEpisode)
 }
 
 @Composable
 private fun PlayerScreen(
     model: EpisodeViewModel,
     episodeId: Int,
+    seekSeconds: Int,
     onWatched: (EpisodePage, Long, Long) -> Unit,
     onEpisode: (Int) -> Unit,
 ) {
@@ -101,11 +105,13 @@ private fun PlayerScreen(
     val state = player.state
     val page = model.page.value
     val scope = rememberCoroutineScope()
-    val seeking = remember(model) {
+    val seeking = remember(model, seekSeconds) {
         Seeking(
             scope = scope,
+            pressStepMs = seekSeconds * 1_000L,
             positionMs = { player.positionMs },
             durationMs = { if (player.state is PlayerState.Ready) player.durationMs else 0 },
+            isLoaded = player::isLoaded,
             onSeek = player::seekTo,
         )
     }
@@ -113,6 +119,7 @@ private fun PlayerScreen(
     var areControlsShown by remember { mutableStateOf(true) }
     var isTimeBarShown by remember { mutableStateOf(false) }
     var isTimeBarFocused by remember { mutableStateOf(false) }
+    var ignoresBack by remember { mutableStateOf(false) }
     var panel by remember(episodeId) { mutableStateOf<PlayerPanel?>(null) }
     var lastControl by remember { mutableStateOf(PlayerControl.PLAY) }
     var keyPresses by remember { mutableIntStateOf(0) }
@@ -126,7 +133,7 @@ private fun PlayerScreen(
     }
     val isOnTimeBar = place == FocusPlace.CONTROLS && isTimeBarFocused
     val isStopped = state is PlayerState.Ready && !player.isPlaying
-    val isSeeking = seeking.targetMs != null
+    val isSeeking = seeking.offsetMs != null
     val canCloseControls = place == FocusPlace.CONTROLS && state is PlayerState.Ready
 
     fun hideAll() {
@@ -203,19 +210,27 @@ private fun PlayerScreen(
         if (!canCloseControls || !player.isPlaying || player.isBuffering || isSeeking) return@LaunchedEffect
         delay(controlsTimeout)
         hideAll()
+        ignoresBack = true
     }
     LaunchedEffect(isSeeking) {
-        if (!isSeeking) delay(timeBarTimeout)
+        if (isSeeking) ignoresBack = true else delay(timeBarTimeout)
         isTimeBarShown = isSeeking
     }
+    LaunchedEffect(ignoresBack, isSeeking, isTimeBarShown) {
+        if (!ignoresBack || isSeeking || isTimeBarShown) return@LaunchedEffect
+        delay(lateBackTime)
+        ignoresBack = false
+    }
     val isResumeOffered = place == FocusPlace.VIDEO && player.resumeMs > 0
-    BackHandler(isSeeking || place == FocusPlace.PANEL || canCloseControls || isResumeOffered) {
+    val isBackLate = place == FocusPlace.VIDEO && ignoresBack
+    BackHandler(isSeeking || place == FocusPlace.PANEL || canCloseControls || isResumeOffered || isBackLate) {
         when {
-            isSeeking -> seeking.cancel()
+            isSeeking -> seeking.undo()
             place == FocusPlace.PANEL -> panel = null
             canCloseControls -> hideAll()
-            else -> player.dismissResume()
+            !ignoresBack -> player.dismissResume()
         }
+        ignoresBack = false
     }
 
     Box(
@@ -254,7 +269,7 @@ private fun PlayerScreen(
             VideoWithSubtitles(player, state.player, if (isBottomCovered) liftedSubtitlesBottom else 0.dp)
         }
         val isLoading = model.page.state == LoadState.Loading || state == PlayerState.Loading
-        if (isLoading || (state is PlayerState.Ready && player.isBuffering)) Spinner()
+        if (isLoading || (state is PlayerState.Ready && player.isBuffering && !isSeeking)) Spinner()
 
         when (place) {
             FocusPlace.VIDEO -> {
@@ -265,6 +280,7 @@ private fun PlayerScreen(
                         player.bufferedMs,
                         player.durationMs,
                         seeking.targetMs,
+                        seeking.offsetMs,
                         isFocused = true,
                         Modifier.align(Alignment.BottomCenter).bottomShade().playerPadding(),
                     )
@@ -279,6 +295,7 @@ private fun PlayerScreen(
                 page = page,
                 translation = model.translation,
                 targetMs = seeking.targetMs,
+                offsetMs = seeking.offsetMs,
                 lastControl = lastControl,
                 onLastControl = { lastControl = it },
                 onTimeBarFocus = { isTimeBarFocused = it },

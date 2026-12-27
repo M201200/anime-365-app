@@ -194,6 +194,8 @@ private fun SettingsPreview() = TvTheme {
     SettingsContent(
         site = "smotret-anime.com",
         onSite = {},
+        seekSeconds = 10,
+        onSeekStep = {},
         showsClosedMenu = false,
         onClosedMenu = {},
         dimming = "Через 5 мин. без нажатий, на 70%",

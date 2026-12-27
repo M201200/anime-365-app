@@ -14,8 +14,19 @@ private const val MINUTE_MS = 60_000L
 class SeekingTest {
     private val jumps = mutableListOf<Long>()
 
-    private fun TestScope.seeking(positionMs: Long = 5 * MINUTE_MS, durationMs: Long = 24 * MINUTE_MS) =
-        Seeking(backgroundScope, { positionMs }, { durationMs }) { jumps += it }
+    private fun TestScope.seeking(
+        positionMs: Long = 5 * MINUTE_MS,
+        durationMs: Long = 24 * MINUTE_MS,
+        pressStepMs: Long = 10_000,
+        loaded: LongRange = LongRange.EMPTY,
+    ) = Seeking(
+        scope = backgroundScope,
+        pressStepMs = pressStepMs,
+        positionMs = { jumps.lastOrNull() ?: positionMs },
+        durationMs = { durationMs },
+        isLoaded = { it in loaded },
+        onSeek = { jumps += it },
+    )
 
     @Test
     fun holdStepsGrow() {
@@ -41,13 +52,65 @@ class SeekingTest {
     }
 
     @Test
+    fun quickPressesUseTheChosenStep() = runTest {
+        val seeking = seeking(pressStepMs = 2_000)
+        repeat(3) {
+            seeking.press(-1)
+            seeking.release()
+        }
+        advanceTimeBy(JUMP_DELAY_MS + 1)
+        assertEquals(listOf(5 * MINUTE_MS - 6_000), jumps)
+    }
+
+    @Test
+    fun loadedPlacesAreShownAtOnce() = runTest {
+        val start = 5 * MINUTE_MS
+        val seeking = seeking(loaded = start - 10_000..start + 20_000)
+        repeat(3) {
+            seeking.press(1)
+            seeking.release()
+        }
+        assertEquals(listOf(start + 10_000, start + 20_000), jumps)
+        assertEquals(start + 30_000, seeking.targetMs)
+        assertEquals(30_000L, seeking.offsetMs)
+        advanceTimeBy(JUMP_DELAY_MS + 1)
+        assertEquals(start + 30_000, jumps.last())
+        assertEquals(30_000L, seeking.offsetMs)
+        advanceTimeBy(OFFSET_SHOWN_MS)
+        assertNull(seeking.offsetMs)
+    }
+
+    @Test
+    fun undoReturnsToTheStart() = runTest {
+        val start = 5 * MINUTE_MS
+        val seeking = seeking(loaded = start..start + 20_000)
+        repeat(2) {
+            seeking.press(1)
+            seeking.release()
+        }
+        seeking.undo()
+        assertEquals(start, jumps.last())
+        assertNull(seeking.offsetMs)
+    }
+
+    @Test
+    fun undoBeforeTheJumpSendsNothing() = runTest {
+        val seeking = seeking()
+        seeking.press(1)
+        seeking.release()
+        seeking.undo()
+        advanceTimeBy(JUMP_DELAY_MS * 2)
+        assertEquals(emptyList<Long>(), jumps)
+    }
+
+    @Test
     fun holdMovesBySecondsAndSkipsTheQuickStep() = runTest {
         val seeking = seeking()
         seeking.press(-1)
         advanceTimeBy(HOLD_START_MS + HOLD_INTERVAL_MS * 3 + 1)
         seeking.release()
         assertEquals(5 * MINUTE_MS - 8_000, seeking.targetMs)
-        advanceTimeBy(JUMP_DELAY_MS + 1)
+        advanceTimeBy(HOLD_JUMP_DELAY_MS + 1)
         assertEquals(listOf(5 * MINUTE_MS - 8_000), jumps)
     }
 
@@ -80,6 +143,7 @@ class SeekingTest {
         seeking.press(-1)
         seeking.release()
         assertEquals(0L, seeking.targetMs)
+        assertEquals(-3_000L, seeking.offsetMs)
     }
 
     @Test

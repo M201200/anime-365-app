@@ -64,6 +64,7 @@ private val resizeSettleTime = 100.milliseconds
 private val shownFrameTime = 200.milliseconds
 private val redrawTimeout = 3.seconds
 private const val REDRAW_SEEK_MS = 1
+private const val BACK_BUFFER_MS = 10_000
 private const val UPDATES_PER_SAVE = 20
 private const val RESUME_OFFER_UPDATES = 20
 private const val MIN_RESUME_MS = 10_000L
@@ -103,6 +104,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
     private var subtitles: Subtitles? = null
     private var address = 0
     private var startPositionMs: Long? = null
+    private var loadedFromMs = 0L
     private var startsFromSaved = false
     private var playsWhenReady = false
     private var playsSaved = false
@@ -338,9 +340,20 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         Util.handlePlayPauseButtonAction(current ?: return)
     }
 
-    fun seekBy(offsetMs: Long) {
-        seekTo((current ?: return).currentPosition + offsetMs)
+    fun seekBy(offsetMs: Long): Long {
+        val player = current ?: return 0
+        if (durationMs <= 0) return 0
+        val fromMs = player.currentPosition
+        seekTo(fromMs + offsetMs)
+        return positionMs - fromMs
     }
+
+    fun isLoaded(targetMs: Long): Boolean {
+        val player = current ?: return false
+        return targetMs >= loadedFrom(player.currentPosition) && targetMs < player.bufferedPosition
+    }
+
+    private fun loadedFrom(playedMs: Long) = maxOf(loadedFromMs, playedMs - BACK_BUFFER_MS)
 
     fun resumePlaying() {
         startsFromSaved = true
@@ -495,6 +508,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
         hasEnded = false
         isBuffering = true
         positionMs = startPositionMs ?: 0
+        loadedFromMs = positionMs
         bufferedMs = 0
         player.addListener(PlaybackListener(player))
         applySubtitleVisibility(player)
@@ -513,7 +527,7 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
             .build()
-        val loadControl = DefaultLoadControl.Builder().setBackBuffer(0, true).build()
+        val loadControl = DefaultLoadControl.Builder().setBackBuffer(BACK_BUFFER_MS, true).build()
         val builder = ExoPlayer.Builder(context)
             .setLoadControl(loadControl)
             .setAudioAttributes(movie, true)
@@ -704,6 +718,19 @@ class EpisodePlayer(private val services: AppServices, private val scope: Corout
             val format = player.videoFormat ?: return
             val width = (format.width * format.pixelWidthHeightRatio).roundToInt()
             if (width > 0 && format.height > 0) aspectRatio = Rational(width, format.height)
+        }
+
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int,
+        ) {
+            if (current !== player) return
+            val newMs = newPosition.positionMs
+            val fromMs = loadedFrom(oldPosition.positionMs)
+            val isForward = newMs > oldPosition.positionMs
+            val staysLoaded = if (isForward) newMs < player.bufferedPosition else newMs >= fromMs
+            loadedFromMs = if (staysLoaded) fromMs else newMs
         }
 
         override fun onRenderedFirstFrame() {

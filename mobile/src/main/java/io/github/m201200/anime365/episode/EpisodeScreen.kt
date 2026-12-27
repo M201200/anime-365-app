@@ -181,7 +181,7 @@ fun EpisodeScreen(
         orientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
     if (isFullscreen && !isInPictureInPicture) HiddenSystemBars()
-    val enterPictureInPicture = rememberPictureInPicture(model.player, playerBounds)
+    val enterPictureInPicture = rememberPictureInPicture(model.player, services.settings.seekSeconds, playerBounds)
 
     Column(
         if (isFullscreen) {

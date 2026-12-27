@@ -3,6 +3,7 @@ package io.github.m201200.anime365.episode
 import android.os.BatteryManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -27,12 +28,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalView
@@ -77,6 +80,26 @@ internal fun PlayerArea(
 ) {
     var fillsScreen by remember { mutableStateOf(settings.fillsScreen) }
     var isShown by remember { mutableStateOf(true) }
+    var jump by remember { mutableStateOf<Jump?>(null) }
+    val jumpAlpha = remember { Animatable(0f) }
+    LaunchedEffect(jump) {
+        if (jump == null) return@LaunchedEffect
+        jumpAlpha.showThenFade()
+        jump = null
+    }
+
+    fun show(areControlsShown: Boolean) {
+        if (areControlsShown != isShown) jump = null
+        isShown = areControlsShown
+    }
+
+    fun jumpBy(offsetMs: Long) {
+        val last = jump
+        val isForward = offsetMs > 0
+        val earlierMs = if (last?.isForward == isForward) last.offsetMs else 0
+        jump = Jump(earlierMs + player.seekBy(offsetMs), isForward, (last?.count ?: 0) + 1)
+    }
+
     Box(modifier.clipToBounds().background(Color.Black), contentAlignment = Alignment.Center) {
         val state = player.state
         when {
@@ -88,10 +111,11 @@ internal fun PlayerArea(
 
             else -> {
                 if (state is PlayerState.Ready) {
+                    val isBottomCovered = (isShown || jump != null) && !isLocked && !isInPictureInPicture
                     VideoWithSubtitles(
                         player,
                         state.player,
-                        if (isShown && !isLocked && !isInPictureInPicture) liftedSubtitlesBottom else 0.dp,
+                        if (isBottomCovered) liftedSubtitlesBottom else 0.dp,
                         fillsScreen = fillsScreen && isFullscreen && !isInPictureInPicture,
                     )
                 }
@@ -106,8 +130,11 @@ internal fun PlayerArea(
                     isLocked = isLocked,
                     fillsScreen = fillsScreen,
                     isShown = isShown,
-                    onShow = { isShown = it },
-                    onToggle = { isShown = !isShown },
+                    jump = jump,
+                    jumpAlpha = { jumpAlpha.value },
+                    onSeekBy = ::jumpBy,
+                    onShow = ::show,
+                    onToggle = { show(!isShown) },
                     onPlay = { onPlay?.invoke() },
                     onFill = {
                         fillsScreen = !fillsScreen
@@ -188,6 +215,9 @@ private fun ControlsLayer(
     isLocked: Boolean,
     fillsScreen: Boolean,
     isShown: Boolean,
+    jump: Jump?,
+    jumpAlpha: () -> Float,
+    onSeekBy: (Long) -> Unit,
     onShow: (Boolean) -> Unit,
     onToggle: () -> Unit,
     onPlay: () -> Unit,
@@ -199,6 +229,7 @@ private fun ControlsLayer(
     onShowTracks: (() -> Unit)?,
 ) {
     val toggleLabel = stringResource(R.string.player_controls)
+    val seekSeconds = settings.seekSeconds
     var screenshot by remember { mutableStateOf<Screenshot?>(null) }
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -206,8 +237,16 @@ private fun ControlsLayer(
         delay(screenshotMessageTime)
         screenshot = null
     }
+    val areControlsHidden by rememberUpdatedState(!isShown)
+    var toggledTo by remember { mutableStateOf<Boolean?>(null) }
+    val toggleAlpha = remember { Animatable(0f) }
+    LaunchedEffect(toggledTo) {
+        if (toggledTo == null) return@LaunchedEffect
+        toggleAlpha.showThenFade()
+        toggledTo = null
+    }
     LaunchedEffect(player.isPlaying) {
-        if (!player.isPlaying) onShow(true)
+        if (!player.isPlaying && toggledTo == null) onShow(true)
     }
     BackHandler(isLocked) { onShow(true) }
     val gestures = Modifier
@@ -217,9 +256,15 @@ private fun ControlsLayer(
                 true
             }
         }
-        .pointerInput(player, isLocked) {
+        .pointerInput(player, isLocked, seekSeconds) {
             val onDoubleTap = { place: Offset ->
-                player.seekBy(if (place.x < size.width / 2) -SEEK_STEP_MS else SEEK_STEP_MS)
+                val isInCenter = place.x > size.width / 3f && place.x < size.width * 2 / 3f
+                if (areControlsHidden && isInCenter) {
+                    toggledTo = !player.isPlaying
+                    player.togglePlaying()
+                } else {
+                    onSeekBy(seekSeconds * if (place.x < size.width / 2) -1_000L else 1_000L)
+                }
             }
             detectTapGestures(
                 onDoubleTap = onDoubleTap.takeIf { !isLocked },
@@ -240,11 +285,14 @@ private fun ControlsLayer(
                 title = title,
                 isStarted = isStarted,
                 isPlaying = player.isPlaying,
-                isBuffering = if (isStarted) player.isBuffering else player.isOpen,
+                isBuffering = if (isStarted) player.isBuffering && jump == null else player.isOpen,
                 positionMs = player.positionMs,
                 bufferedMs = player.bufferedMs,
                 durationMs = player.durationMs,
                 canSkipOpening = player.canSkipOpening && (isFullscreen || !areSubtitlesMissing),
+                seekSeconds = seekSeconds,
+                jump = jump,
+                jumpAlpha = jumpAlpha,
                 speed = player.speed,
                 fillsScreen = fillsScreen,
                 heights = player.heights,
@@ -259,7 +307,7 @@ private fun ControlsLayer(
                 },
                 actions = PlayerActions(
                     onTogglePlaying = if (isStarted) player::togglePlaying else onPlay,
-                    onSeekBy = player::seekBy,
+                    onSeekBy = onSeekBy,
                     onSeekTo = player::seekTo,
                     onOpenHeights = player::loadHeights,
                     onHeight = { player.changeHeight(it, savedHeights) },
@@ -283,7 +331,7 @@ private fun ControlsLayer(
                     onHide = { onShow(false) },
                 ),
             )
-        } else if (player.isBuffering) {
+        } else if (player.isBuffering && jump == null) {
             CircularProgressIndicator(color = Color.White)
         }
         if (areControlsShown && isLocked) {
@@ -294,9 +342,23 @@ private fun ControlsLayer(
             )
         }
         if (!isStarted || isInPictureInPicture || isLocked) return@Box
-        val atBottom = Modifier
-            .align(Alignment.BottomCenter)
-            .then(if (isFullscreen) Modifier.safeDrawingPadding() else Modifier)
+        val insideCutouts = if (isFullscreen) Modifier.safeDrawingPadding() else Modifier
+        val atBottom = Modifier.align(Alignment.BottomCenter).then(insideCutouts)
+        if (!isShown) {
+            toggledTo?.let { PlayingSign(it, Modifier.graphicsLayer { alpha = toggleAlpha.value }) }
+        }
+        if (!isShown && jump != null) {
+            val fading = Modifier.graphicsLayer { alpha = jumpAlpha() }
+            JumpSign(
+                jump,
+                Modifier
+                    .align(if (jump.isForward) Alignment.CenterEnd else Alignment.CenterStart)
+                    .then(insideCutouts)
+                    .padding(horizontal = if (isFullscreen) 64.dp else 24.dp)
+                    .then(fading),
+            )
+            JumpLine(player.positionMs, player.bufferedMs, player.durationMs, atBottom.then(fading))
+        }
         val taken = screenshot
         if (taken != null) {
             val onShare = taken.uri?.let { uri ->

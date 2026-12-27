@@ -3,6 +3,7 @@ package io.github.m201200.anime365.previews
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -39,8 +40,12 @@ import io.github.m201200.anime365.downloads.TranslationDownload
 import io.github.m201200.anime365.episode.EpisodeContent
 import io.github.m201200.anime365.episode.EpisodeSideContent
 import io.github.m201200.anime365.episode.EpisodeSideSkeleton
+import io.github.m201200.anime365.episode.Jump
+import io.github.m201200.anime365.episode.JumpLine
+import io.github.m201200.anime365.episode.JumpSign
 import io.github.m201200.anime365.episode.PlayerActions
 import io.github.m201200.anime365.episode.PlayerControls
+import io.github.m201200.anime365.episode.PlayingSign
 import io.github.m201200.anime365.episode.ResumeOffer
 import io.github.m201200.anime365.episode.ScreenshotMessage
 import io.github.m201200.anime365.episode.SubtitleMenuContent
@@ -422,6 +427,29 @@ private fun PlayerFullscreenPreview() = PreviewTheme { PlayerSample(isFullscreen
 
 @Preview(locale = "ru", widthDp = 411, heightDp = 231)
 @Composable
+private fun PlayerJumpPreview() = PreviewTheme {
+    PlayerSample(isFullscreen = false, jump = Jump(offsetMs = 120_000, isForward = true, count = 4))
+}
+
+@Preview(locale = "ru", widthDp = 411, heightDp = 231)
+@Composable
+private fun PlayerHiddenJumpPreview() = PreviewTheme {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        PlayingSign(isPlaying = false)
+        JumpSign(
+            Jump(offsetMs = -20_000, isForward = false, count = 2),
+            Modifier.align(Alignment.CenterStart).padding(horizontal = 24.dp),
+        )
+        JumpSign(
+            Jump(offsetMs = 120_000, isForward = true, count = 4),
+            Modifier.align(Alignment.CenterEnd).padding(horizontal = 24.dp),
+        )
+        JumpLine(754_000, 934_000, 1_420_000, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+@Preview(locale = "ru", widthDp = 411, heightDp = 231)
+@Composable
 private fun PlayerResumePreview() = PreviewTheme {
     PlayerSample(isFullscreen = false, positionMs = 3_000)
     Box(contentAlignment = Alignment.BottomCenter) {
@@ -459,6 +487,7 @@ private fun PlayerSample(
     isStarted: Boolean = true,
     positionMs: Long = 754_000,
     canSkipOpening: Boolean = true,
+    jump: Jump? = null,
 ) {
     PlayerControls(
         title = VideoTitle("Фрирен", "Sousou no Frieren", "5 серия", "Русские субтитры · AniSlovo"),
@@ -469,6 +498,9 @@ private fun PlayerSample(
         bufferedMs = if (isStarted) positionMs + 180_000 else 0,
         durationMs = 1_420_000,
         canSkipOpening = canSkipOpening,
+        seekSeconds = 10,
+        jump = jump,
+        jumpAlpha = { 1f },
         speed = 1.25f,
         fillsScreen = false,
         heights = listOf(1080, 720, 480),
@@ -567,6 +599,8 @@ private fun SettingsPreview() = PreviewTheme {
     SettingsContent(
         site = "smotret-anime.com",
         onSite = {},
+        seekSeconds = 10,
+        onSeekStep = {},
         downloadFolder = FolderOptions(stringResource(R.string.settings_downloads_default), {}, null),
         move = MoveOptions(12, 4_600_000_000, FileMove(1_300_000_000, 4_600_000_000), null, {}, {}),
         isWifiOnly = true,

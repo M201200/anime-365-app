@@ -8,10 +8,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-internal const val PRESS_STEP_MS = 10_000L
 internal const val HOLD_START_MS = 400L
 internal const val HOLD_INTERVAL_MS = 250L
 internal const val JUMP_DELAY_MS = 500L
+internal const val HOLD_JUMP_DELAY_MS = 250L
+internal const val OFFSET_SHOWN_MS = 1_000L
 private const val HOUR_MS = 60 * 60_000L
 
 internal fun holdStepMs(heldMs: Long, durationMs: Long): Long = when {
@@ -24,15 +25,21 @@ internal fun holdStepMs(heldMs: Long, durationMs: Long): Long = when {
 
 internal class Seeking(
     private val scope: CoroutineScope,
+    private val pressStepMs: Long,
     private val positionMs: () -> Long,
     private val durationMs: () -> Long,
+    private val isLoaded: (Long) -> Boolean,
     private val onSeek: (Long) -> Unit,
 ) {
     private var direction = 0
     private var isHeld = false
+    private var startMs = 0L
+    private var hasJumped = false
     private var job: Job? = null
 
     var targetMs by mutableStateOf<Long?>(null)
+        private set
+    var offsetMs by mutableStateOf<Long?>(null)
         private set
 
     fun press(newDirection: Int) {
@@ -55,22 +62,48 @@ internal class Seeking(
     fun release() {
         if (direction == 0) return
         job?.cancel()
-        if (!isHeld) move(PRESS_STEP_MS)
+        if (!isHeld) {
+            move(pressStepMs)
+            if (targetMs?.let(isLoaded) == true) jump()
+        }
         direction = 0
         job = scope.launch {
-            delay(JUMP_DELAY_MS)
-            targetMs?.let(onSeek)
-            targetMs = null
+            if (targetMs != null) {
+                delay(if (isHeld) HOLD_JUMP_DELAY_MS else JUMP_DELAY_MS)
+                jump()
+            }
+            delay(OFFSET_SHOWN_MS)
+            offsetMs = null
         }
+    }
+
+    fun undo() {
+        if (hasJumped) onSeek(startMs)
+        cancel()
     }
 
     fun cancel() {
         job?.cancel()
         direction = 0
         targetMs = null
+        offsetMs = null
     }
 
     private fun move(stepMs: Long) {
-        targetMs = ((targetMs ?: positionMs()) + direction * stepMs).coerceIn(0, durationMs())
+        val fromMs = targetMs ?: positionMs()
+        val movedMs = offsetMs
+        if (movedMs == null) {
+            startMs = fromMs
+            hasJumped = false
+        }
+        val toMs = (fromMs + direction * stepMs).coerceIn(0, durationMs())
+        targetMs = toMs
+        offsetMs = (movedMs ?: 0) + toMs - fromMs
+    }
+
+    private fun jump() {
+        targetMs?.let(onSeek)
+        targetMs = null
+        hasJumped = true
     }
 }
